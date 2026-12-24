@@ -1,0 +1,134 @@
+# Reminders Menu Bar — Plan & Design System
+
+A minimalist macOS menu bar app for Apple Reminders styled with **Art Nouveau botanical ornament** and **modern software clarity**.
+
+## 1. Design Direction
+
+Reference aesthetic: warm ivory/parchment popover with a thin antique-brass double frame, delicate corner botanical flourishes, a serif `REMINDERS` header, and a calm, airy task list using clean system sans-serif typography.
+
+### Color Palette (Light / Parchment Theme)
+
+| Token | Hex | Usage |
+| --- | --- | --- |
+| `surfaceCanvas` | `#F7F3EA` | Main popover background |
+| `surfaceElevated` | `#FCF9F3` | Quick-add field, active list tab pill |
+| `surfaceTrack` | `#E9E3D7` | Segmented list tab bar track |
+| `accentGold` | `#B99D6B` | Outer/inner frame border, rosette checkboxes, flourishes |
+| `accentGoldSoft` | `#D7C49C` | Row dividers, tendril accents, hover rings |
+| `botanicalSage` | `#8F9C77` | Corner vine leaves, completed check tint |
+| `botanicalCream` | `#E3D0A2` | Corner petal fills |
+| `textPrimary` | `#434139` | Reminder titles, header lettering |
+| `textSecondary` | `#7D7667` | Times, footer count, icons |
+| `textCompleted` | `#9A9386` | Completed titles (with strikethrough) |
+
+### Softened List Badge Colors (`All` view)
+
+Native `EKCalendar.cgColor` hues are desaturated and blended toward warm parchment so every Apple Reminders list feels cohesive:
+
+- **Home / Green**: `#DCE6D2` bg / `#4F6041` text
+- **Studio / Yellow**: `#F0E0B2` bg / `#6E5825` text
+- **Personal / Pink**: `#EBD1D1` bg / `#6E4646` text
+- **Design / Orange**: `#F0CEBE` bg / `#734935` text
+- **Fallback**: `blend(calendarColor, #F7F3EA, 0.72)` for background, darkened ink for text
+
+### Typography
+
+- **Header (`REMINDERS`)**: Uppercase serif with flared terminals and generous tracking (`tracking: 0.14em`). Candidates: bundled *Cormorant Garamond* / *Cinzel* or native macOS *New York* / *Didot*.
+- **Body / Controls**: Native **SF Pro** (`Font.system(...)`) so small text stays razor-sharp in the menu bar popover.
+
+### Ornament Budget
+
+To preserve modern minimalism, Art Nouveau detail is intentionally concentrated at structural edges:
+1. Outer double-line antique-gold border + four corner botanical flourishes
+2. Symmetrical scroll flourishes flanking `REMINDERS`
+3. Subtle corner twig accents on the quick-add input and active list pill
+4. Alternating hairline vine tendrils between reminder rows
+5. Hollow gold rosette checkbox (incomplete) / muted sage check circle (completed)
+6. Custom botanical bell-with-leaves `NSStatusItem` icon
+
+## 2. Core Features (v1)
+
+- **Menu bar shell**: `NSStatusItem` + `NSPopover` (gives the native pointed popover arrow, right-click menu for Refresh/Quit, and full control over the warm parchment appearance). Runs with `LSUIElement = true` (no Dock icon).
+- **Header category switcher** (click the top serif `REMINDERS` header):
+  - Opens a sleek Art Nouveau dropdown menu to switch broad smart categories (each showing live item count):
+    - **Today** — Due today + overdue incomplete reminders
+    - **All** — All incomplete reminders across lists *(default header reads `REMINDERS`)*
+    - **Scheduled** — All incomplete reminders with a due date, sorted chronologically
+    - **Flagged** — Flagged incomplete reminders *(see EventKit note below)*
+    - **Completed** — Full completed history (bypasses the 15-second auto-hide so older completed items can be viewed or unchecked)
+- **Dynamic list tabs**:
+  - Populated from `EKEventStore.calendars(for: .reminder)` and filter *within* the active broad category.
+  - Optional leading `All` tab (user-configurable in Settings).
+  - Horizontally scrollable pill strip when the user has more than 4–5 lists.
+  - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
+  - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
+- **Context-aware quick-add**: Focusing `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Due date, Time, Notification, Priority, List, Flagged, Notes). Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow, `Flagged` -> flagged on). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
+- **Reminder rows**:
+  - **Checkbox only** toggles completion (`EKReminder.isCompleted`): clicking the rosette marks the reminder done (or unchecks it) without expanding the editor.
+  - **Clicking the reminder text / metadata** expands a compact **inline dropdown editor directly underneath that row** (no modal popup, minimal mouse travel) with:
+    - Title (`EKReminder.title`)
+    - Notes (`EKReminder.notes`)
+    - List selector (`EKReminder.calendar`)
+    - Due date & optional due time (`EKReminder.dueDateComponents`)
+    - Notification / alert (`EKAlarm(relativeOffset:)`: None, at time, 5/15/30 min before, 1 hr before, 1 day before)
+    - Priority (`EKReminder.priority`: None, Low, Medium, High)
+    - Flagged toggle *(persisted locally or bridged via AppleScript; see note below)*
+    - Delete, Cancel, and Save actions
+  - Only one inline editor is open at a time; pressing `Esc` collapses it.
+  - Show due date/time inline when present (`9:30 AM`, `Tomorrow`, etc.), plus subtle bell (notification) and flag indicators when set.
+  - **15-second auto-hide for completed items**: outside the `Completed` category, newly completed reminders drop softly to the bottom of the list with a subtle countdown hairline for **15 seconds** (so you can still uncheck/undo easily), then fade out of the list view while remaining completed in Apple Reminders. On launch, only reminders with `completionDate` within the last 15 seconds appear.
+- **Live sync**: Observe `.EKEventStoreChanged` to stay updated with Apple Reminders and iCloud.
+- **Footer**: Remaining count for the active view (centered) and Settings gear on the right (no Open Reminders button).
+
+## 3. Technical Architecture
+
+```text
+Reminders-Menubar-Own/
+├── project.yml                         # XcodeGen spec -> generates .xcodeproj on Mac
+├── .github/workflows/build.yml         # macos-latest CI build & unit test check
+├── Sources/
+│   ├── App/
+│   │   ├── RemindersMenuBarApp.swift   # Entry point, lifecycle, permissions prompt
+│   │   └── StatusBarController.swift   # NSStatusItem + NSPopover + right-click menu
+│   ├── Data/
+│   │   ├── ReminderModels.swift        # Sendable view models (ReminderCategory, ReminderItem, ReminderList, AlertOption)
+│   │   ├── RemindersDataSource.swift   # Protocol for Live vs Mock stores
+│   │   ├── LiveRemindersStore.swift    # EventKit wrapper + .EKEventStoreChanged observer
+│   │   └── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
+│   ├── Theme/
+│   │   ├── ArtNouveauTheme.swift       # Color tokens, typography, badge color softening
+│   │   └── Ornaments.swift             # SwiftUI shapes/vectors matching SVG preview assets
+│   └── Views/
+│       ├── PopoverRootView.swift       # Framed layout (header switcher, quick-add, list tabs, rows, footer)
+│       ├── CategoryMenuView.swift      # Art Nouveau dropdown for Today / All / Scheduled / Flagged / Completed
+│       ├── QuickAddBar.swift           # Input + collapsible inline options drawer
+│       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
+│       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
+│       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, flag, notes)
+│       └── SettingsPopoverView.swift   # List visibility, default list, launch at login
+└── Tests/
+    └── ReminderLogicTests.swift        # Pure Swift tests (category + list filtering, 15s grace window, badge softening)
+```
+
+### Important macOS Notes
+
+- **macOS 14+ Permissions**: Call `EKEventStore.requestFullAccessToReminders()` and include `NSRemindersFullAccessUsageDescription` in `Info.plist` (plus `com.apple.security.personal-information.reminders` entitlement if sandboxed).
+- **No Dock Icon**: `LSUIElement = true` in `Info.plist`.
+- **EventKit Flagged Caveat**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. To support the **Flagged** category cleanly, v1 can either persist flagged reminder IDs locally (`UserDefaults`) or offer an optional AppleScript bridge to sync native `flagged` status (requires Automation permission).
+- **Shared Vector Assets**: Botanical flourishes, scroll dividers, rosette checkboxes, and the menu bar bell are designed as reusable SVG paths first in the interactive preview so they transfer cleanly to macOS vector assets / SwiftUI `Path`s.
+
+## 4. Development & Testing Workflow
+
+1. **Design & UI iteration (here on Linux)**: Interactive HTML/CSS/SVG popover preview artifact for rapid visual tuning of layout, typography, colors, and ornaments.
+2. **Automated build verification (GitHub Actions)**: `macos-latest` workflow running `xcodegen generate` + `xcodebuild` on push to catch Swift/EventKit/SwiftUI compile issues early.
+3. **Interactive testing (on Mac)**:
+   - Use `MockRemindersStore` in Xcode Previews (`#Preview`) for zero-risk UI iteration without permission prompts.
+   - Switch to `LiveRemindersStore` with a scratch `"Test"` list in Apple Reminders to test real CRUD and live iCloud/app sync.
+
+## 5. Milestones
+
+- [x] Define visual direction, palette, and core list-tab UX
+- [ ] Review & refine interactive Art Nouveau popover preview
+- [ ] Scaffold `project.yml`, Swift source files, vector ornaments, and `MockRemindersStore`
+- [ ] Add `ReminderLogicTests` and `macos-latest` GitHub Actions workflow
+- [ ] First Mac build via `xcodegen generate`, live EventKit smoke test, and Settings polish
