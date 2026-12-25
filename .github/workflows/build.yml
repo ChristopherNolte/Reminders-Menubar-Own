@@ -55,10 +55,6 @@ jobs:
             done
           done
 
-      - name: Print small pictures
-        run: |
-          echo PICS_BEGIN; tar cz -C "$RUNNER_TEMP/theme-snapshots" $(cd "$RUNNER_TEMP/theme-snapshots" && ls menubar-*) | base64 -b 200; echo PICS_END
-
       # Release leaves out the mock store, so it can break while Debug still builds.
       - name: Build (Release)
         run: >
