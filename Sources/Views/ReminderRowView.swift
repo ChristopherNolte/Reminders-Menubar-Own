@@ -9,6 +9,8 @@ struct ReminderRowView: View {
     let isEditing: Bool
     let onToggle: () -> Void
     let onEdit: () -> Void
+    /// Moves the row up or down by one, for VoiceOver.
+    let onMove: (_ up: Bool) -> Void
 
     @Environment(\.theme) private var theme
     @State private var isHovering = false
@@ -28,6 +30,8 @@ struct ReminderRowView: View {
                 .onHover { isHovering = $0 }
                 .accessibilityLabel(accessibilityText)
                 .accessibilityHint(isEditing ? "Closes the details" : "Opens the details")
+                .accessibilityAction(named: "Move Up") { onMove(true) }
+                .accessibilityAction(named: "Move Down") { onMove(false) }
         }
         .padding(.vertical, 4)
     }

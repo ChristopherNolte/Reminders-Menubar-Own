@@ -110,6 +110,34 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertEqual(bar(), [0, 1])
     }
 
+    func testDraggingToAnotherListKeepsTheReminderAndItsDetails() async throws {
+        let other = EKCalendar(for: .reminder, eventStore: eventStore)
+        other.title = "RemindersMenuBar other test"
+        other.source = list.source
+        try eventStore.saveCalendar(other, commit: true)
+        defer { try? eventStore.removeCalendar(other, commit: true) }
+
+        for (name, configure) in Self.kinds {
+            let id = try makeReminder(configure)
+            let live = LiveRemindersStore()
+            let model = RemindersViewModel(dataSource: live)
+            await model.refresh()
+            let before = try XCTUnwrap(model.items.first { $0.id == id }, name)
+            await model.moveReminder(id, toList: other.calendarIdentifier)
+            XCTAssertNil(model.changeErrorMessage, name)
+
+            let left = try await items(in: live)
+            XCTAssertEqual(left, [], name)
+            let moved = try await live.reminders().filter { $0.listID == other.calendarIdentifier }
+            XCTAssertEqual(moved.count, 1, name)
+            var expected = ReminderDraft(before)
+            expected.listID = other.calendarIdentifier
+            let item = try XCTUnwrap(moved.first, name)
+            XCTAssertEqual(ReminderDraft(item), expected, name)
+            try await live.delete(item.id)
+        }
+    }
+
     func testEveryDetailIsSavedAndReadBack() async throws {
         let live = LiveRemindersStore()
         var draft = ReminderDraft(title: "Buy ink", listID: list.calendarIdentifier, category: .all, now: Date())

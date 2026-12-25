@@ -9,6 +9,7 @@ on:
       - Sources/Theme/**
       - Sources/Views/**
       - Tests/ThemeTests.swift
+      - Tests/ReminderDragTests.swift
   workflow_dispatch:
 
 permissions:
@@ -37,6 +38,7 @@ jobs:
           -destination 'platform=macOS'
           -derivedDataPath build
           -only-testing:RemindersMenuBarTests/ThemeTests
+          -only-testing:RemindersMenuBarTests/ReminderDragTests
         env:
           # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
           TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots

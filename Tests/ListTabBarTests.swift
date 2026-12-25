@@ -12,17 +12,17 @@ final class ListTabBarTests: XCTestCase {
         windows = []
     }
 
-    private func makeOrder() throws -> ListOrder {
+    private func makeOrder() throws -> SavedOrder {
         let suite = "ListTabBarTests.\(UUID().uuidString)"
         addTeardownBlock { UserDefaults().removePersistentDomain(forName: suite) }
-        return ListOrder(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        return SavedOrder(.lists, defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
     }
 
     private func lists(_ names: [String]) -> [ReminderList] {
         names.map { ReminderList(id: $0, name: $0, color: RGBColor(hex: 0x34C759)) }
     }
 
-    private func makeModel(_ names: [String], order: ListOrder) async -> RemindersViewModel {
+    private func makeModel(_ names: [String], order: SavedOrder) async -> RemindersViewModel {
         let model = RemindersViewModel(
             dataSource: MockRemindersStore(lists: lists(names), items: []), listOrder: order
         )
