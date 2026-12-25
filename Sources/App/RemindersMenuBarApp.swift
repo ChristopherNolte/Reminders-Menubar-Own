@@ -18,12 +18,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let pomodoro = PomodoroController(focus: FocusSwitcher())
     private let alerts = PomodoroAlerts()
     private let updater = Updater()
+    private let sounds = CheckOffSounds()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = RemindersViewModel(dataSource: Self.makeDataSource(), defaults: .standard)
         statusBarController = StatusBarController(
             model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro, updater: updater
         )
+        model.onCheckOff = { [sounds] in sounds.play(fillsBar: $0) }
         updater.onInstalled = { AppRelauncher.relaunch() }
         connectAlerts()
         // Still on only if the app crashed during a session.

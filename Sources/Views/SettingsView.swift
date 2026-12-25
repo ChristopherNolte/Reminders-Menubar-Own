@@ -8,6 +8,7 @@ struct SettingsView: View {
     let onDone: () -> Void
 
     @Environment(\.theme) private var theme
+    @AppStorage(CheckOffSounds.isEnabledKey) private var playsSounds = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -38,6 +39,12 @@ struct SettingsView: View {
                 SegmentedChoice(
                     title: "Appearance", choices: ThemeAppearance.allCases, name: \.name, selection: $settings.appearance
                 )
+            }
+            row("Sounds", detail: "when checking off") {
+                Toggle("Sounds when checking off", isOn: $playsSounds)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
             }
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 

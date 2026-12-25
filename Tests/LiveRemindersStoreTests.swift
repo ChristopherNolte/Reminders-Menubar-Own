@@ -245,7 +245,7 @@ final class LiveRemindersStoreTests: XCTestCase {
     ]
 
     /// Like the Reminders app, which sets an alarm for the time a reminder is due.
-    private static func schedule(_ reminder: EKReminder, in seconds: TimeInterval) {
+    private nonisolated static func schedule(_ reminder: EKReminder, in seconds: TimeInterval) {
         let due = Date().addingTimeInterval(seconds)
         reminder.dueDateComponents = ReminderDue(date: due, hasTime: true).components()
         reminder.addAlarm(EKAlarm(absoluteDate: due))
@@ -258,43 +258,6 @@ final class LiveRemindersStoreTests: XCTestCase {
         configure(reminder)
         try eventStore.save(reminder, commit: true)
         return reminder.calendarItemIdentifier
-    }
-
-    // PROBES
-    private nonisolated static func readAll(_ store: EKEventStore, _ c: CheckedContinuation<Int, Never>) {
-        store.fetchReminders(matching: store.predicateForReminders(in: nil)) { r in c.resume(returning: (r ?? []).map { ReminderItem($0) }.count) }
-    }
-    private func old(_ index: Int, wait: Double) async throws {
-        let id = try makeReminder(Self.kinds[index].1)
-        let store = EKEventStore()
-        for done in [true, false, true] {
-            _ = await withCheckedContinuation { Self.readAll(store, $0) }
-            try await Task.sleep(for: .seconds(wait))
-            let r = try XCTUnwrap(store.calendarItem(withIdentifier: id) as? EKReminder)
-            r.isCompleted = done
-            try store.save(r, commit: true)
-        }
-        print("PROBE old way ok:", Self.kinds[index].0)
-    }
-    func testOld0() async throws { try await old(0, wait: 1) }
-    func testOld1() async throws { try await old(1, wait: 1) }
-    func testOld2() async throws { try await old(2, wait: 1) }
-    func testOld3() async throws { try await old(3, wait: 1) }
-    func testOld4() async throws { try await old(4, wait: 6) }
-    func testOld5() async throws { try await old(5, wait: 1) }
-    /// The same loads running while a save happens.
-    func testOldBusy() async throws {
-        let ids = try (0..<40).map { _ in try makeReminder(Self.kinds[3].1) }
-        let store = EKEventStore()
-        for id in ids {
-            let load = Task { await withCheckedContinuation { Self.readAll(store, $0) } }
-            await Task.yield()
-            let r = try XCTUnwrap(store.calendarItem(withIdentifier: id) as? EKReminder)
-            r.isCompleted = true
-            try store.save(r, commit: true)
-            _ = await load.value
-        }
-        print("PROBE old way ok: busy")
     }
 
     private func items(in live: LiveRemindersStore) async throws -> [ReminderItem] {
