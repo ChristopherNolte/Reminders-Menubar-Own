@@ -20,6 +20,14 @@ struct ReminderFilter {
             .map(\.element)
     }
 
+    /// The rows around `index` that the user can put in any order, because the rules rank them equal.
+    func reorderRange(of index: Int, in visible: [ReminderItem]) -> ClosedRange<Int> {
+        var (lower, upper) = (index, index)
+        while lower > 0, precedes(visible[lower - 1], visible[index]) == nil { lower -= 1 }
+        while upper + 1 < visible.count, precedes(visible[index], visible[upper + 1]) == nil { upper += 1 }
+        return lower...upper
+    }
+
     /// The number beside a category in the header menu. Only Completed counts finished reminders.
     func count(in items: [ReminderItem]) -> Int {
         items.count { item in

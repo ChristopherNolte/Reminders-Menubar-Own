@@ -178,6 +178,12 @@ struct ReminderItem: Identifiable, Hashable, Sendable {
     }
 }
 
+/// A place in the order of the reminders, next to another one.
+enum ReminderPlace: Hashable, Sendable {
+    case before(ReminderItem.ID)
+    case after(ReminderItem.ID)
+}
+
 /// The details the user can fill in, for a new reminder or an existing one.
 struct ReminderDraft: Hashable, Sendable {
     var title: String

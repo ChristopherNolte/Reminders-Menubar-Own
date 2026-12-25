@@ -6,6 +6,8 @@ final class MockRemindersStore: RemindersDataSource {
     var onChange: (@MainActor () -> Void)?
     /// When set, every call fails with it.
     var error: (any Error)?
+    /// When set, only saving changed details fails with it.
+    var updateError: (any Error)?
 
     private let sampleLists: [ReminderList]
     private var items: [ReminderItem]
@@ -51,6 +53,7 @@ final class MockRemindersStore: RemindersDataSource {
 
     func update(_ id: ReminderItem.ID, from original: ReminderDraft, to draft: ReminderDraft) async throws {
         try failIfNeeded()
+        if let updateError { throw updateError }
         let index = try index(of: id)
         if draft.title != original.title { items[index].title = draft.title }
         if draft.notes != original.notes { items[index].notes = draft.notes }

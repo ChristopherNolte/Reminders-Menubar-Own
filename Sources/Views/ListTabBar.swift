@@ -1,12 +1,13 @@
 import SwiftUI
 
 /// A strip of list tabs, led by All. It fills its width, scrolls when the tabs need more room,
-/// and lets the user drag the lists into another order.
+/// and lets the user drag the lists into another order or drop a reminder on them.
 struct ListTabBar: View {
     let model: RemindersViewModel
+    var reminderDrag = ReminderDrag()
 
     @Environment(\.theme) private var theme
-    @State private var scroller = TabScroller()
+    @State private var scroller = Scroller()
     @State private var drag: TabDrag?
     /// Also resets when macOS cancels the drag, which `onEnded` would miss.
     @GestureState private var isDragging = false
@@ -19,6 +20,9 @@ struct ListTabBar: View {
         }
         .frame(height: TabStrip.height)
         .background(theme.palette.track.color, in: .rect(cornerRadius: 9))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
+            reminderDrag.tabBarFrame = $0
+        }
         .onChange(of: isDragging) {
             if !isDragging { drag = nil }
         }
@@ -38,13 +42,12 @@ struct ListTabBar: View {
             }
             .padding(.vertical, TabStrip.inset)
             .frame(width: strip.contentWidth, alignment: .topLeading)
-            .background { TabScrollerAnchor(scroller: scroller) }
+            .background { ScrollerAnchor(scroller: scroller) }
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .coordinateSpace(.named(Self.viewport))
-        .task(id: drag?.listID) {
-            guard drag != nil else { return }
+        .task(id: drag != nil || reminderDrag.isOverTabs) {
             await scrollAtEdges(barWidth: width)
         }
     }
@@ -53,7 +56,8 @@ struct ListTabBar: View {
         let isDragged = drag?.listID == list.id
         let x = isDragged ? draggedMinX(at: index, in: strip) : strip.minX(of: index + 1)
         return tab(
-            list.name, width: strip.widths[index + 1], isSelected: model.selectedListID == list.id, isLifted: isDragged
+            list.name, width: strip.widths[index + 1], isSelected: model.selectedListID == list.id, isLifted: isDragged,
+            isDropTarget: reminderDrag.target == .list(list.id)
         ) {
             model.selectedListID = list.id
         }
@@ -61,13 +65,17 @@ struct ListTabBar: View {
         .accessibilityAction(named: "Move Left") { model.moveList(list.id, to: index - 1) }
         .accessibilityAction(named: "Move Right") { model.moveList(list.id, to: index + 1) }
         .highPriorityGesture(reorder(list, barWidth: barWidth))
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
+            reminderDrag.tabFrames[list.id] = $0
+        }
         .offset(x: x)
         .animation(isDragged ? nil : .snappy(duration: 0.2), value: x)
         .zIndex(isDragged ? 1 : 0)
     }
 
     private func tab(
-        _ name: String, width: Double, isSelected: Bool, isLifted: Bool = false, action: @escaping () -> Void
+        _ name: String, width: Double, isSelected: Bool, isLifted: Bool = false, isDropTarget: Bool = false,
+        action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Text(name)
@@ -81,6 +89,13 @@ struct ListTabBar: View {
                         selection
                     } else if isLifted {
                         RoundedRectangle(cornerRadius: 7).fill(theme.palette.raised.color)
+                    }
+                }
+                .overlay {
+                    if isDropTarget {
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(theme.tint.color.opacity(0.18))
+                            .strokeBorder(theme.tint.color, lineWidth: 1.5)
                     }
                 }
                 .contentShape(.rect)
@@ -127,17 +142,20 @@ struct ListTabBar: View {
         model.moveList(drag.listID, to: target - 1)
     }
 
-    /// Scrolls while a tab is held at either end, faster the further out the pointer is.
+    /// Scrolls while a tab or a reminder is held at either end.
     private func scrollAtEdges(barWidth: Double) async {
-        let zone = 28.0
-        while !Task.isCancelled, let pointerX = drag?.pointerX {
-            let overshoot = pointerX < zone ? pointerX - zone : max(pointerX - (barWidth - zone), 0)
-            if overshoot != 0 {
-                scroller.scroll(by: min(max(overshoot / 4, -8), 8))
-                moveDraggedTab(barWidth: barWidth)
+        while !Task.isCancelled, let pointerX = heldX {
+            let step = Scroller.edgeStep(at: pointerX, length: barWidth)
+            if step != 0 {
+                scroller.scroll(by: step)
+                if drag != nil { moveDraggedTab(barWidth: barWidth) } else { reminderDrag.updateTarget(in: model) }
             }
             try? await Task.sleep(for: .milliseconds(16))
         }
+    }
+
+    private var heldX: Double? {
+        drag?.pointerX ?? (reminderDrag.isOverTabs ? reminderDrag.pointer.x - reminderDrag.tabBarFrame.minX : nil)
     }
 
     private var selection: some View {
@@ -228,60 +246,5 @@ struct TabStrip {
             slot -= widths[target] + Self.spacing
         }
         return target
-    }
-}
-
-/// Reads and moves the scroll position. SwiftUI offers this only from macOS 15.
-@MainActor
-@Observable
-final class TabScroller {
-    fileprivate(set) var offset = 0.0
-    @ObservationIgnored fileprivate weak var scrollView: NSScrollView?
-
-    func scroll(by distance: Double) {
-        guard let scrollView, let content = scrollView.documentView else { return }
-        let clip = scrollView.contentView
-        let end = max(content.frame.width - clip.bounds.width, 0)
-        clip.scroll(to: CGPoint(x: min(max(clip.bounds.minX + distance, 0), end), y: clip.bounds.minY))
-        scrollView.reflectScrolledClipView(clip)
-    }
-}
-
-/// Sits inside the scroll view to find it.
-private struct TabScrollerAnchor: NSViewRepresentable {
-    let scroller: TabScroller
-
-    func makeNSView(context: Context) -> AnchorView { AnchorView(scroller: scroller) }
-
-    func updateNSView(_ view: AnchorView, context: Context) {}
-
-    final class AnchorView: NSView {
-        private let scroller: TabScroller
-
-        init(scroller: TabScroller) {
-            self.scroller = scroller
-            super.init(frame: .zero)
-        }
-
-        @available(*, unavailable)
-        required init?(coder: NSCoder) { fatalError("Not used") }
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            NotificationCenter.default.removeObserver(self)
-            guard let scrollView = enclosingScrollView else { return }
-            scroller.scrollView = scrollView
-            scrollView.contentView.postsBoundsChangedNotifications = true
-            NotificationCenter.default.addObserver(
-                self, selector: #selector(didScroll), name: NSView.boundsDidChangeNotification,
-                object: scrollView.contentView
-            )
-            didScroll()
-        }
-
-        @objc private func didScroll() {
-            let offset = scroller.scrollView?.contentView.bounds.minX ?? 0
-            if scroller.offset != offset { scroller.offset = offset }
-        }
     }
 }

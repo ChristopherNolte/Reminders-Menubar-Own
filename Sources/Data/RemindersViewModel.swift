@@ -47,7 +47,8 @@ final class RemindersViewModel {
     let quickAddSettings: QuickAddSettings
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
-    private let listOrder: ListOrder
+    private let listOrder: SavedOrder
+    private let reminderOrder: SavedOrder
     private var rounds: ProgressRounds
     private let defaults: UserDefaults?
     private static let roundsKey = "progress.rounds"
@@ -67,12 +68,14 @@ final class RemindersViewModel {
 
     /// `defaults` remembers the progress bar's rounds between launches.
     init(
-        dataSource: any RemindersDataSource, listOrder: ListOrder = ListOrder(),
+        dataSource: any RemindersDataSource, listOrder: SavedOrder = SavedOrder(.lists),
+        reminderOrder: SavedOrder = SavedOrder(.reminders),
         quickAddSettings: QuickAddSettings = QuickAddSettings(),
         defaults: UserDefaults? = nil, undoTime: Duration = .seconds(6), now: @escaping () -> Date = { Date() }
     ) {
         self.dataSource = dataSource
         self.listOrder = listOrder
+        self.reminderOrder = reminderOrder
         self.quickAddSettings = quickAddSettings
         self.defaults = defaults
         self.undoTime = undoTime
@@ -128,6 +131,51 @@ final class RemindersViewModel {
               current != index else { return }
         lists.insert(lists.remove(at: current), at: index)
         listOrder.save(lists)
+    }
+
+    // MARK: Moving reminders
+
+    /// The rows that the one at `index` can trade places with.
+    func reorderRange(of index: Int, in visible: [ReminderItem]) -> ClosedRange<Int> {
+        filter(for: category).reorderRange(of: index, in: visible)
+    }
+
+    /// Remembers the new place. Every tab and category shares one order.
+    func moveReminder(_ id: ReminderItem.ID, to place: ReminderPlace) {
+        let (neighborID, offset) = switch place {
+        case .before(let id): (id, 0)
+        case .after(let id): (id, 1)
+        }
+        var reordered = items
+        guard id != neighborID, let current = reordered.firstIndex(where: { $0.id == id }) else { return }
+        let item = reordered.remove(at: current)
+        guard let neighbor = reordered.firstIndex(where: { $0.id == neighborID }) else { return }
+        reordered.insert(item, at: neighbor + offset)
+        items = reordered
+        reminderOrder.save(items)
+    }
+
+    /// Moves a reminder one row up or down, for VoiceOver.
+    func moveReminder(_ id: ReminderItem.ID, up: Bool) {
+        let visible = visibleItems
+        guard let index = visible.firstIndex(where: { $0.id == id }) else { return }
+        let target = up ? index - 1 : index + 1
+        guard reorderRange(of: index, in: visible).contains(target) else { return }
+        moveReminder(id, to: up ? .before(visible[target].id) : .after(visible[target].id))
+    }
+
+    /// Moves a reminder to another list, and changes nothing else about it.
+    func moveReminder(_ id: ReminderItem.ID, toList listID: ReminderList.ID) async {
+        guard let index = items.firstIndex(where: { $0.id == id }), items[index].listID != listID,
+              lists.contains(where: { $0.id == listID }) else { return }
+        // Its open details would show the old list. With unsaved changes, they ask to finish first.
+        if edit?.id == id, !closeEdit() { return }
+        let original = ReminderDraft(items[index])
+        var draft = original
+        draft.listID = listID
+        // Show it at once. The load after saving corrects this if saving fails.
+        items[index].listID = listID
+        await perform { [draft] in try await self.dataSource.update(id, from: original, to: draft) }
     }
 
     /// The list for new reminders while no list is selected: the one from Settings, or the Reminders
@@ -372,7 +420,7 @@ final class RemindersViewModel {
             guard thisLoad == latestLoad else { return }
             self.lists = listOrder.sorted(lists)
             self.defaultListID = defaultListID
-            self.items = items
+            self.items = reminderOrder.sorted(items)
             rounds.update(items: items, now: now())
             defaults?.set(try? JSONEncoder().encode(rounds), forKey: Self.roundsKey)
             loadError = nil
