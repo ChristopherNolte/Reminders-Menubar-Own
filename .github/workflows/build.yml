@@ -23,6 +23,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app
     steps:
@@ -69,6 +71,14 @@ jobs:
           path: ${{ runner.temp }}/tested
           retention-days: 7
 
+      - name: Choose the version
+        id: version
+        run: |
+          version=$(.github/next-version.sh)
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       # Release leaves out the mock store, so it can break while Debug still builds.
       - name: Build (Release)
         run: >
@@ -79,6 +89,7 @@ jobs:
           -destination 'generic/platform=macOS'
           -derivedDataPath build
           CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          MARKETING_VERSION=${{ steps.version.outputs.version }}
 
       # For trying the app without Xcode. Release, because Debug shows sample reminders.
       - name: Check that the app runs, and pack it
@@ -148,8 +159,9 @@ jobs:
           # Fails here, rather than on the user's Mac, if the secret doesn't belong to the app's key.
           openssl dgst -sha256 -verify ../Sources/Resources/update-public-key.pem -signature RemindersMenuBar.zip.sig RemindersMenuBar.zip
           gh release create "build-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --latest \
-            --title "Version $GITHUB_RUN_NUMBER" --notes "" \
+            --title "Version $VERSION" --notes "" \
             RemindersMenuBar.zip RemindersMenuBar.zip.sig RemindersMenuBar.dmg
         env:
+          VERSION: ${{ needs.macos.outputs.version }}
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
           GH_TOKEN: ${{ github.token }}

@@ -1,7 +1,10 @@
 import Foundation
 
 struct AppRelease: Equatable, Sendable {
+    /// Counts every build. It decides which release is newer.
     let build: Int
+    /// What the user sees, such as 1.2.
+    let version: String
     let archiveID: Int
     let signatureID: Int
 }
@@ -28,6 +31,7 @@ struct GitHubReleases: Sendable {
                 let name: String
             }
             let tag_name: String
+            let name: String?
             let assets: [Asset]
         }
         let data = try await get("latest", accept: "application/vnd.github+json")
@@ -38,7 +42,8 @@ struct GitHubReleases: Sendable {
             let archiveID = assetID(Self.archiveName),
             let signatureID = assetID(Self.signatureName)
         else { throw UpdateError.incompleteRelease }
-        return AppRelease(build: build, archiveID: archiveID, signatureID: signatureID)
+        let version = response.name?.wholeMatch(of: /Version (.+)/).map { String($0.1) } ?? String(build)
+        return AppRelease(build: build, version: version, archiveID: archiveID, signatureID: signatureID)
     }
 
     func download(assetID: Int) async throws -> Data {

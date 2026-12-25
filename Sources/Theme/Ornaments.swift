@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The Art Nouveau artwork, with the same paths as docs/preview.html.
+/// The Art Nouveau artwork.
 enum Ornament {
     static func topCorner(_ colors: BotanicalPalette) -> VectorArt {
         VectorArt(viewBox: CGSize(width: 64, height: 64), layers: [

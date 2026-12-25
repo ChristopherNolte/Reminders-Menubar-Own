@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct PopoverRootView: View {
-    /// Guess: the width is from docs/preview.html, the height is a starting point.
+    /// Guess: the width is from the first mockup, the height is a starting point.
     static let size = CGSize(width: 440, height: 560)
 
     let model: RemindersViewModel

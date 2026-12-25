@@ -1,7 +1,7 @@
 #if DEBUG
 import Foundation
 
-/// In-memory sample data, matching docs/preview.html. Nothing touches Apple Reminders.
+/// In-memory sample data. Nothing touches Apple Reminders.
 final class MockRemindersStore: RemindersDataSource {
     var onChange: (@MainActor () -> Void)?
     /// When set, every call fails with it.

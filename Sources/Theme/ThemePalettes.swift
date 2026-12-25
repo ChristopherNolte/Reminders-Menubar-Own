@@ -1,4 +1,4 @@
-/// Color tokens, matching docs/preview.html. Change them there first, then here.
+/// Color tokens for every scheme.
 extension ThemePalette {
     static func clear(isDark: Bool) -> ThemePalette { isDark ? clearDark : clearLight }
 

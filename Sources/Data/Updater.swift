@@ -16,6 +16,7 @@ final class Updater {
 
     private(set) var state = State.idle
     let build: Int
+    let version: String
 
     /// Called when the new version is in place.
     @ObservationIgnored var onInstalled: () -> Void = {}
@@ -25,12 +26,14 @@ final class Updater {
 
     init(
         build: Int = Bundle.main.build,
+        version: String = Bundle.main.version,
         releases: GitHubReleases = GitHubReleases(),
         install: @escaping (_ archive: Data, _ signature: Data) async throws -> Void = {
             try await UpdateInstaller.forRunningApp().install(archive: $0, signature: $1)
         }
     ) {
         self.build = build
+        self.version = version
         self.releases = releases
         self.install = install
     }

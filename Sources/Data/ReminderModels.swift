@@ -215,8 +215,8 @@ struct ReminderDraft: Hashable, Sendable {
         self.title = title
         self.listID = listID
 
-        // Guess: the plan sets a date only for Today and Scheduled. docs/preview.html
-        // uses today everywhere else, so this does too.
+        // Guess: the plan sets a date only for Today and Scheduled.
+        // Everywhere else this uses today.
         let daysAhead = category == .scheduled ? 1 : 0
         let today = calendar.startOfDay(for: now)
         due = calendar.date(byAdding: .day, value: daysAhead, to: today)

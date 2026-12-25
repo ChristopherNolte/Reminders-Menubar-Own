@@ -92,5 +92,7 @@ extension UpdateInstaller {
 }
 
 extension Bundle {
+    /// The version the user sees, such as 1.2.
+    var version: String { infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
     var build: Int { (infoDictionary?["CFBundleVersion"] as? String).flatMap(Int.init) ?? 0 }
 }
