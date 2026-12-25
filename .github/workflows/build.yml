@@ -44,6 +44,14 @@ jobs:
           path: ${{ runner.temp }}/theme-snapshots
           retention-days: 14
 
+      - name: TEMPORARY print pictures
+        run: |
+          cd "$RUNNER_TEMP/theme-snapshots"
+          for n in clear-light-new clear-light-edit clear-dark-new clear-dark-edit artNouveau-parchment-light-new artNouveau-parchment-light-edit artNouveau-iris-dark-edit classic-rosewood-dark-new classic-porcelain-light-edit clear-light; do
+            sips -s format jpeg -s formatOptions 80 "$n.png" --out "$n.jpg" >/dev/null
+            echo "PIC $n $(base64 -i "$n.jpg" | tr -d '\n')"
+          done
+
       # Release leaves out the mock store, so it can break while Debug still builds.
       - name: Build (Release)
         run: >
