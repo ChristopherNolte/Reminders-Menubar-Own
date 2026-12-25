@@ -103,7 +103,7 @@ final class ListTabBarTests: XCTestCase {
 
     // MARK: Clicks and drags on the real view
 
-    private func show(_ model: RemindersViewModel) -> NSWindow {
+    private func show(_ model: RemindersViewModel) async throws -> NSWindow {
         let window = NSWindow(
             contentRect: CGRect(x: 200, y: 200, width: barWidth, height: TabStrip.height),
             styleMask: .borderless, backing: .buffered, defer: false
@@ -112,62 +112,63 @@ final class ListTabBarTests: XCTestCase {
         window.contentView = NSHostingView(rootView: ListTabBar(model: model))
         window.orderFrontRegardless()
         windows.append(window)
-        wait(0.2)
+        try await wait(0.2)
         return window
     }
 
-    private func wait(_ seconds: Double) {
-        RunLoop.main.run(until: Date().addingTimeInterval(seconds))
+    /// Suspends rather than running the run loop, which would keep the view's own tasks waiting.
+    private func wait(_ seconds: Double) async throws {
+        try await Task.sleep(for: .seconds(seconds))
     }
 
-    private func send(_ type: NSEvent.EventType, x: Double, to window: NSWindow) throws {
+    private func send(_ type: NSEvent.EventType, x: Double, to window: NSWindow) async throws {
         window.sendEvent(try XCTUnwrap(NSEvent.mouseEvent(
             with: type, location: CGPoint(x: x, y: TabStrip.height / 2), modifierFlags: [],
             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
             context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1
         )))
-        wait(0.03)
+        try await wait(0.03)
     }
 
-    private func drag(from start: Double, to end: Double, holding seconds: Double = 0, in window: NSWindow) throws {
-        try send(.leftMouseDown, x: start, to: window)
+    private func drag(from start: Double, to end: Double, holding seconds: Double = 0, in window: NSWindow) async throws {
+        try await send(.leftMouseDown, x: start, to: window)
         for step in 1...10 {
-            try send(.leftMouseDragged, x: start + (end - start) * Double(step) / 10, to: window)
+            try await send(.leftMouseDragged, x: start + (end - start) * Double(step) / 10, to: window)
         }
-        wait(seconds)
+        try await wait(seconds)
         try keepPicture(of: window, name: "tabs-dragging-\(Int(start))-\(Int(end))")
-        try send(.leftMouseUp, x: end, to: window)
-        wait(0.4)
+        try await send(.leftMouseUp, x: end, to: window)
+        try await wait(0.4)
     }
 
     func testClickingSelectsAndDraggingReorders() async throws {
         let model = await makeModel(["A", "B", "C"], order: try makeOrder())
-        let window = show(model)
+        let window = try await show(model)
         let strip = TabStrip(names: ["All", "A", "B", "C"], width: barWidth)
         func middle(_ index: Int) -> Double { strip.minX(of: index) + strip.widths[index] / 2 }
 
-        try send(.leftMouseDown, x: middle(2), to: window)
-        try send(.leftMouseUp, x: middle(2), to: window)
-        wait(0.1)
+        try await send(.leftMouseDown, x: middle(2), to: window)
+        try await send(.leftMouseUp, x: middle(2), to: window)
+        try await wait(0.1)
         XCTAssertEqual(model.selectedListID, "B")
         XCTAssertEqual(model.lists.map(\.id), ["A", "B", "C"])
 
-        try drag(from: middle(1), to: middle(3), in: window)
+        try await drag(from: middle(1), to: middle(3), in: window)
         XCTAssertEqual(model.lists.map(\.id), ["B", "C", "A"])
         XCTAssertEqual(model.selectedListID, "B", "Dragging must not select")
 
-        try drag(from: middle(3), to: middle(0), in: window)
+        try await drag(from: middle(3), to: middle(0), in: window)
         XCTAssertEqual(model.lists.map(\.id), ["A", "B", "C"], "All stays first")
     }
 
     func testDraggingToTheEdgeScrollsToTabsOutOfView() async throws {
         let names = (1...10).map { "Number \($0)" }
         let model = await makeModel(names, order: try makeOrder())
-        let window = show(model)
+        let window = try await show(model)
         let strip = TabStrip(names: ["All"] + names, width: barWidth)
         XCTAssertGreaterThan(strip.contentWidth, barWidth)
 
-        try drag(from: strip.minX(of: 1) + 20, to: barWidth - 4, holding: 3, in: window)
+        try await drag(from: strip.minX(of: 1) + 20, to: barWidth - 4, holding: 3, in: window)
         XCTAssertEqual(model.lists.map(\.id), Array(names.dropFirst()) + ["Number 1"])
     }
 
@@ -193,7 +194,8 @@ final class ListTabBarTests: XCTestCase {
         ] {
             let model = await makeModel(names, order: try makeOrder())
             model.selectedListID = "Home"
-            try keepPicture(of: show(model), name: name)
+            let window = try await show(model)
+            try keepPicture(of: window, name: name)
         }
     }
 }
