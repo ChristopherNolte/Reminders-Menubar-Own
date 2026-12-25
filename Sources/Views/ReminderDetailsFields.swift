@@ -33,7 +33,7 @@ struct NewReminderDetails: View {
     }
 }
 
-/// The dropdown under a reminder. Nothing changes in Apple Reminders until Save or Delete.
+/// The dropdown under a reminder, whose title is edited in the row itself. Nothing changes in Apple Reminders until Save or Delete.
 struct ReminderEditor: View {
     let model: RemindersViewModel
     @Environment(\.theme) private var theme
@@ -46,10 +46,6 @@ struct ReminderEditor: View {
                 set: { if model.edit?.id == open.id { model.edit?.draft = $0 } }
             )
             DetailsPanel {
-                DetailField(label: "Title", alignment: .firstTextBaseline) {
-                    TextField("Title", text: draft.title, axis: .vertical)
-                        .lineLimit(1...3)
-                }
                 ReminderDetailsFields(draft: draft, lists: model.lists, now: model.currentDate)
                 if model.asksToFinishEdit, open.hasChanges {
                     Text("Save or cancel these changes first.")

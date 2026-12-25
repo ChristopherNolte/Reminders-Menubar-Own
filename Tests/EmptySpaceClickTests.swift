@@ -81,6 +81,35 @@ final class EmptySpaceClickTests: XCTestCase {
         XCTAssertNotNil(model.edit)
     }
 
+    func testClickingAReminderPutsTheCursorInItsTitle() async throws {
+        model.toggleEdit(of: model.items[0])
+        try await wait(0.4)
+        let row = try XCTUnwrap(views(NSTextField.self).first { $0.stringValue == "A" })
+        let place = center(of: row)
+        model.cancelEdit()
+        try await wait(0.4)
+
+        try await click(place)
+        try await wait(0.4)
+        XCTAssertEqual(model.edit?.id, "a")
+        let fields = views(NSTextField.self).filter { $0.stringValue == "A" }
+        XCTAssertEqual(fields.count, 1, "The title shows only in the row")
+        let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
+        XCTAssertEqual(editor.string, "A")
+        XCTAssertEqual(editor.selectedRange(), NSRange(location: 1, length: 0))
+
+        editor.insertText(" and B", replacementRange: editor.selectedRange())
+        try await wait(0.2)
+        XCTAssertEqual(model.edit?.draft.title, "A and B")
+        try await click(place)
+        XCTAssertEqual(model.edit?.draft.title, "A and B", "A click in the title only moves the cursor")
+
+        editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+        try await wait(0.4)
+        XCTAssertNil(model.edit)
+        XCTAssertEqual(model.items.map(\.title), ["A and B"], "Return saves")
+    }
+
     func testEmptySpaceClosesOnlyTheCalendarWhileItIsOpen() async throws {
         try await openChangedEdit()
         let date = try datePicker()
