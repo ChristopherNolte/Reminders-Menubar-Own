@@ -3,7 +3,7 @@ import XCTest
 @testable import RemindersMenuBar
 
 /// Runs against the Mac's real Reminders database, in a list of its own that it removes again.
-/// Only CI turns it on, on a throwaway Mac.
+/// Only the Live Reminders check in GitHub Actions turns it on, on a throwaway Mac.
 @MainActor
 final class LiveRemindersStoreTests: XCTestCase {
     private let eventStore = EKEventStore()
@@ -63,7 +63,6 @@ final class LiveRemindersStoreTests: XCTestCase {
         try await live.setCompleted(true, for: first.id)
         try await Task.sleep(for: .seconds(2))
         let items = try await items(in: live)
-        print("After completing a repeating reminder:", items)
         XCTAssertTrue(items.contains { !$0.isCompleted && $0.due != first.due })
     }
 
@@ -85,6 +84,7 @@ final class LiveRemindersStoreTests: XCTestCase {
             let reminder = EKReminder(eventStore: eventStore)
             reminder.title = "Reminder \(number)"
             reminder.calendar = list
+            reminder.dueDateComponents = ReminderDue(date: Date(), hasTime: true).components()
             reminder.addAlarm(EKAlarm(relativeOffset: 0))
             try eventStore.save(reminder, commit: false)
         }

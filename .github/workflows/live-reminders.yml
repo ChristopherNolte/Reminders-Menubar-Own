@@ -1,0 +1,53 @@
+name: Live Reminders check
+
+# Run this by hand after changing the EventKit code or the signing. It answers the real
+# permission prompt on a throwaway Mac, then runs the tests that write to its Reminders database.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: Use the real Reminders database
+    # The macOS version and processor of the Mac this app is made for.
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate the Xcode project
+        run: brew install xcodegen && xcodegen generate
+
+      - name: Build the app that asks for permission
+        run: >
+          xcodebuild build -quiet
+          -project RemindersMenuBar.xcodeproj
+          -scheme RemindersMenuBar
+          -configuration Release
+          -derivedDataPath release
+
+      - name: Click Allow
+        run: |
+          open release/Build/Products/Release/RemindersMenuBar.app
+          sleep 12
+          osascript <<'SCRIPT'
+          tell application "System Events" to tell process "UserNotificationCenter"
+            click button "Allow" of window 1
+          end tell
+          SCRIPT
+          sleep 5
+          pkill -x RemindersMenuBar
+
+      # The Debug build differs from the one that was allowed, so this also checks that the
+      # permission survives an update.
+      - name: Test with another build
+        run: >
+          xcodebuild test
+          -project RemindersMenuBar.xcodeproj
+          -scheme RemindersMenuBar
+          -destination 'platform=macOS'
+          -derivedDataPath build
+        env:
+          TEST_RUNNER_LIVE_REMINDERS: 1
