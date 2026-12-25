@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  # On main, a build that was cut off would leave its update unpublished.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   macos:
@@ -53,6 +54,7 @@ jobs:
           -configuration Release
           -destination 'generic/platform=macOS'
           -derivedDataPath build
+          CURRENT_PROJECT_VERSION=${{ github.run_number }}
 
       # For trying the app without Xcode. Release, because Debug shows sample reminders.
       - name: Check that the app runs, and pack it
@@ -62,6 +64,8 @@ jobs:
           codesign --verify --deep --strict "$app"
           # Without the fixed requirement, every update would lose the Reminders permission.
           codesign --display --requirements - "$app" 2>/dev/null | grep -F "$(cat signing.requirements)"
+          # The app compares this number to find out whether an update is newer.
+          test "$(defaults read "$PWD/$app/Contents/Info" CFBundleVersion)" = "$GITHUB_RUN_NUMBER"
           for arch in arm64 x86_64; do
             arch "-$arch" "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
             sleep 5
@@ -74,9 +78,55 @@ jobs:
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
           # HFS+, so that older macOS versions can read it.
           hdiutil create -volname "Reminders Menu Bar" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO "$RUNNER_TEMP/RemindersMenuBar.dmg"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/RemindersMenuBar.zip"
 
       - uses: actions/upload-artifact@v4
         with:
           name: RemindersMenuBar-app
           path: ${{ runner.temp }}/RemindersMenuBar.dmg
           retention-days: 30
+
+      # What the app's own update button downloads.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: update
+          path: ${{ runner.temp }}/RemindersMenuBar.zip
+          retention-days: 30
+
+  # A separate job, so that the signing key never reaches the machine that runs the build.
+  publish:
+    name: Publish the update
+    if: github.event_name == 'push'
+    needs: macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "{update,RemindersMenuBar-app}"
+          merge-multiple: true
+          path: out
+
+      - name: Sign and publish
+        working-directory: out
+        run: |
+          if [ -z "$UPDATE_SIGNING_KEY" ]; then
+            echo "::error::The repository secret UPDATE_SIGNING_KEY is missing."
+            exit 1
+          fi
+          # Only the key's own characters, so it also works when pasting lost the line breaks or the
+          # BEGIN and END lines.
+          sed -E 's/(BEGIN|END)( EC)? PRIVATE KEY//g' <<<"$UPDATE_SIGNING_KEY" | tr -cd 'A-Za-z0-9+/=' |
+            base64 -d > "$RUNNER_TEMP/key.der"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/key.der" -keyform DER -out RemindersMenuBar.zip.sig RemindersMenuBar.zip
+          # Fails here, rather than on the user's Mac, if the secret doesn't belong to the app's key.
+          openssl dgst -sha256 -verify ../Sources/Resources/update-public-key.pem -signature RemindersMenuBar.zip.sig RemindersMenuBar.zip
+          gh release create "build-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --latest \
+            --title "Version $GITHUB_RUN_NUMBER" --notes "" \
+            RemindersMenuBar.zip RemindersMenuBar.zip.sig RemindersMenuBar.dmg
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          GH_TOKEN: ${{ github.token }}

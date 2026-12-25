@@ -108,11 +108,16 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
 - **Live sync**: Observe `.EKEventStoreChanged` to stay updated with Apple Reminders and iCloud.
 - **Footer**: `[ Per-list Art Nouveau progress bar ]` · `[ Pomodoro timer pill ]` · `[ Settings gear ]`.
   - **Per-list progress bar**: Tracks `completed / total` for the active list and category. Of the completed reminders, only those checked off today count (including items that already auto-hid after 15 seconds), so the bar starts fresh each day. Each list has rounds: once everything in it is checked off, the next reminder created in or moved to that list starts a new bar at zero. `All` adds up the lists' current rounds. In `Completed` it covers the whole history. Completing a reminder launches a **luminous light-spirit wisp** from the rosette checkbox that arcs down to the progress bar tip and dissolves in a soft golden shimmer as the bar advances.
-  - **Pomodoro timer** (sits between the progress bar and Settings): Compact timer pill (`25:00` default, configurable work/break presets) with start/pause and reset controls. When active, optionally turns on macOS Do Not Disturb through ready-made shortcuts (see note below).
+  - **Pomodoro timer** (sits between the progress bar and Settings): One pill, `▶ Focus 25:00`, that starts, pauses and resumes in the same spot and fills up as time passes. **End** appears to its left while a session or break is under way, and resets the timer.
+    - The break starts by itself after each focus session. After the break the timer waits for a click.
+    - The time left also shows beside the menu bar icon, which turns into a cup during breaks and a pause sign while paused. The right-click menu has the same controls.
+    - A sound and a notification mark the end of each phase. Clicking the notification opens the popover.
+    - Optionally turns on Do Not Disturb during focus (see note below).
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
+  - **Updates**: Shows the version, looks for a newer one when Settings opens, and installs it with one click (see note below).
   - Default list for quick-add on `All`, visible/ordered list tabs, Launch at Login.
-  - **Pomodoro & Mac Focus**: Work/break duration preset (`15/5`, `25/5`, `50/10`), toggle to **Enable Mac Focus while timer is active**, and an **Enable Focus** setup button that opens the ready-made shortcuts for the user to add (see note below).
+  - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5`, `50/10`, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and explains how to add them if they are missing (see note below).
 
 ## 3. Technical Architecture
 
@@ -123,14 +128,16 @@ Reminders-Menubar-Own/
 ├── Sources/
 │   ├── App/
 │   │   ├── RemindersMenuBarApp.swift   # Entry point, lifecycle, permissions prompt
-│   │   └── StatusBarController.swift   # NSStatusItem + NSPopover + right-click menu
+│   │   ├── StatusBarController.swift   # NSStatusItem with the time left, NSPopover, right-click menu
+│   │   └── PomodoroAlerts.swift        # Sound and notification when a phase ends
 │   ├── Data/
 │   │   ├── ReminderModels.swift        # Sendable view models (ReminderCategory, ReminderItem, ReminderList, AlertOption)
 │   │   ├── RemindersDataSource.swift   # Protocol for Live vs Mock stores
 │   │   ├── ProgressRounds.swift        # Which finished reminders the progress bar still counts
 │   │   ├── LiveRemindersStore.swift    # EventKit wrapper + .EKEventStoreChanged observer
 │   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
-│   │   └── PomodoroController.swift    # Timer state, work/break cycle, Shortcuts Focus bridge
+│   │   ├── PomodoroController.swift    # Timer state, focus/break cycle
+│   │   └── FocusSwitcher.swift         # Do Not Disturb through the shortcuts command
 │   ├── Theme/
 │   │   ├── RGBColor.swift              # Color math: blending, contrast
 │   │   ├── Theme.swift                 # Style, color and appearance choices, and the resolved theme
@@ -146,7 +153,7 @@ Reminders-Menubar-Own/
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
 │       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
 │       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, notes)
-│       ├── PomodoroPillView.swift      # Compact footer timer pill (start/pause, reset, Focus badge)
+│       ├── PomodoroControls.swift      # Footer timer pill (start/pause/resume) and End
 │       └── SettingsView.swift          # Style, color and appearance now. Later: List visibility, default list, Pomodoro & Mac Focus, launch at login
 └── Tests/
     └── ReminderLogicTests.swift        # Pure Swift tests (category + list filtering, 15s grace window, badge softening)
@@ -158,13 +165,17 @@ Reminders-Menubar-Own/
 - **No Dock Icon**: `LSUIElement = true` in `Info.plist`.
 - **Which reminders a build shows**: Release uses Apple Reminders. Debug, which also hosts the tests, uses the sample data.
 - **Distribution**: Direct download without the App Sandbox. For now the app is signed ad hoc, with the fixed requirement in `signing.requirements`, so that macOS keeps the Reminders permission across updates. The requirement names only the bundle identifier, so another program on the same Mac could claim that identifier and reuse the permission. Before sharing the app with others, turn on the Hardened Runtime, sign with Developer ID and notarize. The Mac App Store would require the sandbox and is not a v1 target.
+- **Updates**: Every push to `main` publishes a GitHub release named `build-<run number>`, and the app compares that number with its own.
+  - The project is private, so the app needs a fine-grained GitHub access key with read access to this repository's contents. The user pastes it into Settings once, and it is kept in the login keychain.
+  - The ad hoc app signature doesn't prove where an update comes from. CI therefore signs each archive with the key in the `UPDATE_SIGNING_KEY` repository secret, and the app checks it against `Sources/Resources/update-public-key.pem` before unpacking. If that key is lost or replaced, the next version has to be installed by hand.
+  - The app also refuses an update that is not newer, or that doesn't meet its own signing requirement, because it would lose the Reminders permission.
 - **Flagged is not in v1**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. The AppleScript route took about 11 seconds per read on macOS 15.8.5 with 478 reminders, even for a single flag. Do not store flags only in the app, because they would disagree with Reminders. Revisit if a fast supported route appears.
 - **macOS Focus**: No public API for switching Focus was found, so the app runs shortcuts with `/usr/bin/shortcuts run "<name>"` (exit code 0 on success, 1 on error). Switching both ways worked from Terminal on macOS 15.8.5; repeat the check from the signed app.
-  - Ship two ready-made shortcuts, one that turns Do Not Disturb on and one that turns it off, never a toggle. Create and export them on a Mac. **Enable Focus** opens each one in Shortcuts, where the user clicks **Add Shortcut**.
+  - The shortcuts are named `Focus On` and `Focus Off`. Not done yet: ship them ready-made, one that turns Do Not Disturb on and one that turns it off, never a toggle. Create and export them on a Mac. The switch in Settings would then open each one in Shortcuts, where the user clicks **Add Shortcut**.
   - Do Not Disturb is the default because every Mac has it. A user who wants another Focus edits the shortcuts.
   - Turn Focus off when the timer is paused, reset or finished, and before the end-of-session alert, so the alert is not silenced.
   - Save a marker when the app turns Focus on. If the marker is still there at the next launch, turn Focus off.
-  - If a Focus was already on when the timer started, leave it alone for that session. `INFocusStatusCenter` reports only whether one is on, and needs the user's permission.
+  - Not done yet: if a Focus was already on when the timer started, leave it alone for that session. `INFocusStatusCenter` reports only whether one is on, and needs the user's permission. Until then, the timer turns that Focus off too.
 - **Shared Vector Assets**: Botanical flourishes, scroll dividers, rosette checkboxes, and the menu bar bell are designed as reusable SVG paths first in the interactive preview so they transfer cleanly to macOS vector assets / SwiftUI `Path`s.
 
 ## 4. Development & Testing Workflow

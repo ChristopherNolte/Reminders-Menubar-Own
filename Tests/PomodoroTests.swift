@@ -1,0 +1,220 @@
+import XCTest
+@testable import RemindersMenuBar
+
+@MainActor
+final class PomodoroTests: XCTestCase {
+    /// Stands in for the `shortcuts` command.
+    private actor FakeShortcuts {
+        var names = ["Focus On", "Focus Off", "Something else"]
+        var failing: Set<String> = []
+        private(set) var runs: [String] = []
+
+        func set(names: [String]) { self.names = names }
+        func fail(_ name: String?) { failing = name.map { [$0] } ?? [] }
+
+        func run(_ arguments: [String]) async throws -> String {
+            guard arguments[0] == "run" else { return names.joined(separator: "\n") }
+            runs.append(arguments[1])
+            // Long enough for a second click to arrive meanwhile.
+            try await Task.sleep(for: .milliseconds(20))
+            if failing.contains(arguments[1]) { throw ShortcutsCommand.Failure(exitCode: 1) }
+            return ""
+        }
+    }
+
+    private let clock = TestClock()
+    private let shortcuts = FakeShortcuts()
+
+    private func makeDefaults() throws -> UserDefaults {
+        let name = "PomodoroTests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: name) }
+        return try XCTUnwrap(UserDefaults(suiteName: name))
+    }
+
+    private func makePomodoro(defaults: UserDefaults? = nil) throws -> PomodoroController {
+        let defaults = try defaults ?? makeDefaults()
+        let clock = clock
+        let shortcuts = shortcuts
+        let focus = FocusSwitcher(defaults: defaults) { try await shortcuts.run($0) }
+        return PomodoroController(focus: focus, defaults: defaults, now: { clock.now })
+    }
+
+    /// Lets time pass, then ticks.
+    private func pass(minutes: Double, _ pomodoro: PomodoroController) {
+        clock.now += minutes * 60
+        pomodoro.advance()
+    }
+
+    // MARK: Timer
+
+    func testPauseKeepsTheTimeLeft() throws {
+        let pomodoro = try makePomodoro()
+        XCTAssertEqual(pomodoro.clock, "25:00")
+        XCTAssertFalse(pomodoro.isActive)
+
+        pomodoro.startOrPause()
+        pass(minutes: 10, pomodoro)
+        XCTAssertEqual(pomodoro.clock, "15:00")
+        XCTAssertEqual(pomodoro.elapsedFraction, 0.4, accuracy: 0.001)
+
+        pomodoro.startOrPause()
+        XCTAssertTrue(pomodoro.isPaused)
+        pass(minutes: 60, pomodoro)
+        XCTAssertEqual(pomodoro.clock, "15:00")
+
+        pomodoro.startOrPause()
+        pass(minutes: 1, pomodoro)
+        XCTAssertEqual(pomodoro.clock, "14:00")
+    }
+
+    func testBreakStartsByItselfAndThenTheTimerWaits() async throws {
+        let pomodoro = try makePomodoro()
+        let focusOver = expectation(description: "focus over")
+        let breakOver = expectation(description: "break over")
+        pomodoro.onPhaseEnd = { ($0 == .focus ? focusOver : breakOver).fulfill() }
+
+        pomodoro.startOrPause()
+        pass(minutes: 25, pomodoro)
+        XCTAssertEqual(pomodoro.phase, .rest)
+        XCTAssertTrue(pomodoro.isRunning)
+        XCTAssertEqual(pomodoro.clock, "5:00")
+
+        pass(minutes: 5, pomodoro)
+        XCTAssertEqual(pomodoro.phase, .focus)
+        XCTAssertFalse(pomodoro.isActive)
+        XCTAssertEqual(pomodoro.clock, "25:00")
+        await fulfillment(of: [focusOver, breakOver], timeout: 2, enforceOrder: true)
+    }
+
+    func testSleepingThroughTheBreakAnnouncesOnlyItsEnd() async throws {
+        let pomodoro = try makePomodoro()
+        let announced = expectation(description: "announced once")
+        pomodoro.onPhaseEnd = {
+            XCTAssertEqual($0, .rest)
+            announced.fulfill()
+        }
+        pomodoro.startOrPause()
+        pass(minutes: 120, pomodoro)
+        XCTAssertFalse(pomodoro.isActive)
+        await fulfillment(of: [announced], timeout: 2)
+    }
+
+    func testEndResetsASessionAndABreak() throws {
+        let pomodoro = try makePomodoro()
+        for minutes in [10.0, 27] {
+            pomodoro.startOrPause()
+            pass(minutes: minutes, pomodoro)
+            pomodoro.end()
+            XCTAssertFalse(pomodoro.isActive)
+            XCTAssertEqual(pomodoro.phase, .focus)
+            XCTAssertEqual(pomodoro.clock, "25:00")
+        }
+    }
+
+    func testANewLengthIsSavedAndLeavesTheCurrentSessionAlone() throws {
+        let defaults = try makeDefaults()
+        let pomodoro = try makePomodoro(defaults: defaults)
+        pomodoro.startOrPause()
+        pomodoro.length = .long
+        XCTAssertEqual(pomodoro.clock, "25:00")
+        pass(minutes: 25, pomodoro)
+        XCTAssertEqual(pomodoro.clock, "5:00")
+        pomodoro.end()
+        XCTAssertEqual(pomodoro.clock, "50:00")
+        XCTAssertEqual(try makePomodoro(defaults: defaults).length, .long)
+    }
+
+    func testItTicksByItself() async throws {
+        let pomodoro = PomodoroController(
+            focus: FocusSwitcher(defaults: try makeDefaults()) { _ in "" }, defaults: try makeDefaults()
+        )
+        pomodoro.startOrPause()
+        try await Task.sleep(for: .seconds(2.5))
+        XCTAssertLessThan(pomodoro.secondsLeft, 25 * 60 - 1)
+        pomodoro.end()
+    }
+
+    // MARK: Do Not Disturb
+
+    func testFocusFollowsTheTimer() async throws {
+        let pomodoro = try makePomodoro()
+        await pomodoro.setFocusEnabled(true)
+        XCTAssertTrue(pomodoro.focus.isEnabled)
+
+        pomodoro.startOrPause()
+        await pomodoro.focus.turn(on: true).value
+        XCTAssertTrue(pomodoro.focus.isOn)
+
+        // Off before the alert, which it would silence.
+        let announced = expectation(description: "announced")
+        pomodoro.onPhaseEnd = { _ in
+            XCTAssertFalse(pomodoro.focus.isOn)
+            announced.fulfill()
+        }
+        pass(minutes: 25, pomodoro)
+        await fulfillment(of: [announced], timeout: 2)
+        let runs = await shortcuts.runs
+        XCTAssertEqual(runs, ["Focus On", "Focus Off"])
+    }
+
+    func testQuickClicksEndInTheRightState() async throws {
+        let pomodoro = try makePomodoro()
+        await pomodoro.setFocusEnabled(true)
+        pomodoro.startOrPause()
+        // The first shortcut is running by now.
+        try await Task.sleep(for: .milliseconds(5))
+        pomodoro.startOrPause()
+        await pomodoro.focus.turn(on: false).value
+        XCTAssertFalse(pomodoro.focus.isOn)
+        let last = await shortcuts.runs.last
+        XCTAssertNotEqual(last, "Focus On")
+    }
+
+    func testNothingRunsWhileTheOptionIsOff() async throws {
+        let pomodoro = try makePomodoro()
+        pomodoro.startOrPause()
+        await pomodoro.focus.turn(on: true).value
+        pomodoro.end()
+        let runs = await shortcuts.runs
+        XCTAssertEqual(runs, [])
+    }
+
+    func testMissingShortcutsKeepTheOptionOff() async throws {
+        await shortcuts.set(names: ["Focus On"])
+        let pomodoro = try makePomodoro()
+        await pomodoro.setFocusEnabled(true)
+        XCTAssertFalse(pomodoro.focus.isEnabled)
+        XCTAssertEqual(pomodoro.focus.problem, .missingShortcuts)
+    }
+
+    func testAFailedShortcutIsReportedAndTheAlertStillComes() async throws {
+        await shortcuts.fail("Focus Off")
+        let pomodoro = try makePomodoro()
+        await pomodoro.setFocusEnabled(true)
+        pomodoro.startOrPause()
+        await pomodoro.focus.turn(on: true).value
+        let announced = expectation(description: "announced")
+        pomodoro.onPhaseEnd = { _ in announced.fulfill() }
+        pass(minutes: 25, pomodoro)
+        await fulfillment(of: [announced], timeout: 2)
+        XCTAssertEqual(pomodoro.focus.problem, .failed(shortcut: "Focus Off"))
+    }
+
+    func testTheNextLaunchTurnsOffAFocusLeftOnByACrash() async throws {
+        let defaults = try makeDefaults()
+        let crashed = try makePomodoro(defaults: defaults)
+        await crashed.setFocusEnabled(true)
+        crashed.startOrPause()
+        await crashed.focus.turn(on: true).value
+
+        let relaunched = try makePomodoro(defaults: defaults)
+        XCTAssertTrue(relaunched.focus.isOn)
+        await relaunched.focus.turn(on: false).value
+        XCTAssertFalse(relaunched.focus.isOn)
+    }
+
+    func testTheRealShortcutsCommandRuns() async throws {
+        let help = try await ShortcutsCommand.run(["help"])
+        XCTAssertTrue(help.contains("run"), help)
+    }
+}

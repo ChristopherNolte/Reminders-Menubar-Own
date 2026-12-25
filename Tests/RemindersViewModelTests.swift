@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class RemindersViewModelTests: XCTestCase {
-    private final class TestClock {
-        var now = Date(timeIntervalSince1970: 1_780_000_000)
-    }
-
     private let clock = TestClock()
 
     private func makeModel(items: [ReminderItem]) async -> RemindersViewModel {
