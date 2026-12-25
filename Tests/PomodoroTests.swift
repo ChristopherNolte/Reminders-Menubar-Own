@@ -137,6 +137,28 @@ final class PomodoroTests: XCTestCase {
         XCTAssertEqual(try makePomodoro(defaults: defaults).length, .long)
     }
 
+    func testExactTimesRunAndAreSaved() throws {
+        let defaults = try makeDefaults()
+        let pomodoro = try makePomodoro(defaults: defaults)
+        pomodoro.length.focusMinutes = 90
+        pomodoro.length.breakMinutes = 7
+        XCTAssertEqual(pomodoro.clock, "90:00")
+        XCTAssertEqual(try makePomodoro(defaults: defaults).length, PomodoroLength(focusMinutes: 90, breakMinutes: 7))
+
+        pomodoro.startOrPause()
+        pass(minutes: 90, pomodoro)
+        XCTAssertEqual(pomodoro.phase, .rest)
+        XCTAssertEqual(pomodoro.clock, "7:00")
+    }
+
+    func testSavedLengthsAreCheckedWhenRead() {
+        // Saved by earlier versions, which had only the presets.
+        XCTAssertEqual(PomodoroLength(name: "50/10"), .long)
+        for name in ["", "25", "25/", "0/5", "25/0", "181/5", "25/61", "a/b", "25/5/5"] {
+            XCTAssertNil(PomodoroLength(name: name), name)
+        }
+    }
+
     func testItTicksByItself() async throws {
         let pomodoro = PomodoroController(
             focus: FocusSwitcher(defaults: try makeDefaults(), runShortcuts: { _ in "" }), defaults: try makeDefaults()
