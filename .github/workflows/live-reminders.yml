@@ -4,7 +4,6 @@ name: Live Reminders check
 # permission prompt on a throwaway Mac, then runs the tests that write to its Reminders database.
 on:
   workflow_dispatch:
-  pull_request:
 
 permissions:
   contents: read
@@ -56,14 +55,3 @@ jobs:
           -only-testing:RemindersMenuBarTests/LiveRemindersStoreTests
         env:
           TEST_RUNNER_LIVE_REMINDERS: 1
-
-      - name: Crash reports
-        if: always()
-        run: |
-          sleep 5
-          for f in ~/Library/Logs/DiagnosticReports/RemindersMenuBar*.ips; do echo "IPS $f"; tail -n +2 "$f" | python3 -c '
-          import json,sys
-          d=json.load(sys.stdin); im=d["usedImages"]; print(d["exception"], d.get("asi"))
-          for t in d["threads"]:
-              if t.get("triggered"):
-                  for x in t["frames"][:30]: print("  F", im[x["imageIndex"]].get("name"), x.get("symbol"))'; done
