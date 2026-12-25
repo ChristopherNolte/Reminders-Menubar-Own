@@ -88,7 +88,8 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - The `All` tab always brings back every reminder, so it also clears the active category. It is highlighted only while nothing narrows the list.
   - Populated from `EKEventStore.calendars(for: .reminder)` and filter *within* the active broad category.
   - Optional leading `All` tab (user-configurable in Settings).
-  - Horizontally scrollable pill strip when the user has more than 4–5 lists.
+  - The tabs share the full width of the strip. When the names need more room, usually from about six lists on, the strip scrolls sideways.
+  - Drag a list's tab to change the order. `All` stays first, and new lists join at the end. The order is saved in this app only, because EventKit can neither read nor change the order in Apple Reminders.
   - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
   - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
 - **Context-aware quick-add**: Focusing `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Due date, Time, Notification, Priority, List, Notes). Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
