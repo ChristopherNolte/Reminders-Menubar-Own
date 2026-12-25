@@ -117,7 +117,11 @@ jobs:
             echo "::error::The repository secret UPDATE_SIGNING_KEY is missing."
             exit 1
           fi
-          openssl dgst -sha256 -sign <(printf '%s\n' "$UPDATE_SIGNING_KEY") -out RemindersMenuBar.zip.sig RemindersMenuBar.zip
+          # Only the key's own characters, so it also works when pasting lost the line breaks or the
+          # BEGIN and END lines.
+          sed -E 's/(BEGIN|END)( EC)? PRIVATE KEY//g' <<<"$UPDATE_SIGNING_KEY" | tr -cd 'A-Za-z0-9+/=' |
+            base64 -d > "$RUNNER_TEMP/key.der"
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/key.der" -keyform DER -out RemindersMenuBar.zip.sig RemindersMenuBar.zip
           # Fails here, rather than on the user's Mac, if the secret doesn't belong to the app's key.
           openssl dgst -sha256 -verify ../Sources/Resources/update-public-key.pem -signature RemindersMenuBar.zip.sig RemindersMenuBar.zip
           gh release create "build-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --latest \
