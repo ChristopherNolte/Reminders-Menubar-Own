@@ -12,6 +12,9 @@ struct NewReminderDetails: View {
                 set: { if model.newReminder != nil { model.newReminder = $0 } }
             )
             DetailsPanel {
+                if let phrase = model.newTimePhrase {
+                    TimePhraseChip(phrase: phrase, onKeepText: model.keepNewTimePhraseAsText)
+                }
                 ReminderDetailsFields(draft: draft, lists: model.lists, now: model.currentDate)
                 HStack(spacing: 8) {
                     Spacer()

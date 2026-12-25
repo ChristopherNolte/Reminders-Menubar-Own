@@ -5,10 +5,14 @@ import Observation
 @MainActor
 @Observable
 final class QuickAddEntry {
-    var title = ""
+    var title = "" {
+        didSet { if title.isEmpty { keptPhrase = nil } }
+    }
     private(set) var isSaving = false
     /// Nil until the user picks another list than the default.
     private var chosenListID: ReminderList.ID?
+    /// The time phrase that the user wants to keep in the title.
+    private var keptPhrase: String?
     private let model: RemindersViewModel
 
     init(model: RemindersViewModel) {
@@ -19,6 +23,13 @@ final class QuickAddEntry {
 
     /// Where the reminder goes.
     var list: ReminderList? { lists.first { $0.id == chosenListID } ?? model.defaultList }
+
+    /// The time recognized in the title, such as "in 2h".
+    var timePhrase: TimePhrase? {
+        TimePhrase(in: title).flatMap { $0.text == keptPhrase ? nil : $0 }
+    }
+
+    func keepTimePhraseAsText() { keptPhrase = timePhrase?.text }
 
     /// Why nothing can be added right now, or why the last try failed.
     var problem: String? {
@@ -45,7 +56,7 @@ final class QuickAddEntry {
         guard let list, !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
-        let isSaved = await model.quickAdd(title: title, to: list.id)
+        let isSaved = await model.quickAdd(title: title, to: list.id, timePhrase: timePhrase)
         if isSaved { clear() }
         return isSaved
     }
