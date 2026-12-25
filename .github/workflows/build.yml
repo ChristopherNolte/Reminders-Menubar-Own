@@ -53,3 +53,32 @@ jobs:
           -configuration Release
           -destination 'generic/platform=macOS'
           -derivedDataPath build
+
+      # For trying the app without Xcode. Debug, because only Debug has the sample reminders.
+      - name: Build the app to try (Debug, Apple silicon and Intel)
+        run: >
+          xcodebuild build
+          -project RemindersMenuBar.xcodeproj
+          -scheme RemindersMenuBar
+          -configuration Debug
+          -destination 'generic/platform=macOS'
+          -derivedDataPath build/try
+          ONLY_ACTIVE_ARCH=NO
+          ENABLE_DEBUG_DYLIB=NO
+
+      - name: Check that it runs, and pack it
+        run: |
+          app=build/try/Build/Products/Debug/RemindersMenuBar.app
+          lipo "$app/Contents/MacOS/RemindersMenuBar" -verify_arch arm64 x86_64
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
+          sleep 5
+          kill "$pid"
+          # An artifact alone would drop the app's executable permission, so zip it first.
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/RemindersMenuBar.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RemindersMenuBar-app
+          path: ${{ runner.temp }}/RemindersMenuBar.zip
+          retention-days: 30
