@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         connectAlerts()
         // Still on only if the app crashed during a session.
         pomodoro.focus.turn(on: false)
+        Task { await pomodoro.focus.check() }
         Task { await model.refresh() }
     }
 
@@ -53,6 +54,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pomodoro.onPhaseEnd = { [alerts, pomodoro] phase in
             alerts.announceEnd(of: phase, breakMinutes: pomodoro.breakMinutes)
         }
+        // Shortcuts is in front by then, so come back to show that it worked.
+        pomodoro.onFocusReady = { [weak self] in self?.statusBarController?.showPopover() }
         alerts.onOpen = { [weak self] in self?.statusBarController?.showPopover() }
     }
 

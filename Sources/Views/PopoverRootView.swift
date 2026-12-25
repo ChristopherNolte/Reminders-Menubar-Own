@@ -46,6 +46,7 @@ private struct PopoverContent: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 reminderList
+                FocusWarning(pomodoro: pomodoro) { model.isShowingSettings = true }
             }
             PopoverFooter(model: model, pomodoro: pomodoro)
         }

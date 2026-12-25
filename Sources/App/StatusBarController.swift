@@ -9,7 +9,9 @@ final class StatusBarController: NSObject {
     private let pomodoro: PomodoroController
     private let updater: Updater
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let popover = NSPopover()
+    let popover = NSPopover()
+    /// Where the popover points: the icon, which stays put while the time beside it comes and goes.
+    private let iconAnchor = ClickThroughView()
     private let contextMenu = NSMenu()
     private var systemAppearanceObservation: NSKeyValueObservation?
 
@@ -84,6 +86,10 @@ final class StatusBarController: NSObject {
         button.target = self
         button.action = #selector(statusItemClicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        // Fixed to the right edge, because the button grows to the left.
+        iconAnchor.frame = NSRect(x: button.bounds.maxX - 28, y: 0, width: 28, height: button.bounds.height)
+        iconAnchor.autoresizingMask = [.minXMargin, .height]
+        button.addSubview(iconAnchor)
         trackTimer()
     }
 
@@ -155,11 +161,11 @@ final class StatusBarController: NSObject {
     }
 
     func showPopover() {
-        guard !popover.isShown, let button = statusItem.button else { return }
+        guard !popover.isShown else { return }
         refresh()
         // Without activation the popover's text field can't take keyboard focus.
         NSApp.activate()
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.show(relativeTo: iconAnchor.bounds, of: iconAnchor, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
 
@@ -170,4 +176,9 @@ final class StatusBarController: NSObject {
     @objc private func refresh() {
         Task { await model.refresh() }
     }
+}
+
+/// Lets clicks reach the button below.
+private final class ClickThroughView: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
