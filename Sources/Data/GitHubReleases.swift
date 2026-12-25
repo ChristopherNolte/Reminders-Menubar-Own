@@ -6,7 +6,7 @@ struct AppRelease: Equatable, Sendable {
     let signatureID: Int
 }
 
-/// Reads the app's releases from its private GitHub project. The Build workflow publishes them.
+/// Reads the app's releases from its public GitHub project. The Build workflow publishes them.
 struct GitHubReleases: Sendable {
     typealias Loader = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
@@ -21,7 +21,7 @@ struct GitHubReleases: Sendable {
         self.load = load
     }
 
-    func latest(accessKey: String) async throws -> AppRelease {
+    func latest() async throws -> AppRelease {
         struct Response: Decodable {
             struct Asset: Decodable {
                 let id: Int
@@ -30,7 +30,7 @@ struct GitHubReleases: Sendable {
             let tag_name: String
             let assets: [Asset]
         }
-        let data = try await get("latest", accept: "application/vnd.github+json", accessKey: accessKey)
+        let data = try await get("latest", accept: "application/vnd.github+json")
         let response = try JSONDecoder().decode(Response.self, from: data)
         func assetID(_ name: String) -> Int? { response.assets.first { $0.name == name }?.id }
         guard
@@ -41,19 +41,16 @@ struct GitHubReleases: Sendable {
         return AppRelease(build: build, archiveID: archiveID, signatureID: signatureID)
     }
 
-    func download(assetID: Int, accessKey: String) async throws -> Data {
-        try await get("assets/\(assetID)", accept: "application/octet-stream", accessKey: accessKey)
+    func download(assetID: Int) async throws -> Data {
+        try await get("assets/\(assetID)", accept: "application/octet-stream")
     }
 
-    private func get(_ path: String, accept: String, accessKey: String) async throws -> Data {
+    private func get(_ path: String, accept: String) async throws -> Data {
         var request = URLRequest(url: Self.api.appending(path: path))
         request.setValue(accept, forHTTPHeaderField: "Accept")
-        request.setValue("Bearer \(accessKey)", forHTTPHeaderField: "Authorization")
         let (data, response) = try await load(request)
         switch (response as? HTTPURLResponse)?.statusCode ?? 0 {
         case 200: return data
-        case 401: throw UpdateError.keyRejected
-        // GitHub also answers 404 when the key may not see the project.
         case 404: throw UpdateError.nothingFound
         case let status: throw UpdateError.server(status: status)
         }
@@ -61,26 +58,9 @@ struct GitHubReleases: Sendable {
 
     @Sendable
     private static func loadFromNetwork(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        // Ephemeral, so that nothing from the private project is cached on disk.
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
-        return try await session.data(for: request, delegate: RedirectGuard())
-    }
-}
-
-/// GitHub redirects downloads to a storage server, which must not get the access key.
-final class RedirectGuard: NSObject, URLSessionTaskDelegate {
-    func urlSession(
-        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
-    ) {
-        completionHandler(Self.redirected(request, from: task.originalRequest?.url))
-    }
-
-    static func redirected(_ request: URLRequest, from original: URL?) -> URLRequest {
-        guard request.url?.host() != original?.host() else { return request }
+        // Without the cache, which could hide a version that was just published.
         var request = request
-        request.setValue(nil, forHTTPHeaderField: "Authorization")
-        return request
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        return try await URLSession.shared.data(for: request)
     }
 }

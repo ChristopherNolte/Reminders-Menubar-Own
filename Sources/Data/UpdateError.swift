@@ -1,9 +1,6 @@
 import Foundation
 
 enum UpdateError: LocalizedError, Equatable {
-    case malformedKey
-    case keyNotSaved
-    case keyRejected
     case nothingFound
     case server(status: Int)
     case incompleteRelease
@@ -14,10 +11,7 @@ enum UpdateError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .malformedKey: "That doesn't look like a GitHub access key."
-        case .keyNotSaved: "Couldn't save the access key in your keychain."
-        case .keyRejected: "GitHub no longer accepts the access key. Please create a new one."
-        case .nothingFound: "No update found. If this keeps happening, the access key may not include this project."
+        case .nothingFound: "No published version found on GitHub."
         case .server(let status): "GitHub answered with error \(status). Please try again later."
         case .incompleteRelease: "The newest version isn't complete on GitHub yet. Please try again later."
         case .notGenuine: "The download isn't a genuine update, so it wasn't installed."

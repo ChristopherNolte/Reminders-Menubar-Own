@@ -157,9 +157,9 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        for screen in ["", "settings", "settings-key", "timer"] {
-            model.isShowingSettings = screen.hasPrefix("settings")
-            let updater = Updater(build: 1, releases: releases, readKey: { screen == "settings-key" ? nil : "key" })
+        for screen in ["", "settings", "timer"] {
+            model.isShowingSettings = screen == "settings"
+            let updater = Updater(build: 1, releases: releases)
             await updater.check()
             if screen == "timer" {
                 pomodoro.startOrPause()
