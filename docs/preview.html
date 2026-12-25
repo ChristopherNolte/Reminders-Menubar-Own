@@ -9,15 +9,14 @@
      * Skins. Every skin is one data-skin value with a light and a dark token block.
      * The blocks match any element carrying both attributes, not only the stage, so the
      * swatches in Settings read their colors from the same place as the real thing.
-     * Structure that differs per skin (type, frame, checkbox, tabs) is in the
-     * "Skin structure" section further down. Order in the picker comes from SKINS in the script.
+     * Skins share three layouts (data-layout): "panel" for Clear, "fine" for the plain color
+     * schemes and "botanical" for Art Nouveau. See "Skin layouts" further down. Order in the picker comes from SKINS in the script.
      */
 
     /* Shared defaults, derived from each skin's own colors unless a skin overrides them */
     [data-skin] {
-      --an-r: 1; /* corner scale: 0 is square, 1 is the original rounding */
       --an-card-radius: 18px;
-      --an-heading-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+      --an-heading-font: ui-serif, "New York", "Iowan Old Style", Palatino, Georgia, serif;
       --an-body-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
 
       --an-surface: var(--an-canvas);
@@ -26,19 +25,20 @@
       --an-focus: var(--an-accent);
       --an-primary-bg: var(--an-ink);
       --an-primary-fg: var(--an-canvas);
+      --an-second: var(--an-accent);
       --an-progress: var(--an-accent);
       --an-glow: var(--an-accent);
       --an-glow-core: #ffffff;
       --an-pill-shadow: none;
 
-      /* List colors: Apple Reminders hues, mixed into the skin's own canvas and ink */
-      --an-list-home: #34a853;
-      --an-list-studio: #d99a00;
-      --an-list-personal: #e0457b;
-      --an-list-design: #ee7a2d;
-      --an-list-garden: #1c9a8a;
-      --an-list-reading: #5b6fe0;
-      --an-list-errands: #96714a;
+      /* List colors: muted hues, mixed into the skin's own canvas and ink */
+      --an-list-home: #6b9169;
+      --an-list-studio: #b8964a;
+      --an-list-personal: #b5708a;
+      --an-list-design: #bf7e5a;
+      --an-list-garden: #5a9189;
+      --an-list-reading: #6f7db5;
+      --an-list-errands: #93806a;
       --an-badge-mix: 20%;
       --an-badge-ink: 38%;
       --an-badge-home-bg: color-mix(in srgb, var(--an-list-home) var(--an-badge-mix), var(--an-canvas));
@@ -95,7 +95,19 @@
     }
 
     /* 1. Clear: translucent macOS panel, checkboxes take their list's color */
-    [data-skin="clear"] { --an-card-radius: 16px; }
+    [data-skin="clear"] {
+      --an-card-radius: 16px;
+      --an-heading-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+
+      /* Closer to the real Apple Reminders colors, because the checkboxes wear them */
+      --an-list-home: #34a853;
+      --an-list-studio: #d99a00;
+      --an-list-personal: #e0457b;
+      --an-list-design: #ee7a2d;
+      --an-list-garden: #1c9a8a;
+      --an-list-reading: #5b6fe0;
+      --an-list-errands: #96714a;
+    }
     [data-skin="clear"][data-mode="light"] {
       --an-canvas: #f5f6f8;
       --an-surface: rgba(247, 248, 250, 0.84);
@@ -141,129 +153,94 @@
       --an-pill-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
 
-    /* 2. Legal Pad: ruled yellow paper by day, chalkboard by night */
-    [data-skin="legal-pad"] {
-      --an-r: 0.35;
-      --an-card-radius: 5px;
-      --an-heading-font: "American Typewriter", "Courier Prime", Rockwell, "Courier New", serif;
-    }
-    [data-skin="legal-pad"][data-mode="light"] {
-      --an-canvas: #fbf1a9;
-      --an-arrow: #7b2d28;
-      --an-binding: #7b2d28;
-      --an-margin-rule: #dd6f66;
-      --an-elevated: #fff9cf;
-      --an-track: transparent;
-      --an-border-outer: #7f9fb4;
-      --an-border-inner: #9db5bf;
-      --an-divider: #a3c0cb;
-      --an-dot: #b59f4a;
-      --an-accent: #1c469b;
-      --an-second: #1c469b;
-      --an-ink: #1d2748;
-      --an-ink-muted: #55563f;
-      --an-ink-faint: #7a7850;
-      --an-input-bg: #fff8c6;
-    }
-    [data-skin="legal-pad"][data-mode="dark"] {
-      --an-canvas: #22332c;
-      --an-arrow: #8d6b45;
-      --an-binding: #8d6b45;
-      --an-margin-rule: #b9746d;
-      --an-elevated: #2d4139;
-      --an-track: transparent;
-      --an-border-outer: #6d8a7d;
-      --an-border-inner: #54705f;
-      --an-divider: #3f574c;
-      --an-dot: #7d978a;
-      --an-accent: #f4df8a;
-      --an-second: #f4df8a;
-      --an-ink: #f1f3e8;
-      --an-ink-muted: #b9c9bf;
-      --an-ink-faint: #8fa498;
-      --an-input-bg: #1c2b25;
-    }
-
-    /* 3. Bauhaus: lowercase Futura, square edges, three shapes as checkboxes */
-    [data-skin="bauhaus"] {
-      --an-r: 0;
-      --an-card-radius: 0px;
-      --an-heading-font: Futura, "Jost", "Century Gothic", "Avenir Next", sans-serif;
-      --an-progress: linear-gradient(90deg, var(--an-blue) 0 34%, var(--an-red) 34% 67%, var(--an-yellow) 67%);
-    }
-    [data-skin="bauhaus"][data-mode="light"] {
-      --an-red: #d8301f;
-      --an-blue: #1c4fa3;
-      --an-yellow: #f3b90a;
-      --an-canvas: #f1f1ee;
+    /* 2. Porcelain: cool white and cobalt */
+    [data-skin="porcelain"][data-mode="light"] {
+      --an-canvas: #f4f6fa;
       --an-elevated: #ffffff;
-      --an-track: transparent;
-      --an-border-outer: #141414;
-      --an-border-inner: #141414;
-      --an-divider: #c6c6c1;
-      --an-dot: #8d8d88;
-      --an-accent: #1c4fa3;
-      --an-second: #d8301f;
-      --an-ink: #141414;
-      --an-ink-muted: #51514e;
-      --an-ink-faint: #757571;
-      --an-input-bg: #ffffff;
+      --an-track: #e5e9f1;
+      --an-border-outer: #aab8d0;
+      --an-border-inner: #c3cddf;
+      --an-divider: #dde3ec;
+      --an-dot: #a9b5c9;
+      --an-accent: #2f5596;
+      --an-ink: #1f2b40;
+      --an-ink-muted: #55627a;
+      --an-ink-faint: #7c879b;
+      --an-input-bg: #fbfcfe;
     }
-    [data-skin="bauhaus"][data-mode="dark"] {
-      --an-red: #f0503f;
-      --an-blue: #5a90ea;
-      --an-yellow: #f8c833;
-      --an-canvas: #171717;
-      --an-elevated: #262626;
-      --an-track: transparent;
-      --an-border-outer: #f2f0ea;
-      --an-border-inner: #6f6e6a;
-      --an-divider: #3a3a38;
-      --an-dot: #7c7b77;
-      --an-accent: #f8c833;
-      --an-second: #f0503f;
-      --an-ink: #f2f0ea;
-      --an-ink-muted: #b9b7b0;
-      --an-ink-faint: #8b8984;
-      --an-input-bg: #202020;
+    [data-skin="porcelain"][data-mode="dark"] {
+      --an-canvas: #17202f;
+      --an-elevated: #263348;
+      --an-track: #101827;
+      --an-border-outer: #4f6488;
+      --an-border-inner: #3c4d6a;
+      --an-divider: #29364b;
+      --an-dot: #62759a;
+      --an-accent: #a9c4f2;
+      --an-ink: #edf1f8;
+      --an-ink-muted: #aeb9cc;
+      --an-ink-faint: #8390a8;
+      --an-input-bg: #1d283a;
     }
 
-    /* 4. Sashiko: running stitch on cloth, one madder-red thread */
-    [data-skin="sashiko"] {
-      --an-r: 0.5;
-      --an-card-radius: 8px;
-      --an-heading-font: Optima, "Hiragino Mincho ProN", Candara, "Gill Sans", sans-serif;
-      --an-progress: repeating-linear-gradient(90deg, var(--an-accent) 0 9px, transparent 9px 13px);
+    /* 3. Sage: soft grey-green and forest */
+    [data-skin="sage"][data-mode="light"] {
+      --an-canvas: #f2f5f1;
+      --an-elevated: #ffffff;
+      --an-track: #e2e8e0;
+      --an-border-outer: #a5b8a4;
+      --an-border-inner: #c2cfc0;
+      --an-divider: #dae2d8;
+      --an-dot: #a4b5a2;
+      --an-accent: #3d6549;
+      --an-ink: #23322a;
+      --an-ink-muted: #56675b;
+      --an-ink-faint: #7a897e;
+      --an-input-bg: #fafcf9;
     }
-    [data-skin="sashiko"][data-mode="light"] {
-      --an-canvas: #dfe8ed;
-      --an-elevated: #f2f6f8;
-      --an-track: transparent;
-      --an-border-outer: #34558a;
-      --an-border-inner: #6f8bb0;
-      --an-divider: #8fa6c1;
-      --an-dot: #7e95b3;
-      --an-accent: #a83526;
-      --an-second: #34558a;
-      --an-ink: #1b2f52;
-      --an-ink-muted: #435676;
-      --an-ink-faint: #667893;
-      --an-input-bg: #ecf2f5;
+    [data-skin="sage"][data-mode="dark"] {
+      --an-canvas: #17221c;
+      --an-elevated: #28372e;
+      --an-track: #101914;
+      --an-border-outer: #57735f;
+      --an-border-inner: #3e5446;
+      --an-divider: #293a30;
+      --an-dot: #65806d;
+      --an-accent: #a9d0b2;
+      --an-ink: #edf3ee;
+      --an-ink-muted: #b0c0b4;
+      --an-ink-faint: #85978a;
+      --an-input-bg: #1d2a22;
     }
-    [data-skin="sashiko"][data-mode="dark"] {
-      --an-canvas: #1b2b4d;
-      --an-elevated: #283960;
-      --an-track: transparent;
-      --an-border-outer: #dfe3e8;
-      --an-border-inner: #7f90b3;
-      --an-divider: #4d608a;
-      --an-dot: #7f90b3;
-      --an-accent: #ff9f8c;
-      --an-second: #dfe3e8;
-      --an-ink: #f3f2ec;
-      --an-ink-muted: #bac5da;
-      --an-ink-faint: #8f9dba;
-      --an-input-bg: #162442;
+
+    /* 4. Rosewood: powder rose and burgundy */
+    [data-skin="rosewood"][data-mode="light"] {
+      --an-canvas: #f8f3f3;
+      --an-elevated: #ffffff;
+      --an-track: #eee4e4;
+      --an-border-outer: #cfadb1;
+      --an-border-inner: #dfc8ca;
+      --an-divider: #ecdfe0;
+      --an-dot: #cda9ae;
+      --an-accent: #8a3a4b;
+      --an-ink: #3b2429;
+      --an-ink-muted: #73585d;
+      --an-ink-faint: #957c80;
+      --an-input-bg: #fdfafa;
+    }
+    [data-skin="rosewood"][data-mode="dark"] {
+      --an-canvas: #26181c;
+      --an-elevated: #3b272d;
+      --an-track: #1b1013;
+      --an-border-outer: #87606a;
+      --an-border-inner: #5e424a;
+      --an-divider: #3c2930;
+      --an-dot: #8a6670;
+      --an-accent: #eab1bb;
+      --an-ink: #f7ecee;
+      --an-ink-muted: #cbb3b8;
+      --an-ink-faint: #a0868c;
+      --an-input-bg: #2e1e23;
     }
 
     /* 5. Art Nouveau: the original parchment, with nocturne as its dark version */
@@ -371,98 +348,64 @@
       --an-flag: #e4b178;
     }
 
-    /* 6. Riso: two inks printed slightly out of register */
-    [data-skin="riso"] {
-      --an-r: 0.3;
-      --an-card-radius: 6px;
-      --an-heading-font: "Avenir Next Condensed", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
-      --an-progress: radial-gradient(circle at center, var(--an-pink) 0 2.1px, transparent 2.5px) 0 0 / 5px 5px, color-mix(in srgb, var(--an-pink) 38%, transparent);
+    /* 6. Iris: pale lilac and aubergine */
+    [data-skin="iris"][data-mode="light"] {
+      --an-canvas: #f6f4f9;
+      --an-elevated: #ffffff;
+      --an-track: #e9e5f0;
+      --an-border-outer: #b9aed0;
+      --an-border-inner: #d0c8e0;
+      --an-divider: #e4dfed;
+      --an-dot: #b5abc9;
+      --an-accent: #5f4790;
+      --an-ink: #2c2440;
+      --an-ink-muted: #645b78;
+      --an-ink-faint: #888099;
+      --an-input-bg: #fcfbfd;
     }
-    [data-skin="riso"][data-mode="light"] {
-      --an-pink: #ff5c86;
-      --an-teal: #008a8f;
-      --an-on-pink: #10272d;
-      --an-canvas: #ecedeb;
-      --an-elevated: #fafaf9;
-      --an-track: transparent;
-      --an-border-outer: #008a8f;
-      --an-border-inner: #6fb0b1;
-      --an-divider: #a8c9c9;
-      --an-dot: #ff5c86;
-      --an-accent: #b91d50;
-      --an-second: #008a8f;
-      --an-ink: #14343b;
-      --an-ink-muted: #3f5e64;
-      --an-ink-faint: #64797d;
-      --an-input-bg: #fafaf9;
-    }
-    [data-skin="riso"][data-mode="dark"] {
-      --an-pink: #ff7da0;
-      --an-teal: #45c9bd;
-      --an-on-pink: #2a1325;
-      --an-canvas: #2a1d33;
-      --an-elevated: #3a2a45;
-      --an-track: transparent;
-      --an-border-outer: #45c9bd;
-      --an-border-inner: #6a7a8e;
-      --an-divider: #51405e;
-      --an-dot: #ff7da0;
-      --an-accent: #ff9db7;
-      --an-second: #45c9bd;
-      --an-ink: #f8ecf3;
-      --an-ink-muted: #cbb7ce;
-      --an-ink-faint: #a08ca6;
-      --an-input-bg: #211629;
+    [data-skin="iris"][data-mode="dark"] {
+      --an-canvas: #1e1a2b;
+      --an-elevated: #322c45;
+      --an-track: #151220;
+      --an-border-outer: #6a5f8c;
+      --an-border-inner: #4b4366;
+      --an-divider: #322c46;
+      --an-dot: #756a96;
+      --an-accent: #c9b8f0;
+      --an-ink: #f2eff8;
+      --an-ink-muted: #b9b1cb;
+      --an-ink-faint: #9086a6;
+      --an-input-bg: #262136;
     }
 
-    /* 7. Console: one-color display, LCD by day and amber by night */
-    [data-skin="console"] {
-      --an-r: 0;
-      --an-card-radius: 4px;
-      --an-heading-font: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
-      --an-body-font: "SF Mono", ui-monospace, Menlo, Monaco, Consolas, monospace;
-      --an-progress: repeating-linear-gradient(90deg, var(--an-ink) 0 6px, transparent 6px 8px);
+    /* 7. Onyx: neutral black and white with a champagne accent */
+    [data-skin="onyx"][data-mode="light"] {
+      --an-canvas: #f7f7f6;
+      --an-elevated: #ffffff;
+      --an-track: #e8e8e6;
+      --an-border-outer: #b4b4b0;
+      --an-border-inner: #cfcfcb;
+      --an-divider: #e2e2df;
+      --an-dot: #adada9;
+      --an-accent: #7a6233;
+      --an-ink: #1d1d1c;
+      --an-ink-muted: #5c5c59;
+      --an-ink-faint: #82827e;
+      --an-input-bg: #fdfdfc;
     }
-    [data-skin="console"][data-mode] {
-      --an-accent: var(--an-ink);
-      --an-second: var(--an-ink);
-      --an-danger: var(--an-ink);
-      --an-flag: var(--an-ink);
-      --an-glow-core: var(--an-ink);
-      --an-list-home: var(--an-ink);
-      --an-list-studio: var(--an-ink);
-      --an-list-personal: var(--an-ink);
-      --an-list-design: var(--an-ink);
-      --an-list-garden: var(--an-ink);
-      --an-list-reading: var(--an-ink);
-      --an-list-errands: var(--an-ink);
-      --an-badge-mix: 14%;
-    }
-    [data-skin="console"][data-mode="light"] {
-      --an-canvas: #c4cdb0;
-      --an-elevated: #d0d8be;
-      --an-track: transparent;
-      --an-border-outer: #4c5a3c;
-      --an-border-inner: #77855f;
-      --an-divider: #a2ae8b;
-      --an-dot: #6c7a56;
-      --an-ink: #1f2a18;
-      --an-ink-muted: #3f4c31;
-      --an-ink-faint: #5b6948;
-      --an-input-bg: #cbd4b8;
-    }
-    [data-skin="console"][data-mode="dark"] {
-      --an-canvas: #181208;
-      --an-elevated: #2b200d;
-      --an-track: transparent;
-      --an-border-outer: #a8731f;
-      --an-border-inner: #6f4e19;
-      --an-divider: #402e11;
-      --an-dot: #8a6120;
-      --an-ink: #ffba49;
-      --an-ink-muted: #d3973a;
-      --an-ink-faint: #a3742b;
-      --an-input-bg: #100c05;
+    [data-skin="onyx"][data-mode="dark"] {
+      --an-canvas: #121212;
+      --an-elevated: #2a2a2a;
+      --an-track: #1b1b1b;
+      --an-border-outer: #5a5a58;
+      --an-border-inner: #414140;
+      --an-divider: #2b2b2a;
+      --an-dot: #6a6a68;
+      --an-accent: #e3d3ae;
+      --an-ink: #f1f0ed;
+      --an-ink-muted: #b4b3af;
+      --an-ink-faint: #868581;
+      --an-input-bg: #191919;
     }
 
     .an-heading {
@@ -569,7 +512,7 @@
       width: 100%;
       background: var(--an-input-bg);
       border: 1px solid var(--an-border-outer);
-      border-radius: calc(9px * var(--an-r));
+      border-radius: 9px;
       padding: 9px 12px 9px 34px;
       color: var(--an-ink);
       font-size: 13.5px;
@@ -602,7 +545,7 @@
 
     .an-tablist-shell {
       background: var(--an-track);
-      border-radius: calc(9px * var(--an-r));
+      border-radius: 9px;
       padding: 3px;
       position: relative;
     }
@@ -648,7 +591,7 @@
       flex: 1 0 auto;
       min-width: 72px;
       padding: 6px 12px;
-      border-radius: calc(7px * var(--an-r));
+      border-radius: 7px;
       font-size: 12.5px;
       font-weight: 450;
       color: var(--an-ink-muted);
@@ -804,7 +747,7 @@
       gap: 8px;
       text-align: left;
       padding: 5px 7px;
-      border-radius: calc(7px * var(--an-r));
+      border-radius: 7px;
       border: none;
       background: transparent;
       color: inherit;
@@ -878,7 +821,7 @@
       display: inline-flex;
       align-items: center;
       padding: 1.5px 8px;
-      border-radius: calc(6px * var(--an-r));
+      border-radius: 6px;
       font-size: 12px;
       font-weight: 500;
       line-height: 1.35;
@@ -948,7 +891,7 @@
       margin: 4px 2px 10px 30px;
       background: var(--an-elevated);
       border: 1px solid var(--an-border-outer);
-      border-radius: calc(10px * var(--an-r));
+      border-radius: 10px;
       padding: 10px 11px 9px;
       box-shadow: 0 8px 20px rgba(34, 29, 18, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
       transform-origin: top center;
@@ -986,7 +929,7 @@
       width: 100%;
       background: var(--an-input-bg);
       border: 1px solid var(--an-border-inner);
-      border-radius: calc(7px * var(--an-r));
+      border-radius: 7px;
       padding: 5.5px 8px;
       font-size: 12.5px;
       color: var(--an-ink);
@@ -1007,7 +950,7 @@
       background: var(--an-primary-bg);
       color: var(--an-primary-fg);
       border: 1px solid var(--an-primary-bg);
-      border-radius: calc(8px * var(--an-r));
+      border-radius: 8px;
       padding: 6px 14px;
       font-size: 12.5px;
       font-weight: 500;
@@ -1022,7 +965,7 @@
       background: var(--an-elevated);
       color: var(--an-ink);
       border: 1px solid var(--an-border-inner);
-      border-radius: calc(8px * var(--an-r));
+      border-radius: 8px;
       padding: 6px 12px;
       font-size: 12.5px;
       cursor: pointer;
@@ -1036,7 +979,7 @@
       background: transparent;
       color: var(--an-danger);
       border: 1px solid transparent;
-      border-radius: calc(8px * var(--an-r));
+      border-radius: 8px;
       padding: 6px 8px;
       font-size: 12.5px;
       cursor: pointer;
@@ -1059,7 +1002,7 @@
       color: var(--an-ink-muted);
       width: 30px;
       height: 30px;
-      border-radius: calc(8px * var(--an-r));
+      border-radius: 8px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -1095,7 +1038,7 @@
       position: relative;
       flex: 1 1 auto;
       height: 8px;
-      border-radius: calc(999px * var(--an-r));
+      border-radius: 999px;
       background: var(--an-track);
       border: 1px solid var(--an-border-inner);
       box-shadow: inset 0 1px 2px rgba(42, 36, 22, 0.12);
@@ -1106,7 +1049,7 @@
       position: relative;
       height: 100%;
       width: 0%;
-      border-radius: calc(999px * var(--an-r));
+      border-radius: 999px;
       background: var(--an-progress);
       transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 280ms ease;
     }
@@ -1215,7 +1158,7 @@
       gap: 5px;
       height: 28px;
       padding: 0 9px;
-      border-radius: calc(999px * var(--an-r));
+      border-radius: 999px;
       border: 1px solid var(--an-border-inner);
       background: var(--an-elevated);
       color: var(--an-ink-muted);
@@ -1268,7 +1211,7 @@
       color: var(--an-ink-faint);
       width: 22px;
       height: 22px;
-      border-radius: calc(999px * var(--an-r));
+      border-radius: 999px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -1310,7 +1253,7 @@
       gap: 6px;
       padding: 4px 10px 4px 12px;
       margin: -4px 0;
-      border-radius: calc(9px * var(--an-r));
+      border-radius: 9px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--an-ink);
@@ -1352,7 +1295,7 @@
       width: 204px;
       background: var(--an-elevated);
       border: 1.25px solid var(--an-border-outer);
-      border-radius: calc(12px * var(--an-r));
+      border-radius: 12px;
       padding: 5px;
       box-shadow: 0 14px 32px rgba(24, 19, 10, 0.24), 0 3px 10px rgba(24, 19, 10, 0.12);
       z-index: 30;
@@ -1365,7 +1308,7 @@
       justify-content: space-between;
       gap: 10px;
       padding: 7px 10px;
-      border-radius: calc(8px * var(--an-r));
+      border-radius: 8px;
       border: 1px solid transparent;
       background: transparent;
       color: var(--an-ink);
@@ -1432,280 +1375,75 @@
       z-index: 2;
     }
 
-    /* ---------- Skin structure ---------- */
+    /* ---------- Skin layouts ---------- */
 
     /* Botanical ornament belongs to Art Nouveau alone */
-    .an-stage:not([data-skin="art-nouveau"]) .an-ornament-rich,
-    .an-stage:not([data-skin="art-nouveau"]) .an-bell-botanical,
-    .an-stage[data-skin="art-nouveau"] .an-bell-plain {
+    .an-stage:not([data-layout="botanical"]) .an-ornament-rich,
+    .an-stage:not([data-layout="botanical"]) .an-bell-botanical,
+    .an-stage[data-layout="botanical"] .an-bell-plain {
       display: none;
     }
 
-    /* The other skins drop the double brass frame and start the header at the left edge */
-    .an-stage:not([data-skin="art-nouveau"]) :is(.an-card, .an-frame-outer) {
+    /* The other layouts have no double brass frame */
+    .an-stage:not([data-layout="botanical"]) :is(.an-card, .an-frame-outer) {
       padding: 0;
       border: 0;
     }
-    .an-stage:not([data-skin="art-nouveau"]) .an-frame-inner {
+    .an-stage:not([data-layout="botanical"]) .an-frame-inner {
       padding: 20px 20px 14px;
       border: 0;
     }
-    .an-stage:not([data-skin="art-nouveau"]) .an-header { justify-content: flex-start; }
-    .an-stage:not([data-skin="art-nouveau"]) .an-header-trigger { margin-left: -12px; }
-    .an-stage:not([data-skin="art-nouveau"]) .an-category-menu { left: -4px; transform: none; }
 
-    /* One decoration layer per skin, switched off with the ornaments */
-    .an-card::before {
-      content: none;
-      position: absolute;
-      pointer-events: none;
-      transition: opacity 180ms ease;
-    }
-    .an-stage[data-ornament="minimal"] .an-card::before { opacity: 0; }
-
-    /* Clear */
-    .an-stage[data-skin="clear"] .an-popover-wrap { filter: none; }
-    .an-stage[data-skin="clear"] .an-card {
+    /* Panel: Clear, with the header at the left edge like a macOS panel */
+    .an-stage[data-layout="panel"] .an-header { justify-content: flex-start; }
+    .an-stage[data-layout="panel"] .an-header-trigger { margin-left: -12px; }
+    .an-stage[data-layout="panel"] .an-category-menu { left: -4px; transform: none; }
+    .an-stage[data-layout="panel"] .an-popover-wrap { filter: none; }
+    .an-stage[data-layout="panel"] .an-card {
       -webkit-backdrop-filter: blur(28px) saturate(170%);
       backdrop-filter: blur(28px) saturate(170%);
       box-shadow: 0 0 0 0.5px var(--an-border-outer), 0 22px 48px rgba(16, 24, 34, 0.34);
     }
-    .an-stage[data-skin="clear"] .an-heading { font-weight: 700; letter-spacing: -0.015em; }
-    .an-stage[data-skin="clear"] .an-tab[aria-selected="true"] { border-color: transparent; }
-    .an-stage[data-skin="clear"] .an-tab[aria-selected="true"]::after { content: none; }
-    .an-stage[data-skin="clear"] .an-rosette-check {
+    .an-stage[data-layout="panel"] .an-heading { font-weight: 700; letter-spacing: -0.015em; }
+    .an-stage[data-layout="panel"] .an-tab[aria-selected="true"] { border-color: transparent; }
+    .an-stage[data-layout="panel"] .an-tab[aria-selected="true"]::after { content: none; }
+    .an-stage[data-layout="panel"] .an-rosette-check {
       background-image: none;
       border: 1.75px solid var(--an-row-hue);
       width: 20px;
       height: 20px;
     }
-    .an-stage[data-skin="clear"] .an-rosette-check:checked { background-color: var(--an-row-hue); }
-    .an-stage[data-skin="clear"] .an-rosette-check::before { background-color: #ffffff; }
-    .an-stage[data-skin="clear"] .an-progress-track { height: 5px; border: 0; box-shadow: none; }
+    .an-stage[data-layout="panel"] .an-rosette-check:checked { background-color: var(--an-row-hue); }
+    .an-stage[data-layout="panel"] .an-rosette-check::before { background-color: #ffffff; }
+    .an-stage[data-layout="panel"] .an-progress-track { height: 5px; border: 0; box-shadow: none; }
 
-    /* Legal Pad */
-    .an-stage[data-skin="legal-pad"] .an-card {
-      background: linear-gradient(var(--an-binding) 0 16px, transparent 16px), var(--an-canvas);
-    }
-    .an-stage[data-skin="legal-pad"] .an-card::before {
+    /* Fine: a centered serif title inside one hairline frame, and thin round checkboxes */
+    .an-stage[data-layout="fine"] .an-frame-inner { padding: 24px 24px 18px; }
+    .an-stage[data-layout="fine"] .an-card::before {
       content: "";
-      inset: 16px auto 0 51px;
-      width: 4px;
-      border-inline: 1px solid var(--an-margin-rule);
+      position: absolute;
+      inset: 7px;
+      border: 1px solid var(--an-border-inner);
+      border-radius: 11px;
+      pointer-events: none;
+      transition: opacity 180ms ease;
     }
-    .an-stage[data-skin="legal-pad"] .an-frame-inner { padding: 34px 20px 14px; }
-    /* Only the checkboxes sit in the margin, everything else is written to the right of it */
-    .an-stage[data-skin="legal-pad"] :is(.an-header, .an-quick-add-wrap, #settings-panel, .an-footer) { padding-left: 42px; }
-    .an-stage[data-skin="legal-pad"] .an-tablist-shell { margin-left: 42px; padding-inline: 0; }
-    .an-stage[data-skin="legal-pad"] .an-tab { min-width: 0; padding-inline: 9px; }
-    .an-stage[data-skin="legal-pad"] .an-category-menu { left: 38px; }
-    .an-stage[data-skin="legal-pad"] .an-heading { font-weight: 600; letter-spacing: -0.01em; }
-    .an-stage[data-skin="legal-pad"] .an-row-wrapper:not(:last-child)::after { inset-inline: -20px; }
-    .an-stage[data-skin="legal-pad"] .an-row-item { gap: 10px; }
-    .an-stage[data-skin="legal-pad"] .an-tab[aria-selected="true"] {
-      background: transparent;
-      border-color: transparent;
-      color: var(--an-accent);
-    }
-    .an-stage[data-skin="legal-pad"] .an-tab[aria-selected="true"]::after {
-      inset: auto 9px 1px;
-      border-block-end-width: 2.5px;
-      border-radius: 60% 40% 50% 50%;
-      transform: rotate(-1.2deg);
-      opacity: 1;
-    }
-    .an-stage[data-skin="legal-pad"] .an-rosette-check {
-      background-image: none;
-      width: 18px;
-      height: 18px;
-      border: 1.6px solid var(--an-ink);
-      border-radius: 3px 2px 4px 2px;
-      transform: rotate(-2deg);
-    }
-    .an-stage[data-skin="legal-pad"] .an-rosette-check:checked { background-color: transparent; border-color: var(--an-ink-faint); }
-    .an-stage[data-skin="legal-pad"] .an-rosette-check::before {
-      width: 22px;
-      height: 22px;
-      margin: -8px -8px 0 0;
-      background-color: var(--an-accent);
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 13 C6 15 8 18 9 20 C12 12 16 7 22 3'/%3E%3C/svg%3E");
-    }
-
-    /* Bauhaus */
-    .an-stage[data-skin="bauhaus"] .an-card::before {
-      content: "";
-      top: 0;
-      right: 0;
-      width: 132px;
-      height: 66px;
-      background:
-        radial-gradient(circle at 0 100%, var(--an-red) 0 65.5px, transparent 66px) 0 0 / 66px 66px no-repeat,
-        linear-gradient(135deg, var(--an-yellow) 50%, transparent 50.5%) 66px 0 / 66px 66px no-repeat,
-        linear-gradient(var(--an-blue), var(--an-blue)) 66px 0 / 66px 66px no-repeat;
-    }
-    .an-stage[data-skin="bauhaus"] .an-heading {
-      font-size: 32px;
-      font-weight: 700;
-      letter-spacing: -0.045em;
-      text-transform: lowercase;
-    }
-    .an-stage[data-skin="bauhaus"] .an-header { margin-bottom: 24px; }
-    .an-stage[data-skin="bauhaus"] .an-quick-add { border-width: 0 0 3px; padding-left: 34px; }
-    .an-stage[data-skin="bauhaus"] .an-tablist-shell { padding: 0; border-bottom: 1px solid var(--an-divider); }
-    .an-stage[data-skin="bauhaus"] .an-tab[aria-selected="true"] {
-      background: var(--an-ink);
-      border-color: var(--an-ink);
-      color: var(--an-canvas);
-    }
-    .an-stage[data-skin="bauhaus"] .an-tab[aria-selected="true"]::after { content: none; }
-    .an-stage[data-skin="bauhaus"] .an-rosette-check {
-      background-image: none;
-      background-color: var(--an-blue);
-      width: 19px;
-      height: 19px;
-    }
-    .an-stage[data-skin="bauhaus"] .an-rosette-check[data-shape="1"] { background-color: var(--an-red); border-radius: 0; }
-    .an-stage[data-skin="bauhaus"] .an-rosette-check[data-shape="2"] {
-      background: linear-gradient(var(--an-yellow), var(--an-yellow));
-      border-radius: 0;
-      width: 22px;
-      clip-path: polygon(50% 0, 100% 100%, 0 100%);
-    }
-    .an-stage[data-skin="bauhaus"][data-mode="light"] .an-rosette-check[data-shape="2"]:not(:checked) {
-      /* Yellow alone is too faint on light paper, so the triangle gets a black edge */
-      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 19'%3E%3Cpath d='M11 1.8 L20.4 18.1 H1.6 Z' fill='%23f3b90a' stroke='%23141414' stroke-width='1.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-    }
-    .an-stage[data-skin="bauhaus"] .an-rosette-check:checked { background: var(--an-divider); border: 0; }
-    .an-stage[data-skin="bauhaus"] .an-rosette-check::before { background-color: var(--an-ink); }
-    .an-stage[data-skin="bauhaus"] .an-rosette-check[data-shape="2"]::before { width: 9px; height: 9px; margin-top: 7px; }
-    /* clip-path would cut off an outline, so the triangle's focus ring sits on the hit area */
-    .an-stage[data-skin="bauhaus"] .an-check-hit:has(:focus-visible) { outline: 2px solid var(--an-focus); outline-offset: -2px; }
-    .an-stage[data-skin="bauhaus"] .an-rosette-check:focus-visible { outline: none; }
-    .an-stage[data-skin="bauhaus"] .an-progress-track { border: 0; box-shadow: none; background: var(--an-divider); }
-    /* Keep the three colors at fixed places on the track, so the bar uncovers them */
-    .an-stage[data-skin="bauhaus"] .an-progress-fill { background-size: var(--an-track-width, 100%) 100%; }
-    .an-stage:is([data-skin="bauhaus"], [data-skin="sashiko"], [data-skin="console"]) .an-progress-fill:not(.is-pulsing) .an-progress-tip { opacity: 0; }
-
-    /* Sashiko */
-    .an-stage[data-skin="sashiko"] .an-card::before {
-      content: "";
-      inset: 0 0 auto;
-      height: 27px;
-      background: var(--an-border-outer);
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round' stroke-dasharray='3.4 2.6'%3E%3Cpath d='M1 18 A17 17 0 0 1 35 18 M7 18 A11 11 0 0 1 29 18 M13 18 A5 5 0 0 1 23 18'/%3E%3Cpath d='M-17 9 A17 17 0 0 1 17 9 M-11 9 A11 11 0 0 1 11 9 M19 9 A17 17 0 0 1 53 9 M25 9 A11 11 0 0 1 47 9' stroke-opacity='0.45'/%3E%3C/svg%3E") 0 6px / 36px 18px repeat-x;
-    }
-    .an-stage[data-skin="sashiko"] .an-frame-inner { padding: 40px 20px 14px; }
-    .an-stage[data-skin="sashiko"][data-ornament="minimal"] .an-frame-inner { padding-top: 20px; }
-    .an-stage[data-skin="sashiko"] .an-heading { font-weight: 500; letter-spacing: 0.02em; font-size: 25px; }
-    .an-stage[data-skin="sashiko"] :is(.an-quick-add, .an-inline-drawer) { border: 1.5px dashed var(--an-border-outer); }
-    .an-stage[data-skin="sashiko"] .an-row-wrapper:not(:last-child)::after { border-bottom: 1.5px dashed var(--an-divider); }
-    .an-stage[data-skin="sashiko"] .an-tab[aria-selected="true"] { background: transparent; border-color: transparent; }
-    .an-stage[data-skin="sashiko"] .an-tab[aria-selected="true"]::after {
-      inset: auto 10px 1px;
-      border-block-end: 2.5px dashed var(--an-accent);
-      border-radius: 0;
-      opacity: 1;
-    }
-    .an-stage[data-skin="sashiko"] .an-rosette-check {
+    .an-stage[data-layout="fine"][data-ornament="minimal"] .an-card::before { opacity: 0; }
+    .an-stage[data-layout="fine"] .an-heading { font-size: 25px; letter-spacing: 0.005em; }
+    .an-stage[data-layout="fine"] .an-quick-add { border-color: var(--an-border-inner); }
+    .an-stage[data-layout="fine"] .an-quick-add:focus-visible { border-color: var(--an-accent); }
+    .an-stage[data-layout="fine"] .an-tab[aria-selected="true"] { border-color: var(--an-border-inner); }
+    .an-stage[data-layout="fine"] .an-tab[aria-selected="true"]::after { content: none; }
+    .an-stage[data-layout="fine"] .an-rosette-check {
       background-image: none;
       width: 20px;
       height: 20px;
-      border: 2px dashed var(--an-border-outer);
-      border-radius: 2px;
+      border: 1.25px solid var(--an-accent);
     }
-    .an-stage[data-skin="sashiko"] .an-rosette-check:checked { background-color: transparent; border-color: var(--an-divider); }
-    .an-stage[data-skin="sashiko"] .an-rosette-check::before {
-      width: 14px;
-      height: 14px;
-      background-color: var(--an-accent);
-      mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='4.5' stroke-linecap='round'%3E%3Cpath d='M4 4 L20 20 M20 4 L4 20'/%3E%3C/svg%3E");
-    }
-    .an-stage[data-skin="sashiko"] .an-progress-track { height: 4px; border: 0; box-shadow: none; background: repeating-linear-gradient(90deg, var(--an-divider) 0 9px, transparent 9px 13px); border-radius: 0; }
-    .an-stage[data-skin="sashiko"] .an-progress-fill { border-radius: 0; background-color: var(--an-canvas); }
-
-    /* Riso */
-    .an-stage[data-skin="riso"] .an-card::before {
-      content: "";
-      top: -62px;
-      right: -36px;
-      width: 130px;
-      height: 130px;
-      background:
-        radial-gradient(circle, var(--an-pink) 0 2.3px, transparent 2.8px) 0 0 / 7px 7px;
-      mask: radial-gradient(circle, black 0 45%, transparent 70%);
-    }
-    .an-stage[data-skin="riso"] .an-heading {
-      font-size: 30px;
-      font-weight: 800;
-      letter-spacing: 0.01em;
-      text-transform: uppercase;
-      text-shadow: 2.5px 2px 0 color-mix(in srgb, var(--an-pink) 75%, transparent);
-    }
-    .an-stage[data-skin="riso"] .an-quick-add { border-width: 1.5px; box-shadow: 3px 3px 0 color-mix(in srgb, var(--an-pink) 55%, transparent); }
-    .an-stage[data-skin="riso"] .an-tablist { padding-bottom: 3px; }
-    .an-stage[data-skin="riso"] .an-tab[aria-selected="true"] {
-      background: var(--an-pink);
-      border-color: var(--an-pink);
-      color: var(--an-on-pink);
-      box-shadow: 2.5px 2.5px 0 var(--an-teal);
-    }
-    .an-stage[data-skin="riso"] .an-tab[aria-selected="true"]::after { content: none; }
-    .an-stage[data-skin="riso"] .an-rosette-check {
-      background-image: radial-gradient(circle, color-mix(in srgb, var(--an-pink) 80%, transparent) 0 8px, transparent 8.5px);
-      background-position: 2.5px 2px;
-      background-size: 100% 100%;
-      border: 2px solid var(--an-teal);
-      width: 20px;
-      height: 20px;
-    }
-    .an-stage[data-skin="riso"] .an-rosette-check:checked { background-image: none; background-color: var(--an-teal); border-color: var(--an-teal); }
-    .an-stage[data-skin="riso"] .an-rosette-check::before { background-color: var(--an-canvas); }
-    .an-stage[data-skin="riso"] .an-progress-track { height: 10px; border-color: var(--an-teal); box-shadow: none; }
-    .an-stage[data-skin="riso"] .an-progress-tip { display: none; }
-
-    /* Console */
-    .an-stage[data-skin="console"] .an-card::before {
-      content: "";
-      inset: 0;
-      z-index: 4;
-      background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--an-ink) 5%, transparent) 0 1px, transparent 1px 3px);
-    }
-    .an-stage[data-skin="console"] .an-heading { font-size: 19px; font-weight: 600; letter-spacing: 0; text-transform: lowercase; }
-    .an-stage[data-skin="console"] .an-heading::before { content: "> "; }
-    .an-stage[data-skin="console"] :is(.an-row-title, .an-quick-add) { font-size: 12.5px; }
-    .an-stage[data-skin="console"] :is(.an-row-meta, .an-list-badge, .an-tab) { font-size: 11.5px; }
-    .an-stage[data-skin="console"] .an-tab { padding-inline: 8px; }
-    .an-stage[data-skin="console"] .an-tablist-shell { border-block: 1px solid var(--an-divider); }
-    .an-stage[data-skin="console"] .an-tab[aria-selected="true"] {
-      background: var(--an-ink);
-      border-color: var(--an-ink);
-      color: var(--an-canvas);
-    }
-    .an-stage[data-skin="console"] .an-tab[aria-selected="true"]::after { content: none; }
-    .an-stage[data-skin="console"] .an-row-wrapper:not(:last-child)::after { border-bottom-style: dotted; }
-    .an-stage[data-skin="console"] .an-rosette-check {
-      background: none;
-      border: 0;
-      border-radius: 0;
-      width: 28px;
-      height: 20px;
-    }
-    .an-stage[data-skin="console"] .an-rosette-check::before {
-      content: "[ ]";
-      width: auto;
-      height: auto;
-      scale: 1;
-      background: none;
-      mask: none;
-      color: var(--an-ink);
-      font: 600 13px/20px var(--an-body-font);
-      white-space: pre;
-    }
-    .an-stage[data-skin="console"] .an-rosette-check:checked::before { content: "[x]"; color: var(--an-ink-faint); }
-    .an-stage[data-skin="console"] .an-progress-track { height: 10px; box-shadow: none; padding: 1px; }
-
-    /* Controls that carry a fixed utility radius follow the skin's corners too */
-    .an-stage :is(select, label.border, #settings-list-toggles label) { border-radius: calc(7px * var(--an-r)); }
+    .an-stage[data-layout="fine"] .an-rosette-check:checked { background-color: var(--an-accent); }
+    .an-stage[data-layout="fine"] .an-rosette-check::before { background-color: var(--an-canvas); }
+    .an-stage[data-layout="fine"] .an-progress-track { height: 4px; border: 0; box-shadow: none; }
+    .an-stage[data-layout="fine"] .an-progress-fill:not(.is-pulsing) .an-progress-tip { opacity: 0; }
 
     /* Skin and appearance pickers in Settings */
     #settings-panel {
@@ -1722,7 +1460,7 @@
       gap: 10px;
       padding: 4px 8px 4px 5px;
       border: 1px solid transparent;
-      border-radius: calc(8px * var(--an-r));
+      border-radius: 8px;
       color: var(--an-ink);
       font-size: 12.5px;
       cursor: pointer;
@@ -1762,7 +1500,7 @@
       content: "";
       width: 8px;
       height: 8px;
-      border-radius: calc(99px * var(--an-r));
+      border-radius: 99px;
       background: var(--an-accent);
     }
 
@@ -1771,13 +1509,13 @@
       gap: 2px;
       padding: 2px;
       border: 1px solid var(--an-border-inner);
-      border-radius: calc(8px * var(--an-r));
+      border-radius: 8px;
       background: var(--an-input-bg);
     }
     .an-mode-option {
       position: relative;
       padding: 3px 11px;
-      border-radius: calc(6px * var(--an-r));
+      border-radius: 6px;
       font-size: 12px;
       color: var(--an-ink-muted);
       cursor: pointer;
@@ -2019,7 +1757,7 @@
     </header>
 
     <!-- Mock macOS desktop + menu bar + popover -->
-    <section id="stage" class="an-stage an-sans rounded-2xl overflow-hidden border border-[var(--border)] shadow-lg" data-skin="clear" data-mode="light" data-ornament="classic">
+    <section id="stage" class="an-stage an-sans rounded-2xl overflow-hidden border border-[var(--border)] shadow-lg" data-skin="clear" data-layout="panel" data-mode="light" data-ornament="classic">
       <!-- Simulated macOS menu bar -->
       <div class="flex items-center justify-end gap-4 px-5 h-10 text-xs font-medium backdrop-blur-md border-b border-black/10" style="background: var(--an-menubar-bg); color: var(--an-menubar-fg);">
         <span id="menubar-focus-pill" hidden class="mr-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs border" style="background: var(--an-menubar-active-bg); border-color: var(--an-menubar-active-border);">
@@ -2463,13 +2201,13 @@
 
     // Picker order. The first skin is the default; each has light and dark tokens in the CSS.
     const SKINS = [
-      { id: "clear", name: "Clear" },
-      { id: "legal-pad", name: "Legal Pad" },
-      { id: "bauhaus", name: "Bauhaus" },
-      { id: "sashiko", name: "Sashiko" },
-      { id: "art-nouveau", name: "Art Nouveau" },
-      { id: "riso", name: "Riso" },
-      { id: "console", name: "Console" }
+      { id: "clear", name: "Clear", layout: "panel" },
+      { id: "porcelain", name: "Porcelain", layout: "fine" },
+      { id: "sage", name: "Sage", layout: "fine" },
+      { id: "rosewood", name: "Rosewood", layout: "fine" },
+      { id: "art-nouveau", name: "Art Nouveau", layout: "botanical" },
+      { id: "iris", name: "Iris", layout: "fine" },
+      { id: "onyx", name: "Onyx", layout: "fine" }
     ];
 
     const MODES = [
@@ -3301,7 +3039,6 @@
         cb.type = "checkbox";
         cb.className = "an-rosette-check";
         cb.checked = item.done;
-        cb.dataset.shape = String(item.id % 3); // Bauhaus: circle, square or triangle
         cb.style.setProperty("--an-row-hue", `var(${getListById(item.listId).hueVar})`);
         cb.setAttribute("aria-label", `${item.done ? "Mark incomplete" : "Complete"}: ${item.title}`);
         cb.addEventListener("change", () => {
@@ -3741,6 +3478,7 @@
       const skin = SKINS.find(s => s.id === state.skin);
       const mode = resolvedMode();
       stage.dataset.skin = skin.id;
+      stage.dataset.layout = skin.layout;
       stage.dataset.mode = mode;
 
       skinSelect.value = skin.id;
@@ -3781,11 +3519,6 @@
       setMode(MODES[next % MODES.length].id);
     });
     systemDark.addEventListener("change", renderAppearance);
-
-    // Bauhaus paints its progress colors across the whole track, so it needs the track's width
-    new ResizeObserver(() => {
-      progressFill.style.setProperty("--an-track-width", `${progressTrack.clientWidth}px`);
-    }).observe(progressTrack);
 
     const btnAllTab = document.getElementById("btn-all-tab");
     btnAllTab.addEventListener("click", () => {

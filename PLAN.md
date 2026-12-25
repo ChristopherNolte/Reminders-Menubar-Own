@@ -8,21 +8,23 @@ A minimalist macOS menu bar app for Apple Reminders with a choice of **seven ski
 
 The skin is picked in Settings. `docs/preview.html` holds the exact color tokens for all 14 versions.
 
-| # | Skin | Light | Dark | What sets it apart |
+| # | Skin | Light | Dark | Layout |
 | --- | --- | --- | --- | --- |
-| 1 | **Clear** (default) | Frosted white | Frosted graphite | Translucent macOS panel; checkboxes take their list's color |
-| 2 | **Legal Pad** | Ruled yellow paper | Chalkboard | Bound top edge, red margin line, pen-stroke checkmarks |
-| 3 | **Bauhaus** | Light grey | Black | Lowercase Futura, square edges, circle/square/triangle checkboxes |
-| 4 | **Sashiko** | Pale indigo cloth | Deep indigo cloth | Running-stitch lines, cross-stitch checkmarks |
-| 5 | **Art Nouveau** | Parchment | Nocturne | Brass double frame, botanical flourishes, rosette checkboxes |
-| 6 | **Riso** | Newsprint | Plum paper | Pink and teal inks printed out of register, halftone dots |
-| 7 | **Console** | Green LCD | Amber screen | Monospaced type, `[x]` checkboxes, one color only |
+| 1 | **Clear** (default) | Frosted white | Frosted graphite | Panel: translucent, checkboxes take their list's color |
+| 2 | **Porcelain** | Cool white, cobalt | Midnight blue | Fine |
+| 3 | **Sage** | Soft grey-green, forest | Deep forest | Fine |
+| 4 | **Rosewood** | Powder rose, burgundy | Dark wine | Fine |
+| 5 | **Art Nouveau** | Parchment | Nocturne | Botanical: brass double frame, flourishes, rosette checkboxes |
+| 6 | **Iris** | Pale lilac, aubergine | Deep violet | Fine |
+| 7 | **Onyx** | Neutral white, bronze | Near black, champagne | Fine |
+
+**Fine** is one shared layout: a centered serif title, a single hairline frame and thin round checkboxes. Its five skins differ only in color.
 
 - **Appearance** is a separate setting: `Auto` (follows macOS, default), `Light` or `Dark`. It applies to whichever skin is active.
-- A skin changes colors, type, corners, checkbox, tabs, progress bar and ornament. It never changes layout order, wording or behavior.
+- A skin never changes the order of elements, wording or behavior.
 - Outside Art Nouveau, list badges are computed: the list's own color mixed into the skin's canvas (background) and ink (text).
-- Heading fonts all ship with macOS (Futura, Optima, American Typewriter, Avenir Next Condensed, Didot, SF Mono), so none need bundling.
-- In Swift, model a skin as one value type (tokens plus style choices) with a light and a dark instance. Views read the active skin instead of `ArtNouveauTheme` directly.
+- Heading fonts all ship with macOS (SF Pro, New York, Didot), so none need bundling.
+- In Swift, model a skin as one value type (color tokens plus one of three layouts) with a light and a dark instance. Views read the active skin instead of `ArtNouveauTheme` directly.
 
 ### Art Nouveau reference
 
