@@ -75,24 +75,6 @@ jobs:
           # HFS+, so that older macOS versions can read it.
           hdiutil create -volname "Reminders Menu Bar" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO "$RUNNER_TEMP/RemindersMenuBar.dmg"
 
-      - name: Show the icon and the disk image
-        run: |
-          cd "$RUNNER_TEMP"; mkdir out; hdiutil attach RemindersMenuBar.dmg -mountpoint "$PWD/mnt"
-          ls -R mnt/RemindersMenuBar.app | head -30
-          cat > icon.swift <<'S'
-          import AppKit
-          let image = NSWorkspace.shared.icon(forFile: CommandLine.arguments[1])
-          for size in [32, 256] {
-              let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: size, pixelsHigh: size, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-              NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
-              image.draw(in: NSRect(x: 0, y: 0, width: size, height: size))
-              try! rep.representation(using: .png, properties: [:])!.write(to: URL(filePath: "out/finder-\(size).png"))
-          }
-          S
-          swift icon.swift mnt/RemindersMenuBar.app
-          hdiutil detach mnt; cp RemindersMenuBar.dmg out/; shasum -a 256 RemindersMenuBar.dmg
-          echo PICS_BEGIN; tar cz -C out . | base64 -b 200; echo PICS_END
-
       - uses: actions/upload-artifact@v4
         with:
           name: RemindersMenuBar-app
