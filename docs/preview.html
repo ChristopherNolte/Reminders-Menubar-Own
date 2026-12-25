@@ -62,7 +62,6 @@
     [data-color][data-mode="light"] {
       color-scheme: light;
       --an-danger: #b3261e;
-      --an-flag: #b85c00;
       --an-menubar-bg: rgba(240, 242, 245, 0.82);
       --an-menubar-fg: #1f2226;
       --an-menubar-active-bg: rgba(20, 28, 40, 0.13);
@@ -74,7 +73,6 @@
       --an-badge-mix: 26%;
       --an-badge-ink: 30%;
       --an-danger: #ff9a8f;
-      --an-flag: #ffb35c;
       --an-menubar-bg: rgba(24, 27, 33, 0.8);
       --an-menubar-fg: #eceef1;
       --an-menubar-active-bg: rgba(255, 255, 255, 0.18);
@@ -204,7 +202,6 @@
       --an-glow: #e4c680;
       --an-glow-core: #fff6dc;
       --an-danger: #9e4b40;
-      --an-flag: #a96d3c;
     }
     [data-color="parchment"][data-mode="dark"] {
       --an-canvas: #24231e;
@@ -255,7 +252,6 @@
       --an-glow: #e4c680;
       --an-glow-core: #fff6dc;
       --an-danger: #e29b8a;
-      --an-flag: #e4b178;
     }
 
     /* Porcelain: cool white and cobalt */
@@ -1364,6 +1360,10 @@
       flex: 0 0 auto;
     }
 
+    .an-header-trigger:not([aria-haspopup]) .an-header-chevron {
+      visibility: hidden;
+    }
+
     .an-header-trigger[aria-expanded="true"] .an-header-chevron {
       transform: rotate(180deg);
     }
@@ -1421,15 +1421,6 @@
 
     .an-category-item[aria-checked="true"] .an-category-item-check {
       opacity: 1;
-    }
-
-    .an-flag-icon {
-      color: var(--an-flag);
-      flex: 0 0 auto;
-    }
-
-    .an-row-item.is-done .an-flag-icon {
-      color: var(--an-ink-faint);
     }
 
     /* Drag-and-drop rows onto list tabs */
@@ -1674,7 +1665,7 @@
     .h-6 { height: 1.5rem; }
     .h-7 { height: 1.75rem; }
     .h-10 { height: 2.5rem; }
-    .h-\[31px\] { height: 31px; }
+
     .min-h-\[210px\] { min-height: 210px; }
     .min-h-\[275px\] { min-height: 275px; }
     .min-h-\[470px\] { min-height: 470px; }
@@ -1689,12 +1680,12 @@
     /* Flex and grid */
     .shrink-0 { flex-shrink: 0; }
     .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .grid-cols-\[1fr_auto\] { grid-template-columns: 1fr auto; }
+
     .grid-cols-\[1fr_auto_auto\] { grid-template-columns: 1fr auto auto; }
     .flex-col { flex-direction: column; }
     .flex-wrap { flex-wrap: wrap; }
     .items-center { align-items: center; }
-    .items-end { align-items: flex-end; }
+
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
     .justify-end { justify-content: flex-end; }
@@ -1727,7 +1718,7 @@
 
     /* Borders, backgrounds and effects */
     .rounded-md { border-radius: 0.375rem; }
-    .rounded-\[7px\] { border-radius: 7px; }
+
     .rounded-lg { border-radius: 0.5rem; }
     .rounded-xl { border-radius: 0.75rem; }
     .rounded-2xl { border-radius: 1rem; }
@@ -1764,7 +1755,7 @@
 
     /* Interaction */
     .cursor-pointer { cursor: pointer; }
-    .select-none { -webkit-user-select: none; user-select: none; }
+
     .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
     .hover\:opacity-90:hover { opacity: 0.9; }
 
@@ -1790,7 +1781,7 @@
           Reminders Menu Bar — Interactive Preview
         </h1>
         <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-          Pick a style and color here or in Settings (the gear). Click the header to switch categories, click or type in quick-add for an inline dropdown, drag rows onto list tabs, check the box to complete (hides in 15s), or click a reminder's text to expand its inline editor.
+          Pick a style and color here or in Settings (the gear). Click the title for Today, Scheduled or Completed (All brings everything back; in Settings the title takes you back), click or type in quick-add for an inline dropdown, drag rows onto list tabs, check the box to complete (hides in 15s), or click a reminder's text to expand its inline editor.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -1992,15 +1983,9 @@
                           </select>
                         </div>
                       </div>
-                      <div class="grid grid-cols-[1fr_auto] gap-2 items-end">
-                        <div>
-                          <label for="add-list" class="an-field-label">List</label>
-                          <select id="add-list" class="an-field"></select>
-                        </div>
-                        <label class="flex items-center gap-1.5 h-[31px] px-2.5 rounded-[7px] border cursor-pointer text-xs select-none" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">
-                          <input id="add-flagged" type="checkbox" style="accent-color: var(--an-accent);" />
-                          <span>Flag</span>
-                        </label>
+                      <div>
+                        <label for="add-list" class="an-field-label">List</label>
+                        <select id="add-list" class="an-field"></select>
                       </div>
                       <div>
                         <label for="add-notes" class="an-field-label">Notes</label>
@@ -2235,12 +2220,11 @@
       return dateLabel || timeLabel;
     }
 
+    // The title menu. With none active every reminder shows, which is what the All tab is for.
     const CATEGORIES = [
-      { id: "today", label: "Today", heading: "Today" },
-      { id: "all", label: "All", heading: "Reminders" },
-      { id: "scheduled", label: "Scheduled", heading: "Scheduled" },
-      { id: "flagged", label: "Flagged", heading: "Flagged" },
-      { id: "completed", label: "Completed", heading: "Completed" }
+      { id: "today", label: "Today" },
+      { id: "scheduled", label: "Scheduled" },
+      { id: "completed", label: "Completed" }
     ];
 
     function initialReminders() {
@@ -2248,17 +2232,17 @@
       const tomorrow = offsetISO(1);
       const inThreeDays = offsetISO(3);
       return [
-        { id: 1, title: "Water the ferns & monstera", notes: "Mist the leaves too.", dueDate: today, dueTime: "09:30", alert: "-15", priority: "none", flagged: false, listId: "home", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 2, title: "Review architectural sketches", notes: "", dueDate: today, dueTime: "11:15", alert: "0", priority: "medium", flagged: true, listId: "studio", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 3, title: "Coffee with Elodie at Cafe Nouveau", notes: "Corner table near the conservatory window.", dueDate: today, dueTime: "14:45", alert: "-30", priority: "none", flagged: false, listId: "personal", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 4, title: "Finalize typography layout guidelines", notes: "", dueDate: today, dueTime: "16:30", alert: "none", priority: "high", flagged: true, listId: "design", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 5, title: "Evening walk & journal review", notes: "", dueDate: today, dueTime: "19:15", alert: "none", priority: "none", flagged: false, listId: "personal", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 6, title: "Pick up exhibition tickets", notes: "Reserved under Christopher.", dueDate: today, dueTime: "", alert: "none", priority: "none", flagged: false, listId: "personal", done: true, completedAt: Date.now(), hiddenAfterComplete: false },
-        { id: 10, title: "Book framing appointment", notes: "Warm oak frame for poster.", dueDate: inThreeDays, dueTime: "10:00", alert: "-1440", priority: "none", flagged: true, listId: "design", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 11, title: "Order archival sketchbook paper", notes: "300gsm cold press.", dueDate: offsetISO(-1), dueTime: "", alert: "none", priority: "none", flagged: false, listId: "studio", done: true, completedAt: Date.now() - 3600000, hiddenAfterComplete: true },
-        { id: 7, title: "Prune lavender on balcony", notes: "", dueDate: today, dueTime: "17:00", alert: "none", priority: "none", flagged: false, listId: "garden", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 8, title: "Finish Mucha monograph chapter", notes: "", dueDate: "", dueTime: "", alert: "none", priority: "low", flagged: false, listId: "reading", done: false, completedAt: null, hiddenAfterComplete: false },
-        { id: 9, title: "Buy brass hinges & beeswax", notes: "", dueDate: tomorrow, dueTime: "", alert: "none", priority: "none", flagged: false, listId: "errands", done: false, completedAt: null, hiddenAfterComplete: false }
+        { id: 1, title: "Water the ferns & monstera", notes: "Mist the leaves too.", dueDate: today, dueTime: "09:30", alert: "-15", priority: "none", listId: "home", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 2, title: "Review architectural sketches", notes: "", dueDate: today, dueTime: "11:15", alert: "0", priority: "medium", listId: "studio", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 3, title: "Coffee with Elodie at Cafe Nouveau", notes: "Corner table near the conservatory window.", dueDate: today, dueTime: "14:45", alert: "-30", priority: "none", listId: "personal", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 4, title: "Finalize typography layout guidelines", notes: "", dueDate: today, dueTime: "16:30", alert: "none", priority: "high", listId: "design", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 5, title: "Evening walk & journal review", notes: "", dueDate: today, dueTime: "19:15", alert: "none", priority: "none", listId: "personal", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 6, title: "Pick up exhibition tickets", notes: "Reserved under Christopher.", dueDate: today, dueTime: "", alert: "none", priority: "none", listId: "personal", done: true, completedAt: Date.now(), hiddenAfterComplete: false },
+        { id: 10, title: "Book framing appointment", notes: "Warm oak frame for poster.", dueDate: inThreeDays, dueTime: "10:00", alert: "-1440", priority: "none", listId: "design", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 11, title: "Order archival sketchbook paper", notes: "300gsm cold press.", dueDate: offsetISO(-1), dueTime: "", alert: "none", priority: "none", listId: "studio", done: true, completedAt: Date.now() - 3600000, hiddenAfterComplete: true },
+        { id: 7, title: "Prune lavender on balcony", notes: "", dueDate: today, dueTime: "17:00", alert: "none", priority: "none", listId: "garden", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 8, title: "Finish Mucha monograph chapter", notes: "", dueDate: "", dueTime: "", alert: "none", priority: "low", listId: "reading", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 9, title: "Buy brass hinges & beeswax", notes: "", dueDate: tomorrow, dueTime: "", alert: "none", priority: "none", listId: "errands", done: false, completedAt: null, hiddenAfterComplete: false }
       ];
     }
 
@@ -2347,7 +2331,6 @@
     const addAlert = document.getElementById("add-alert");
     const addPriority = document.getElementById("add-priority");
     const addList = document.getElementById("add-list");
-    const addFlagged = document.getElementById("add-flagged");
     const addNotes = document.getElementById("add-notes");
     const addCancelBtn = document.getElementById("add-cancel-btn");
     const mainPanel = document.getElementById("main-panel");
@@ -2394,7 +2377,6 @@
       if (item.done && item.hiddenAfterComplete) return false;
       if (categoryId === "today") return Boolean(item.dueDate && item.dueDate <= today);
       if (categoryId === "scheduled") return Boolean(item.dueDate);
-      if (categoryId === "flagged") return Boolean(item.flagged);
       return true; // "all"
     }
 
@@ -2409,8 +2391,14 @@
     }
 
     function renderCategoryHeader() {
-      const current = CATEGORIES.find(c => c.id === state.activeCategory) || CATEGORIES[1];
-      categoryHeading.textContent = current.heading;
+      const current = CATEGORIES.find(c => c.id === state.activeCategory);
+      categoryHeading.textContent = current ? current.label : "Reminders";
+
+      // In Settings the title is the way back, so it opens no menu
+      categoryTrigger.title = state.settingsOpen ? "Back to reminders" : "";
+      categoryTrigger.setAttribute("aria-label", state.settingsOpen ? "Back to reminders" : "Switch reminder category");
+      if (state.settingsOpen) categoryTrigger.removeAttribute("aria-haspopup");
+      else categoryTrigger.setAttribute("aria-haspopup", "menu");
     }
 
     function renderCategoryMenu() {
@@ -2443,7 +2431,8 @@
 
         btn.append(left, count);
         btn.addEventListener("click", () => {
-          state.activeCategory = cat.id;
+          // Choosing the active category again clears it
+          state.activeCategory = cat.id === state.activeCategory ? "all" : cat.id;
           closeCategoryMenu(false);
           toggleSettings(false);
           renderCategoryHeader();
@@ -2472,11 +2461,16 @@
     }
 
     categoryTrigger.addEventListener("click", () => {
+      if (state.settingsOpen) {
+        toggleSettings(false);
+        return;
+      }
       if (categoryMenu.hidden) openCategoryMenu(false);
       else closeCategoryMenu(false);
     });
 
     categoryTrigger.addEventListener("keydown", e => {
+      if (state.settingsOpen) return;
       if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         openCategoryMenu(true);
@@ -2568,13 +2562,14 @@
       tablist.innerHTML = "";
       tabs.forEach(tab => {
         const btn = document.createElement("button");
-        const isActive = tab.id === state.activeTab;
+        // All means every reminder, so it is not selected while a title category narrows the list
+        const isActive = tab.id === state.activeTab && (tab.id !== "all" || state.activeCategory === "all");
         btn.type = "button";
         btn.id = `tab-${tab.id}`;
         btn.className = "an-tab";
         btn.setAttribute("role", "tab");
         btn.setAttribute("aria-selected", String(isActive));
-        btn.tabIndex = isActive ? 0 : -1;
+        btn.tabIndex = tab.id === state.activeTab ? 0 : -1;
         btn.append(document.createTextNode(tab.name));
         btn.append(leafSvg("an-tab-leaf-tl"));
         btn.append(leafSvg("an-tab-leaf-br"));
@@ -2628,6 +2623,10 @@
 
     function selectTab(id, focusEl) {
       state.activeTab = id;
+      if (id === "all") {
+        state.activeCategory = "all";
+        renderCategoryHeader();
+      }
       renderTabs();
       renderReminders();
       const btn = tablist.querySelector(`#tab-${id}`);
@@ -2689,7 +2688,6 @@
       addTime.value = "";
       addAlert.value = "none";
       addPriority.value = "none";
-      addFlagged.checked = state.activeCategory === "flagged";
       addNotes.value = "";
       populateAddList(quickAddTargetId());
 
@@ -2774,15 +2772,9 @@
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-[1fr_auto] gap-2 items-end">
-          <div>
-            <label for="${uid}-list" class="an-field-label">List</label>
-            <select id="${uid}-list" class="an-field"></select>
-          </div>
-          <label class="flex items-center gap-1.5 h-[31px] px-2.5 rounded-[7px] border cursor-pointer text-xs select-none" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">
-            <input id="${uid}-flagged" type="checkbox" style="accent-color: var(--an-accent);" />
-            <span>Flag</span>
-          </label>
+        <div>
+          <label for="${uid}-list" class="an-field-label">List</label>
+          <select id="${uid}-list" class="an-field"></select>
         </div>
         <div>
           <label for="${uid}-notes" class="an-field-label">Notes</label>
@@ -2803,7 +2795,6 @@
       const alertInput = form.querySelector(`#${uid}-alert`);
       const priorityInput = form.querySelector(`#${uid}-priority`);
       const listInput = form.querySelector(`#${uid}-list`);
-      const flaggedInput = form.querySelector(`#${uid}-flagged`);
       const notesInput = form.querySelector(`#${uid}-notes`);
 
       titleInput.value = item.title;
@@ -2811,7 +2802,6 @@
       timeInput.value = item.dueTime || "";
       alertInput.value = item.alert || "none";
       priorityInput.value = item.priority || "none";
-      flaggedInput.checked = Boolean(item.flagged);
       notesInput.value = item.notes || "";
       populateListSelect(listInput, item.listId);
 
@@ -2848,7 +2838,6 @@
         item.alert = alertInput.value;
         item.priority = priorityInput.value;
         item.listId = listInput.value;
-        item.flagged = flaggedInput.checked;
         item.notes = notesInput.value.trim();
         state.editingId = null;
         renderReminders();
@@ -2870,22 +2859,6 @@
       svg.setAttribute("stroke-linejoin", "round");
       svg.setAttribute("aria-label", "Notification set");
       svg.innerHTML = `<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>`;
-      return svg;
-    }
-
-    function createFlagIcon() {
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("class", "an-flag-icon");
-      svg.setAttribute("width", "12");
-      svg.setAttribute("height", "12");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("fill", "currentColor");
-      svg.setAttribute("stroke", "currentColor");
-      svg.setAttribute("stroke-width", "1.6");
-      svg.setAttribute("stroke-linecap", "round");
-      svg.setAttribute("stroke-linejoin", "round");
-      svg.setAttribute("aria-label", "Flagged");
-      svg.innerHTML = `<path d="M5 4v17"/><path d="M5 4h11l-2.5 4.5L16 13H5z"/>`;
       return svg;
     }
 
@@ -2917,7 +2890,6 @@
       if (categoryId === "completed") return true;
       if (categoryId === "today") return Boolean(item.dueDate && item.dueDate <= today);
       if (categoryId === "scheduled") return Boolean(item.dueDate);
-      if (categoryId === "flagged") return Boolean(item.flagged);
       return true; // "all"
     }
 
@@ -3143,10 +3115,6 @@
         title.className = "an-row-title";
         title.textContent = item.title;
         textWrap.append(title);
-
-        if (item.flagged) {
-          textWrap.append(createFlagIcon());
-        }
 
         const dueLabel = formatDue(item.dueDate, item.dueTime);
         if (dueLabel || (item.alert && item.alert !== "none")) {
@@ -3423,6 +3391,7 @@
       state.settingsOpen = open;
       mainPanel.hidden = open;
       settingsPanel.hidden = !open;
+      renderCategoryHeader();
       btnSettings.setAttribute("aria-pressed", String(open));
       if (open) {
         closeCategoryMenu(false);
@@ -3444,7 +3413,6 @@
       const dueTime = state.addDrawerOpen ? addTime.value : "";
       const alertVal = state.addDrawerOpen ? addAlert.value : "none";
       const priorityVal = state.addDrawerOpen ? addPriority.value : "none";
-      const flaggedVal = state.addDrawerOpen ? addFlagged.checked : (state.activeCategory === "flagged");
       const notesVal = state.addDrawerOpen ? addNotes.value.trim() : "";
 
       if (state.activeCategory === "completed") {
@@ -3459,7 +3427,6 @@
         dueTime,
         alert: alertVal,
         priority: priorityVal,
-        flagged: flaggedVal,
         listId: targetListId,
         done: false,
         completedAt: null,

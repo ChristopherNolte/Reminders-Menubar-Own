@@ -79,13 +79,13 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
 
 - **Menu bar shell**: `NSStatusItem` + `NSPopover` (gives the native pointed popover arrow, right-click menu for Refresh/Quit, and full control over the warm parchment appearance). Runs with `LSUIElement = true` (no Dock icon).
 - **Header category switcher** (click the top serif `REMINDERS` header):
-  - Opens a sleek Art Nouveau dropdown menu to switch broad smart categories (each showing live item count):
+  - Opens a menu of smart categories, each with a live item count. With none chosen the title reads `Reminders` and every reminder shows. Choosing the active category again clears it:
     - **Today** — Due today + overdue incomplete reminders
-    - **All** — All incomplete reminders across lists *(default header reads `REMINDERS`)*
     - **Scheduled** — All incomplete reminders with a due date, sorted chronologically
-    - **Flagged** — Flagged incomplete reminders *(see EventKit note below)*
     - **Completed** — Full completed history (bypasses the 15-second auto-hide so older completed items can be viewed or unchecked)
+  - While Settings is open, clicking the title closes Settings instead. Settings save as you change them.
 - **Dynamic list tabs**:
+  - The `All` tab always brings back every reminder, so it also clears the active category. It is highlighted only while nothing narrows the list.
   - Populated from `EKEventStore.calendars(for: .reminder)` and filter *within* the active broad category.
   - Optional leading `All` tab (user-configurable in Settings).
   - Horizontally scrollable pill strip when the user has more than 4–5 lists.
@@ -132,17 +132,21 @@ Reminders-Menubar-Own/
 │   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
 │   │   └── PomodoroController.swift    # Timer state, work/break cycle, Shortcuts Focus bridge
 │   ├── Theme/
-│   │   ├── ArtNouveauTheme.swift       # Color tokens, typography, badge color softening
+│   │   ├── RGBColor.swift              # Color math: blending, contrast
+│   │   ├── Theme.swift                 # Style, color and appearance choices, and the resolved theme
+│   │   ├── ThemePalettes.swift         # Color tokens for every scheme, light and dark
+│   │   ├── ThemeSettings.swift         # Saves the choices
+│   │   ├── BadgeColors.swift           # List badge colors per theme
 │   │   └── Ornaments.swift             # SwiftUI shapes/vectors matching SVG preview assets
 │   └── Views/
 │       ├── PopoverRootView.swift       # Framed layout (header switcher, quick-add, list tabs, rows, footer)
-│       ├── CategoryMenuView.swift      # Art Nouveau dropdown for Today / All / Scheduled / Flagged / Completed
+│       ├── CategoryMenuView.swift      # Title menu for Today / Scheduled / Completed, or the way out of Settings
 │       ├── QuickAddBar.swift           # Input + collapsible inline options drawer
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
 │       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
 │       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, flag, notes)
 │       ├── PomodoroPillView.swift      # Compact footer timer pill (start/pause, reset, Focus badge)
-│       └── SettingsPopoverView.swift   # List visibility, default list, Pomodoro & Mac Focus, launch at login
+│       ├── SettingsView.swift          # Style, color and appearance now. Later: List visibility, default list, Pomodoro & Mac Focus, launch at login
 └── Tests/
     └── ReminderLogicTests.swift        # Pure Swift tests (category + list filtering, 15s grace window, badge softening)
 ```
