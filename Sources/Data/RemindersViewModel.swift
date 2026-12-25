@@ -23,6 +23,9 @@ final class RemindersViewModel {
     /// The time the current rows were worked out for.
     private(set) var currentDate: Date
 
+    /// Called when checking a reminder off was saved, with whether that filled the progress bar.
+    @ObservationIgnored var onCheckOff: (Bool) -> Void = { _ in }
+
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
     private let listOrder: ListOrder
@@ -121,8 +124,11 @@ final class RemindersViewModel {
         let isSaved = await perform {
             try await self.dataSource.setCompleted(!item.isCompleted, for: item.id)
         }
+        guard isSaved, !item.isCompleted else { return }
         // The Completed category's bar is always full.
-        if isSaved, !item.isCompleted, category != .completed, !wasFull, isBarFull { barFillCount += 1 }
+        let fillsBar = category != .completed && !wasFull && isBarFull
+        if fillsBar { barFillCount += 1 }
+        onCheckOff(fillsBar)
     }
 
     /// Runs a change, then reloads everything from the store. Returns whether the change was saved.

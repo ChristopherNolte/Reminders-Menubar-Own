@@ -116,6 +116,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - Optionally turns on Do Not Disturb during focus (see note below).
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
+  - **Sounds** when checking off: a short tick, and a rising chord instead of it when that fills the progress bar. On by default.
   - **Updates**: Shows the version, looks for a newer one when Settings opens, and installs it with one click (see note below).
   - Default list for quick-add on `All`, visible/ordered list tabs, Launch at Login.
   - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5`, `50/10`, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and explains how to add them if they are missing (see note below).
