@@ -29,7 +29,7 @@ private struct PopoverContent: View {
         VStack(spacing: 12) {
             CategoryMenuView(model: model)
             if model.isShowingSettings {
-                SettingsView(settings: themeSettings, pomodoro: pomodoro, updater: updater) {
+                SettingsView(settings: themeSettings, model: model, pomodoro: pomodoro, updater: updater) {
                     model.isShowingSettings = false
                 }
             } else {

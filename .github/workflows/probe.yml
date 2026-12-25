@@ -1,0 +1,39 @@
+name: Probe
+on: { push: { branches: [claude/project-thread-6l96kj] } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen && xcodegen generate
+        env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_INSTALL_CLEANUP: 1 }
+      - run: xcodebuild build -quiet -project RemindersMenuBar.xcodeproj -scheme RemindersMenuBar -configuration Debug -derivedDataPath build
+      - name: Press the shortcut
+        run: |
+          mkdir shots
+          front() { osascript -e 'tell application "System Events" to get name of first process whose frontmost is true'; }
+          wins() { osascript -e 'tell application "System Events" to tell process "RemindersMenuBar" to get {name, position, size} of windows'; }
+          press() { osascript -e "tell application \"System Events\" to $1"; sleep 2; }
+          open -a TextEdit; sleep 4
+          open -g build/Build/Products/Debug/RemindersMenuBar.app; sleep 5
+          osascript -e 'tell application "Finder" to activate'; sleep 2
+          echo "PROBE before: front=$(front) windows=$(wins)"
+          press 'key code 15 using {control down, option down}'
+          echo "PROBE opened: front=$(front) windows=$(wins)"
+          press 'keystroke "Buy frames for the prints"'
+          press 'key code 125'
+          screencapture -x shots/open.png
+          osascript -e 'tell application "System Events" to tell process "RemindersMenuBar" to get entire contents of window 1' || true
+          press 'key code 36'
+          echo "PROBE after return: front=$(front) windows=$(wins)"
+          osascript -e 'tell application "System Events" to tell process "RemindersMenuBar" to click menu bar item 1 of menu bar 2'; sleep 3
+          screencapture -x shots/popover.png
+          press 'key code 53'
+          press 'key code 15 using {control down, option down}'
+          press 'keystroke "x"'
+          press 'key code 53'
+          echo "PROBE after escape: front=$(front) windows=$(wins)"
+          pgrep -x RemindersMenuBar && echo "PROBE still running"
+          cd shots; for f in *.png; do sips -Z 1300 -s format jpeg -s formatOptions 55 $f --out ${f%.png}.jpg >/dev/null; echo "IMG $f"; base64 -b 4000 -i ${f%.png}.jpg | sed 's/^/B64 /'; done

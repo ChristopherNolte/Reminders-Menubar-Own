@@ -15,15 +15,19 @@ struct RemindersMenuBarApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
+    private var quickAddController: QuickAddController?
     private let pomodoro = PomodoroController(focus: FocusSwitcher())
     private let alerts = PomodoroAlerts()
     private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = RemindersViewModel(dataSource: Self.makeDataSource())
+        let themeSettings = ThemeSettings()
         statusBarController = StatusBarController(
-            model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro, updater: updater
+            model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater
         )
+        quickAddController = QuickAddController(model: model, themeSettings: themeSettings)
+        quickAddController?.startListening()
         updater.onInstalled = { AppRelauncher.relaunch() }
         connectAlerts()
         // Still on only if the app crashed during a session.

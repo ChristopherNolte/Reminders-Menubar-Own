@@ -23,6 +23,7 @@ final class RemindersViewModel {
     /// The time the current rows were worked out for.
     private(set) var currentDate: Date
 
+    let quickAddSettings: QuickAddSettings
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
     private var defaultListID: ReminderList.ID?
@@ -30,8 +31,12 @@ final class RemindersViewModel {
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var latestLoad = 0
 
-    init(dataSource: any RemindersDataSource, now: @escaping () -> Date = { Date() }) {
+    init(
+        dataSource: any RemindersDataSource, quickAddSettings: QuickAddSettings = QuickAddSettings(),
+        now: @escaping () -> Date = { Date() }
+    ) {
         self.dataSource = dataSource
+        self.quickAddSettings = quickAddSettings
         self.now = now
         currentDate = now()
         dataSource.onChange = { [weak self] in self?.refreshSoon() }
@@ -71,6 +76,14 @@ final class RemindersViewModel {
         lists.first { $0.id == item.listID }
     }
 
+    /// The list for new reminders while no list is selected: the one from Settings, or the Reminders
+    /// app's default if none was chosen or the chosen one is missing.
+    var defaultList: ReminderList? {
+        lists.first { $0.id == quickAddSettings.defaultListID }
+            ?? lists.first { $0.id == defaultListID }
+            ?? lists.first
+    }
+
     func refresh() async {
         changeErrorMessage = nil
         await load()
@@ -90,9 +103,17 @@ final class RemindersViewModel {
     @discardableResult
     func add(title: String) async -> Bool {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        // All adds to the default list from the Reminders app.
-        guard !title.isEmpty, let listID = selectedListID ?? defaultListID ?? lists.first?.id else { return false }
+        guard !title.isEmpty, let listID = selectedListID ?? defaultList?.id else { return false }
         let draft = ReminderDraft(title: title, listID: listID, category: category, now: now())
+        return await perform { try await self.dataSource.add(draft) }
+    }
+
+    /// Adds from the quick add window. The popover's list and category don't matter there, so the
+    /// reminder gets the same date as one added under All. Returns whether it was saved.
+    func quickAdd(title: String, to listID: ReminderList.ID) async -> Bool {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return false }
+        let draft = ReminderDraft(title: title, listID: listID, category: .all, now: now())
         return await perform { try await self.dataSource.add(draft) }
     }
 
