@@ -119,11 +119,11 @@ final class ReminderLogicTests: XCTestCase {
             item("yesterday", completedSecondsAgo: 13 * 3600),
             item("other-list", list: "studio", completedSecondsAgo: 60),
         ]
-        let progress = filter(.all, list: "home").progress(in: items)
+        let progress = filter(.all, list: "home").progress(in: items, rounds: ProgressRounds())
         XCTAssertEqual(progress.completed, 2)
         XCTAssertEqual(progress.total, 3)
 
-        let history = filter(.completed, list: "home").progress(in: items)
+        let history = filter(.completed, list: "home").progress(in: items, rounds: ProgressRounds())
         XCTAssertEqual(history.completed, 3)
         XCTAssertEqual(history.total, 3)
     }

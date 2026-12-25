@@ -4,6 +4,7 @@ name: Live Reminders check
 # permission prompt on a throwaway Mac, then runs the tests that write to its Reminders database.
 on:
   workflow_dispatch:
+  pull_request:
 
 permissions:
   contents: read

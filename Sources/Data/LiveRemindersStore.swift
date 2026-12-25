@@ -157,7 +157,10 @@ extension ReminderItem {
             alert: AlertOption(reminder.alarms ?? [], due: due),
             priority: ReminderPriority(eventKitValue: reminder.priority),
             isCompleted: reminder.isCompleted,
-            completionDate: reminder.completionDate
+            completionDate: reminder.completionDate,
+            isRepeating: reminder.hasRecurrenceRules,
+            creationDate: reminder.creationDate,
+            modificationDate: reminder.lastModifiedDate
         )
     }
 }

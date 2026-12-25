@@ -39,8 +39,16 @@ final class MockRemindersStore: RemindersDataSource {
             id: UUID().uuidString,
             title: draft.title,
             listID: draft.listID,
-            due: draft.due
+            due: draft.due,
+            creationDate: now()
         ))
+    }
+
+    /// Stands in for a move made in the Reminders app.
+    func move(_ id: ReminderItem.ID, to listID: ReminderList.ID) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].listID = listID
+        items[index].modificationDate = now()
     }
 
     func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws {

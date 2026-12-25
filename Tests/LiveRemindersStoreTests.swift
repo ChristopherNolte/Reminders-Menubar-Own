@@ -63,7 +63,51 @@ final class LiveRemindersStoreTests: XCTestCase {
         try await live.setCompleted(true, for: first.id)
         try await Task.sleep(for: .seconds(2))
         let items = try await items(in: live)
-        XCTAssertTrue(items.contains { !$0.isCompleted && $0.due != first.due })
+        let next = try XCTUnwrap(items.first { !$0.isCompleted })
+        XCTAssertNotEqual(next.due, first.due)
+        XCTAssertTrue(next.isRepeating)
+        XCTAssertTrue(items.contains { $0.isCompleted && $0.title == first.title }, "\(items)")
+
+        let model = RemindersViewModel(dataSource: live)
+        await model.refresh()
+        model.selectedListID = list.calendarIdentifier
+        XCTAssertEqual([model.progress.completed, model.progress.total], [1, 1], "\(items)")
+    }
+
+    func testFinishedListStartsANewBarForNewAndMovedReminders() async throws {
+        let other = EKCalendar(for: .reminder, eventStore: eventStore)
+        other.title = "RemindersMenuBar other test"
+        other.source = list.source
+        try eventStore.saveCalendar(other, commit: true)
+        defer { try? eventStore.removeCalendar(other, commit: true) }
+        let moving = EKReminder(eventStore: eventStore)
+        moving.title = "Moves in"
+        moving.calendar = other
+        try eventStore.save(moving, commit: true)
+
+        let model = RemindersViewModel(dataSource: LiveRemindersStore())
+        await model.refresh()
+        model.selectedListID = list.calendarIdentifier
+        func bar() -> [Int] { [model.progress.completed, model.progress.total] }
+        func finish(_ title: String) async throws {
+            try await Task.sleep(for: .seconds(1.5))
+            await model.toggleCompletion(of: try XCTUnwrap(model.items.first { $0.title == title }))
+            try await Task.sleep(for: .seconds(1.5))
+        }
+
+        await model.add(title: "First")
+        try await finish("First")
+        XCTAssertEqual(bar(), [1, 1])
+        await model.add(title: "Second")
+        XCTAssertEqual(bar(), [0, 1])
+        try await finish("Second")
+        XCTAssertEqual(bar(), [1, 1])
+
+        moving.calendar = list
+        try eventStore.save(moving, commit: true)
+        try await Task.sleep(for: .seconds(2))
+        await model.refresh()
+        XCTAssertEqual(bar(), [0, 1])
     }
 
     func testReportsChangesMadeElsewhere() async throws {

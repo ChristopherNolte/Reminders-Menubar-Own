@@ -25,13 +25,23 @@ final class RemindersViewModel {
 
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
+    private var rounds: ProgressRounds
+    private let defaults: UserDefaults?
+    private static let roundsKey = "progress.rounds"
     private var defaultListID: ReminderList.ID?
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var latestLoad = 0
 
-    init(dataSource: any RemindersDataSource, now: @escaping () -> Date = { Date() }) {
+    /// `defaults` remembers the progress bar's rounds between launches.
+    init(
+        dataSource: any RemindersDataSource, defaults: UserDefaults? = nil,
+        now: @escaping () -> Date = { Date() }
+    ) {
         self.dataSource = dataSource
+        self.defaults = defaults
+        rounds = defaults?.data(forKey: Self.roundsKey)
+            .flatMap { try? JSONDecoder().decode(ProgressRounds.self, from: $0) } ?? ProgressRounds()
         self.now = now
         currentDate = now()
         dataSource.onChange = { [weak self] in self?.refreshSoon() }
@@ -44,7 +54,7 @@ final class RemindersViewModel {
 
     var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items) }
 
-    var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items) }
+    var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items, rounds: rounds) }
 
     private var isBarFull: Bool { progress.total > 0 && progress.completed == progress.total }
 
@@ -131,6 +141,8 @@ final class RemindersViewModel {
             self.lists = lists
             self.defaultListID = defaultListID
             self.items = items
+            rounds.update(items: items, now: now())
+            defaults?.set(try? JSONEncoder().encode(rounds), forKey: Self.roundsKey)
             loadError = nil
         } catch {
             guard thisLoad == latestLoad else { return }
