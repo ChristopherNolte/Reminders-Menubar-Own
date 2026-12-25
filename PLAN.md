@@ -120,7 +120,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - Optionally turns on Do Not Disturb during focus (see note below).
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
-  - **Sounds** when checking off: a short tick, and a rising chord instead of it when that fills the progress bar. On by default.
+  - **Sounds**: one volume slider for every sound, silent at its lowest position. It plays a sample when let go. Checking off plays a short tick, or a rising chord when that fills the progress bar, and the timer rings when a phase ends.
   - **Updates**: Shows the version, looks for a newer one when Settings opens, and installs it with one click (see note below).
   - **Default list** for new reminders while no list is selected. Until one is chosen, or if it is missing, the Reminders app's default applies.
   - **Quick add** shortcut and **Start at login** (off by default), because the shortcut works only while the app runs.

@@ -9,7 +9,7 @@ struct SettingsView: View {
     let onDone: () -> Void
 
     @Environment(\.theme) private var theme
-    @AppStorage(CheckOffSounds.isEnabledKey) private var playsSounds = true
+    @AppStorage(SoundPlayer.volumeKey) private var volume = 1.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -49,11 +49,21 @@ struct SettingsView: View {
                     title: "Appearance", choices: ThemeAppearance.allCases, name: \.name, selection: $settings.appearance
                 )
             }
-            row("Sounds", detail: "when checking off") {
-                Toggle("Sounds when checking off", isOn: $playsSounds)
-                    .toggleStyle(.switch)
-                    .controlSize(.mini)
-                    .labelsHidden()
+            row("Sounds", detail: volume == 0 ? "off" : "") {
+                Image(systemName: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                    .font(.system(size: 11))
+                    .foregroundStyle(theme.palette.inkMuted.color)
+                    .frame(width: 18)
+                    .accessibilityHidden(true)
+                Slider(value: $volume, in: 0...1) {
+                    Text("Sound volume")
+                } onEditingChanged: { isEditing in
+                    // A sample of the new volume, once the slider is let go.
+                    if !isEditing { SoundPlayer().play(.checkOff) }
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .frame(width: 140)
             }
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 

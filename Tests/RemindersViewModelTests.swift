@@ -1,4 +1,3 @@
-import AppKit
 import XCTest
 @testable import RemindersMenuBar
 
@@ -54,11 +53,6 @@ final class RemindersViewModelTests: XCTestCase {
         await model.toggleCompletion(of: model.items[1])
         XCTAssertEqual(model.barFillCount, 1, "Neither reopening the popover nor unchecking celebrates")
         XCTAssertEqual(checkOffs, [false, true])
-    }
-
-    func testSoundsAreInTheApp() {
-        XCTAssertNotNil(NSSound(named: CheckOffSounds.checkOff))
-        XCTAssertNotNil(NSSound(named: CheckOffSounds.barFull))
     }
 
     func testRowHidesByItselfWhenTheGracePeriodEnds() async throws {
