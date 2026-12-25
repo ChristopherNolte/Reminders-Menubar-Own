@@ -33,11 +33,10 @@ struct NewReminderDetails: View {
     }
 }
 
-/// The dropdown under a reminder. Nothing changes in Apple Reminders until Save.
+/// The dropdown under a reminder. Nothing changes in Apple Reminders until Save or Delete.
 struct ReminderEditor: View {
     let model: RemindersViewModel
     @Environment(\.theme) private var theme
-    @State private var isConfirmingDelete = false
 
     var body: some View {
         if let open = model.edit {
@@ -58,22 +57,14 @@ struct ReminderEditor: View {
                         .foregroundStyle(theme.palette.danger.color)
                 }
                 HStack(spacing: 8) {
-                    if isConfirmingDelete {
-                        DetailsButton(title: "Delete this reminder?", role: .destructive) {
-                            Task { await model.deleteEditedReminder() }
-                        }
-                        DetailsButton(title: "Keep", role: .plain) { isConfirmingDelete = false }
-                            .keyboardShortcut(.cancelAction)
-                    } else {
-                        DetailsButton(title: "Delete", role: .destructive) { isConfirmingDelete = true }
+                    DetailsButton(title: "Delete", role: .destructive) {
+                        Task { await model.deleteEditedReminder() }
                     }
                     Spacer()
-                    if !isConfirmingDelete {
-                        DetailsButton(title: "Cancel", role: .plain, action: model.cancelEdit)
-                            .keyboardShortcut(.cancelAction)
-                        DetailsButton(title: "Save", role: .primary, action: save)
-                            .disabled(!open.draft.hasTitle)
-                    }
+                    DetailsButton(title: "Cancel", role: .plain, action: model.cancelEdit)
+                        .keyboardShortcut(.cancelAction)
+                    DetailsButton(title: "Save", role: .primary, action: save)
+                        .disabled(!open.draft.hasTitle)
                 }
             }
             .onSubmit(save)
@@ -192,6 +183,7 @@ private struct DetailsPanel<Content: View>: View {
             .padding(9)
             .background(theme.palette.raised.color.opacity(theme.style == .clear ? 0.55 : 1), in: .rect(cornerRadius: 10))
             .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(theme.border.color) }
+            .blocksEmptySpaceClicks()
             .transition(.opacity.combined(with: .offset(y: -4)))
     }
 }

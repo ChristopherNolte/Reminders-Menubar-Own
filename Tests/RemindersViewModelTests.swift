@@ -178,6 +178,28 @@ final class RemindersViewModelTests: XCTestCase {
         XCTAssertEqual(model.items.map(\.title), ["A", "B"])
     }
 
+    func testClickingEmptySpaceDropsAnEditButKeepsANewReminder() async {
+        let model = await makeModel(items: twoItems)
+        model.newTitle = "New"
+        model.newReminder?.priority = .high
+        model.toggleEdit(of: model.items[0])
+        model.edit?.draft.title = "Changed"
+
+        model.closeDetails()
+        XCTAssertNil(model.edit)
+        XCTAssertEqual(model.items[0].title, "A")
+        XCTAssertFalse(model.isShowingNewDetails)
+        XCTAssertEqual(model.newTitle, "New")
+
+        model.unfoldNewDetails()
+        XCTAssertTrue(model.isShowingNewDetails)
+        XCTAssertEqual(model.newReminder?.priority, .high)
+
+        model.closeDetails()
+        model.newTitle = "New one"
+        XCTAssertTrue(model.isShowingNewDetails, "Typing shows the details again")
+    }
+
     func testSavingWritesOnlyWhatChanged() async throws {
         let model = await makeModel(items: twoItems)
         model.toggleEdit(of: model.items[0])

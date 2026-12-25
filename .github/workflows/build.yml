@@ -16,34 +16,58 @@ concurrency:
 jobs:
   macos:
     name: Build and test
-    runs-on: macos-latest
+    # The macOS version and processor of the Mac this app is made for. These also start at once,
+    # while the Apple silicon ones are often short on capacity.
+    runs-on: macos-15-intel
     timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      # A pull request leaves an artifact named after the exact files it tested. Forks don't count,
+      # because they could leave one without testing. If GitHub doesn't answer, the tests run again.
+      - name: Check whether these files were already tested
+        id: files
+        run: |
+          tree=$(git rev-parse "HEAD^{tree}")
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=tested-$tree" --jq \
+              '[.artifacts[] | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length') || count=0
+            echo "Tested before: $count times"
+            if [ "$count" -gt 0 ]; then echo "tested=true" >> "$GITHUB_OUTPUT"; fi
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Generate the Xcode project
-        run: xcodegen generate
+        run: .github/generate-project.sh
 
+      # testCelebrationShowsAndThenClears needs a graphics chip, so theme.yml runs it.
       - name: Build and test (Debug)
+        if: steps.files.outputs.tested != 'true'
         run: >
           xcodebuild test
           -project RemindersMenuBar.xcodeproj
           -scheme RemindersMenuBar
           -destination 'platform=macOS'
           -derivedDataPath build
-        env:
-          # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
-          TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
+          -skip-testing:RemindersMenuBarTests/ThemeTests/testCelebrationShowsAndThenClears
 
-      - name: Keep pictures of every theme
-        uses: actions/upload-artifact@v4
+      - name: Note which files were tested
+        if: steps.files.outputs.tested != 'true'
+        run: git rev-parse HEAD > "$RUNNER_TEMP/tested"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.files.outputs.tested != 'true'
         with:
-          name: theme-snapshots
-          path: ${{ runner.temp }}/theme-snapshots
-          retention-days: 14
+          name: tested-${{ steps.files.outputs.tree }}
+          path: ${{ runner.temp }}/tested
+          retention-days: 7
 
       # Release leaves out the mock store, so it can break while Debug still builds.
       - name: Build (Release)
@@ -66,11 +90,10 @@ jobs:
           codesign --display --requirements - "$app" 2>/dev/null | grep -F "$(cat signing.requirements)"
           # The app compares this number to find out whether an update is newer.
           test "$(defaults read "$PWD/$app/Contents/Info" CFBundleVersion)" = "$GITHUB_RUN_NUMBER"
-          for arch in arm64 x86_64; do
-            arch "-$arch" "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
-            sleep 5
-            kill "$pid"
-          done
+          # An Intel Mac can only start the Intel half.
+          "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
+          sleep 5
+          kill "$pid"
           # A disk image opens with a double-click and keeps the app's executable permission,
           # which an artifact made from the bare app would drop.
           mkdir "$RUNNER_TEMP/dmg"

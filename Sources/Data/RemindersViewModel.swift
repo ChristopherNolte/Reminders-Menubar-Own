@@ -16,6 +16,8 @@ final class RemindersViewModel {
 
     /// The reminder being typed into the add field, or nil while the field is empty.
     var newReminder: ReminderDraft?
+    /// Set when the user clicked away from the details of a new reminder, which keeps what was typed.
+    private var isNewReminderFolded = false
     /// The reminder whose details are open.
     var edit: ReminderEdit?
     /// Set when the user tries to leave an edit that has unsaved changes.
@@ -148,12 +150,13 @@ final class RemindersViewModel {
             if !newValue.isEmpty { closeEdit() }
             if newReminder == nil { startNewReminder() }
             newReminder?.title = newValue
+            isNewReminderFolded = false
             if newValue.isEmpty { keptPhrase = nil }
             if newValue.isEmpty, !hasNewDetails { newReminder = nil }
         }
     }
 
-    var isShowingNewDetails: Bool { newReminder != nil && edit == nil }
+    var isShowingNewDetails: Bool { newReminder != nil && edit == nil && !isNewReminderFolded }
 
     private var hasNewDetails: Bool {
         guard var details = newReminder, let newReminderDefaults else { return false }
@@ -173,6 +176,9 @@ final class RemindersViewModel {
         startNewReminder()
         newReminder?.title = title
     }
+
+    /// A click on the add field.
+    func unfoldNewDetails() { isNewReminderFolded = false }
 
     func cancelNewReminder() {
         newReminder = nil
@@ -222,6 +228,12 @@ final class RemindersViewModel {
     func cancelEdit() {
         edit = nil
         asksToFinishEdit = false
+    }
+
+    /// A click in empty space: drops unsaved changes to a reminder, but keeps a new one for later.
+    func closeDetails() {
+        cancelEdit()
+        isNewReminderFolded = true
     }
 
     func saveEdit() async {
