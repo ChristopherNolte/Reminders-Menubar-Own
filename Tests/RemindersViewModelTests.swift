@@ -35,6 +35,21 @@ final class RemindersViewModelTests: XCTestCase {
         XCTAssertNil(model.items[0].completionDate)
     }
 
+    func testCheckingOffTheLastReminderCelebratesOnce() async {
+        let model = await makeModel(items: [
+            ReminderItem(id: "a", title: "A", listID: "home"),
+            ReminderItem(id: "b", title: "B", listID: "home"),
+        ])
+        await model.toggleCompletion(of: model.items[0])
+        XCTAssertEqual(model.barFillCount, 0)
+        await model.toggleCompletion(of: model.items[1])
+        XCTAssertEqual(model.barFillCount, 1)
+
+        await model.refresh()
+        await model.toggleCompletion(of: model.items[1])
+        XCTAssertEqual(model.barFillCount, 1, "Neither reopening the popover nor unchecking celebrates")
+    }
+
     func testRowHidesByItselfWhenTheGracePeriodEnds() async throws {
         // Real time here, with only a moment of the 15 seconds left.
         let almostExpired = ReminderItem(

@@ -102,6 +102,35 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(path.description.filter { $0 == "h" }.count, 1)
     }
 
+    // MARK: Celebration
+
+    func testCelebrationShowsAndThenClears() throws {
+        for style in ThemeStyle.allCases {
+            let theme = Theme(style: style, color: .parchment, isDark: false)
+            XCTAssertGreaterThan(try paintedPixels(theme, time: 0.8), 200, style.name)
+            XCTAssertEqual(try paintedPixels(theme, time: CelebrationFrame.duration), 0)
+            XCTAssertGreaterThan(
+                try paintedPixels(theme, time: 0.8), try paintedPixels(theme, time: 0.8, isCalm: true)
+            )
+        }
+    }
+
+    private func paintedPixels(_ theme: Theme, time: Double, isCalm: Bool = false) throws -> Int {
+        let frame = CelebrationFrame(time: time, barHeight: 4, isCalm: isCalm)
+            .frame(width: 300, height: 4)
+            .padding(70)
+            .environment(\.theme, theme)
+        let image = try XCTUnwrap(ImageRenderer(content: frame).cgImage)
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        var count = 0
+        for y in 0..<bitmap.pixelsHigh {
+            for x in 0..<bitmap.pixelsWide where (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.05 {
+                count += 1
+            }
+        }
+        return count
+    }
+
     // MARK: Snapshots
 
     /// Writes a picture of every theme when SNAPSHOT_DIR is set, as the CI workflow does.
