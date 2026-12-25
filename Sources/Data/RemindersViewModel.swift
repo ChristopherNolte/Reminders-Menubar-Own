@@ -18,6 +18,8 @@ final class RemindersViewModel {
     private(set) var loadError: (any Error)?
     /// Why the last change wasn't saved. The reminders still show.
     private(set) var changeErrorMessage: String?
+    /// Goes up each time checking a reminder off fills the progress bar.
+    private(set) var barFillCount = 0
     /// The time the current rows were worked out for.
     private(set) var currentDate: Date
 
@@ -43,6 +45,8 @@ final class RemindersViewModel {
     var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items) }
 
     var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items) }
+
+    private var isBarFull: Bool { progress.total > 0 && progress.completed == progress.total }
 
     /// Whether nothing narrows the list, which is when the All tab is selected.
     var isShowingEverything: Bool { category == .all && selectedListID == nil }
@@ -93,7 +97,12 @@ final class RemindersViewModel {
     }
 
     func toggleCompletion(of item: ReminderItem) async {
-        await perform { try await self.dataSource.setCompleted(!item.isCompleted, for: item.id) }
+        let wasFull = isBarFull
+        let isSaved = await perform {
+            try await self.dataSource.setCompleted(!item.isCompleted, for: item.id)
+        }
+        // The Completed category's bar is always full.
+        if isSaved, !item.isCompleted, category != .completed, !wasFull, isBarFull { barFillCount += 1 }
     }
 
     /// Runs a change, then reloads everything from the store. Returns whether the change was saved.

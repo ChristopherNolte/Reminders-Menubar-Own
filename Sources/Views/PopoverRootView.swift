@@ -110,7 +110,10 @@ private struct PopoverFooter: View {
     var body: some View {
         let progress = model.progress
         HStack(spacing: 9) {
-            ProgressBar(fraction: Double(progress.completed) / Double(max(progress.total, 1)))
+            ProgressBar(
+                fraction: Double(progress.completed) / Double(max(progress.total, 1)),
+                fillCount: model.barFillCount
+            )
                 .accessibilityElement()
                 .accessibilityLabel("List progress")
                 .accessibilityValue("\(progress.completed) of \(progress.total) completed")
@@ -136,7 +139,10 @@ private struct PopoverFooter: View {
 
 private struct ProgressBar: View {
     let fraction: Double
+    let fillCount: Int
     @Environment(\.theme) private var theme
+
+    private var height: Double { theme.style == .artNouveau ? 8 : 4 }
 
     var body: some View {
         GeometryReader { geometry in
@@ -152,8 +158,9 @@ private struct ProgressBar: View {
                 }
             }
         }
-        .frame(height: theme.style == .artNouveau ? 8 : 4)
+        .frame(height: height)
         .animation(.easeOut(duration: 0.4), value: fraction)
+        .overlay { BarCelebration(trigger: fillCount, barHeight: height) }
     }
 }
 
