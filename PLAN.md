@@ -6,7 +6,7 @@ A minimalist macOS menu bar app for Apple Reminders with **three styles** and **
 
 ### Skins
 
-Settings has three short rows, and `docs/preview.html` holds the exact color tokens for every combination.
+Settings has three short rows, and `ThemePalettes.swift` holds the exact color tokens for every combination.
 
 1. **Style** sets layout, type and ornament.
    - **Clear** (default): translucent macOS panel, checkboxes take their list's color. It has one color scheme, so the Color row is hidden.
@@ -166,7 +166,7 @@ Reminders-Menubar-Own/
 │   │   ├── ThemeSettings.swift         # Saves the choices
 │   │   ├── BadgeColors.swift           # List badge colors per theme
 │   │   ├── VectorArt.swift             # Draws SVG paths
-│   │   └── Ornaments.swift             # SwiftUI shapes/vectors matching SVG preview assets
+│   │   └── Ornaments.swift             # SwiftUI shapes/vectors for the Art Nouveau artwork
 │   └── Views/
 │       ├── PopoverRootView.swift       # Framed layout (header switcher, quick-add, list tabs, rows, footer)
 │       ├── CategoryMenuView.swift      # Title menu for Today / Scheduled / Completed, or the way out of Settings
@@ -192,6 +192,8 @@ Reminders-Menubar-Own/
 - **Which reminders a build shows**: Release uses Apple Reminders. Debug, which also hosts the tests, uses the sample data.
 - **Distribution**: Direct download without the App Sandbox. For now the app is signed ad hoc, with the fixed requirement in `signing.requirements`, so that macOS keeps the Reminders permission across updates. The requirement names only the bundle identifier, so another program on the same Mac could claim that identifier and reuse the permission. Before sharing the app with others, turn on the Hardened Runtime, sign with Developer ID and notarize. The Mac App Store would require the sandbox and is not a v1 target.
 - **Updates**: Every push to `main` publishes a GitHub release named `build-<run number>`, and the app compares that number with its own.
+  - The user sees a version such as `1.2` instead, which is the release's title. `.github/next-version.sh` adds one to the newest release's version. For a new first number, change `MARKETING_VERSION` in `project.yml`.
+  - Installed versions look for `RemindersMenuBar.zip` with `RemindersMenuBar.app` inside, and keep the file name they have. So the file is never renamed, and `InfoPlist.strings` makes Finder and macOS show **Reminders Menu Bar**.
   - The project is public, so the app needs no access key. If it became private again, the update button would stop working.
   - The ad hoc app signature doesn't prove where an update comes from. CI therefore signs each archive with the key in the `UPDATE_SIGNING_KEY` repository secret, and the app checks it against `Sources/Resources/update-public-key.pem` before unpacking. If that key is lost or replaced, the next version has to be installed by hand.
   - The app also refuses an update that is not newer, or that doesn't meet its own signing requirement, because it would lose the Reminders permission.
@@ -204,20 +206,12 @@ Reminders-Menubar-Own/
   - Turn Focus off when the timer is paused, reset or finished, and before the end-of-session alert, so the alert is not silenced.
   - Save a marker when the app turns Focus on. If the marker is still there at the next launch, turn Focus off.
   - Not done yet: if a Focus was already on when the timer started, leave it alone for that session. `INFocusStatusCenter` reports only whether one is on, and needs the user's permission. Until then, the timer turns that Focus off too.
-- **Shared Vector Assets**: Botanical flourishes, scroll dividers and rosette checkboxes are designed as reusable SVG paths first in the interactive preview so they transfer cleanly to macOS vector assets / SwiftUI `Path`s.
+- **Shared Vector Assets**: Botanical flourishes, scroll dividers and rosette checkboxes are SVG paths, which `VectorArt.swift` draws with SwiftUI.
 
 ## 4. Development & Testing Workflow
 
-1. **Design & UI iteration (here on Linux)**: Interactive HTML/CSS/SVG popover preview artifact for rapid visual tuning of layout, typography, colors, and ornaments.
+1. **Design**: `theme.yml` keeps a picture of every theme and screen, made with sample reminders.
 2. **Automated build verification (GitHub Actions)**: `build.yml` tests every pull request on an Intel Mac with macOS 15. A push to `main` publishes an update, and repeats the tests only if no pull request has passed them with exactly the same files. `theme.yml` runs the theme tests on Apple silicon, and doesn't hold up updates.
 3. **Interactive testing (on Mac)**:
    - Use `MockRemindersStore` in Xcode Previews (`#Preview`) for zero-risk UI iteration without permission prompts.
    - Switch to `LiveRemindersStore` with a scratch `"Test"` list in Apple Reminders to test real CRUD and live iCloud/app sync.
-
-## 5. Milestones
-
-- [x] Define visual direction, palette, and core list-tab UX
-- [ ] Review & refine interactive Art Nouveau popover preview
-- [ ] Scaffold `project.yml`, Swift source files, vector ornaments, and `MockRemindersStore`
-- [x] Add `ReminderLogicTests` and `macos-latest` GitHub Actions workflow
-- [ ] First Mac build via `xcodegen generate`, live EventKit smoke test, and Settings polish

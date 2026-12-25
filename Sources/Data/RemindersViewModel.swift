@@ -113,7 +113,7 @@ final class RemindersViewModel {
         self.category = self.category == category ? .all : category
     }
 
-    /// Counts cover every list, whichever tab is open, as in docs/preview.html.
+    /// Counts cover every list, whichever tab is open.
     func count(for category: ReminderCategory) -> Int {
         ReminderFilter(category: category, listID: nil, now: currentDate).count(in: remainingItems)
     }

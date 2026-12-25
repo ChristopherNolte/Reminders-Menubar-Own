@@ -28,7 +28,7 @@ enum RemindersDataSourceError: LocalizedError {
         switch self {
         case .accessDenied:
             "This app isn't allowed to see your reminders. In System Settings, open Privacy & Security, "
-                + "then Reminders, and turn on RemindersMenuBar."
+                + "then Reminders, and turn on Reminders Menu Bar."
         case .accessRestricted: "This Mac's restrictions don't let apps use your reminders."
         case .loadFailed: "Apple Reminders didn't return your reminders. Try again in a moment."
         case .reminderNotFound: "That reminder no longer exists."

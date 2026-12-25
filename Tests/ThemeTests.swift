@@ -153,7 +153,7 @@ final class ThemeTests: XCTestCase {
             defaults: try makeDefaults(), now: { clock.now }
         )
 
-        let latest = #"{"tag_name": "build-2", "assets": [{"id": 1, "name": "RemindersMenuBar.zip"}, "#
+        let latest = #"{"tag_name": "build-2", "name": "Version 1.1", "assets": [{"id": 1, "name": "RemindersMenuBar.zip"}, "#
             + #"{"id": 2, "name": "RemindersMenuBar.zip.sig"}]}"#
         let releases = GitHubReleases { request in
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)

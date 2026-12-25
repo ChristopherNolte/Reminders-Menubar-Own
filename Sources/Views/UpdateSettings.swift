@@ -9,7 +9,7 @@ struct UpdateSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 5) {
-                Text("Version \(updater.build)").fontWeight(.medium).foregroundStyle(theme.palette.ink.color)
+                Text("Version \(updater.version)").fontWeight(.medium).foregroundStyle(theme.palette.ink.color)
                 if updater.state == .upToDate {
                     Text("up to date")
                 }
@@ -40,7 +40,7 @@ struct UpdateSettings: View {
     private var button: some View {
         switch updater.state {
         case .available(let release):
-            Button("Update to \(release.build)") { Task { await updater.installUpdate() } }
+            Button("Update to \(release.version)") { Task { await updater.installUpdate() } }
         case .installing:
             Button("Updating…") {}.disabled(true)
         case .idle, .checking, .upToDate, .failed:

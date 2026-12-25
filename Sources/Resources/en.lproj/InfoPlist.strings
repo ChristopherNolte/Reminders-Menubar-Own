@@ -1,0 +1,3 @@
+/* The name Finder and macOS show. The file itself stays RemindersMenuBar.app, because the update
+   button of installed versions looks for that name. */
+"CFBundleDisplayName" = "Reminders Menu Bar";

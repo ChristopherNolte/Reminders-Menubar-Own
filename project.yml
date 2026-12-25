@@ -10,7 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
+    # The first version. CI counts up from here, see .github/next-version.sh.
+    MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
     GENERATE_INFOPLIST_FILE: YES
     # Ad-hoc signing, so the project builds in CI and on any Mac without a team.
@@ -30,10 +31,13 @@ targets:
         # Without these, XcodeGen writes its own fixed version. CI sets the build number.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # Finder only shows the name in InfoPlist.strings if this is set and the display name below
+        # matches the file name.
+        LSHasLocalizedDisplayName: true
         NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add, change or check off.
     settings:
       base:
-        INFOPLIST_KEY_CFBundleDisplayName: Reminders Menu Bar
+        INFOPLIST_KEY_CFBundleDisplayName: RemindersMenuBar
         INFOPLIST_KEY_LSUIElement: YES
         # macOS ties the Reminders permission to this requirement. An ad hoc signature's own
         # requirement changes with every build, so the permission would be lost with each update.

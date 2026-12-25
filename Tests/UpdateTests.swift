@@ -9,13 +9,13 @@ final class UpdateTests: XCTestCase {
     }
 
     /// Answers like GitHub, with a release whose downloads are the texts "archive" and "signature".
-    private func releases(tag: String = "build-12", status: Int = 200) -> GitHubReleases {
+    private func releases(tag: String = "build-12", name: String = "Version 1.3", status: Int = 200) -> GitHubReleases {
         GitHubReleases { request in
             let url = request.url!
             switch url.lastPathComponent {
             case "latest":
                 return Self.response("""
-                    {"tag_name": "\(tag)", "assets": [{"id": 5, "name": "RemindersMenuBar.dmg"},
+                    {"tag_name": "\(tag)", "name": "\(name)", "assets": [{"id": 5, "name": "RemindersMenuBar.dmg"},
                     {"id": 7, "name": "RemindersMenuBar.zip"}, {"id": 8, "name": "RemindersMenuBar.zip.sig"}]}
                     """, status: status, url: url)
             case "7": return Self.response("archive", url: url)
@@ -36,7 +36,7 @@ final class UpdateTests: XCTestCase {
         updater.onInstalled = { restarts += 1 }
 
         await updater.check()
-        XCTAssertEqual(updater.state, .available(AppRelease(build: 12, archiveID: 7, signatureID: 8)))
+        XCTAssertEqual(updater.state, .available(AppRelease(build: 12, version: "1.3", archiveID: 7, signatureID: 8)))
         XCTAssertEqual(restarts, 0)
 
         await updater.installUpdate()
@@ -50,6 +50,11 @@ final class UpdateTests: XCTestCase {
             await updater.check()
             XCTAssertEqual(updater.state, .upToDate)
         }
+    }
+
+    func testShowsTheBuildNumberIfTheReleaseWasRenamed() async throws {
+        let release = try await releases(name: "Christmas").latest()
+        XCTAssertEqual(release.version, "12")
     }
 
     func testReportsWhenGitHubRefuses() async {

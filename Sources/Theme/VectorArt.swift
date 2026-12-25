@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One path of a drawing, in the SVG notation docs/preview.html uses.
+/// One path of a drawing, in SVG notation.
 struct VectorLayer: Sendable {
     var path: String
     var fill: RGBColor?
