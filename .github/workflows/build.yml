@@ -54,23 +54,14 @@ jobs:
           -destination 'generic/platform=macOS'
           -derivedDataPath build
 
-      # For trying the app without Xcode. Debug, because only Debug has the sample reminders.
-      - name: Build the app to try (Debug, Apple silicon and Intel)
-        run: >
-          xcodebuild build
-          -project RemindersMenuBar.xcodeproj
-          -scheme RemindersMenuBar
-          -configuration Debug
-          -destination 'generic/platform=macOS'
-          -derivedDataPath build/try
-          ONLY_ACTIVE_ARCH=NO
-          ENABLE_DEBUG_DYLIB=NO
-
-      - name: Check that it runs, and pack it
+      # For trying the app without Xcode. Release, because Debug shows sample reminders.
+      - name: Check that the app runs, and pack it
         run: |
-          app=build/try/Build/Products/Debug/RemindersMenuBar.app
+          app=build/Build/Products/Release/RemindersMenuBar.app
           lipo "$app/Contents/MacOS/RemindersMenuBar" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$app"
+          # Without the fixed requirement, every update would lose the Reminders permission.
+          codesign --display --requirements - "$app" 2>/dev/null | grep -F "$(cat signing.requirements)"
           for arch in arm64 x86_64; do
             arch "-$arch" "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
             sleep 5
@@ -107,3 +98,52 @@ jobs:
           name: RemindersMenuBar-app
           path: ${{ runner.temp }}/RemindersMenuBar.dmg
           retention-days: 30
+
+  live:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen && xcodegen generate && sw_vers
+      - run: xcodebuild build -quiet -project RemindersMenuBar.xcodeproj -scheme RemindersMenuBar -configuration Release -derivedDataPath rel
+      - name: Prompt
+        run: |
+          set +e
+          db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+          codesign -dvv -r- rel/Build/Products/Release/RemindersMenuBar.app
+          open rel/Build/Products/Release/RemindersMenuBar.app; sleep 12
+          mkdir pics; screencapture -x pics/1.png
+          cat > click.scpt <<'S'
+          tell application "System Events"
+            set out to {}
+            repeat with n in {"UserNotificationCenter", "universalAccessAuthWarn", "CoreServicesUIAgent"}
+              if exists process n then
+                tell process n
+                  repeat with w in windows
+                    set end of out to (name of every button of w)
+                    if exists button "Allow Full Access" of w then
+                      click button "Allow Full Access" of w
+                    else if exists button "Allow" of w then
+                      click button "Allow" of w
+                    else if exists button "OK" of w then
+                      click button "OK" of w
+                    end if
+                  end repeat
+                end tell
+              end if
+            end repeat
+            return out
+          end tell
+          S
+          osascript click.scpt; sleep 6; screencapture -x pics/2.png
+          sqlite3 "$db" "select service,client,client_type,auth_value,auth_reason,auth_version,hex(csreq) from access where client like '%christopher%'"
+          osascript -e 'tell application "System Events" to tell process "RemindersMenuBar" to click menu bar item 1 of menu bar 2'
+          sleep 4; screencapture -x pics/3.png
+          pkill -x RemindersMenuBar
+          cd pics; for f in *.png; do sips -Z 1100 -s format jpeg $f --out ${f%.png}.jpg >/dev/null; done
+          echo PICS_BEGIN; tar cz *.jpg | base64 -b 200; echo PICS_END
+      - name: Live tests on a different build
+        run: |
+          xcodebuild test -project RemindersMenuBar.xcodeproj -scheme RemindersMenuBar -destination 'platform=macOS' -derivedDataPath build 2>&1 | grep -vE '^(    |$|builtin|cd )' | tail -150
+        env:
+          TEST_RUNNER_LIVE_REMINDERS: 1

@@ -29,6 +29,12 @@ private struct PopoverContent: View {
             } else {
                 QuickAddBar(model: model)
                 ListTabBar(model: model)
+                if let message = model.changeErrorMessage, model.loadError == nil {
+                    Text("Not saved. \(message)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(theme.palette.danger.color)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 reminderList
             }
             PopoverFooter(model: model)
@@ -42,8 +48,21 @@ private struct PopoverContent: View {
 
     @ViewBuilder
     private var reminderList: some View {
-        if let message = model.errorMessage {
-            placeholder(message)
+        if let error = model.loadError {
+            VStack(spacing: 12) {
+                Text(error.localizedDescription).multilineTextAlignment(.center)
+                if model.isAccessDenied {
+                    Button("Open System Settings", action: openPrivacySettings)
+                } else {
+                    Button("Try Again") { Task { await model.refresh() } }
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(theme.palette.inkMuted.color)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if !model.hasLoaded {
+            placeholder("Loading your reminders...\nIf macOS asks, please allow access.")
         } else if model.visibleItems.isEmpty {
             placeholder(model.category == .completed
                 ? "No completed reminders here yet."
@@ -68,9 +87,17 @@ private struct PopoverContent: View {
         }
     }
 
+    private func openPrivacySettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
     private func placeholder(_ text: String) -> some View {
         Text(text)
             .font(.callout)
+            .multilineTextAlignment(.center)
             .foregroundStyle(theme.palette.inkMuted.color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

@@ -13,6 +13,16 @@ enum ReminderPriority: Int, CaseIterable, Sendable {
     case medium = 5
     case high = 1
 
+    /// EventKit allows 1 to 9: 1 to 4 are high, 5 is medium and 6 to 9 are low.
+    init(eventKitValue: Int) {
+        self = switch eventKitValue {
+        case 1...4: .high
+        case 5: .medium
+        case 6...9: .low
+        default: .none
+        }
+    }
+
     var marks: String {
         switch self {
         case .none: ""
@@ -25,11 +35,13 @@ enum ReminderPriority: Int, CaseIterable, Sendable {
 
 enum AlertOption: CaseIterable, Sendable {
     case none, atTime, fiveMinutes, fifteenMinutes, thirtyMinutes, oneHour, oneDay
+    /// An alert set elsewhere that matches none of these, such as one for a place.
+    case custom
 
     /// Seconds relative to the due date, as EKAlarm(relativeOffset:) expects.
     var relativeOffset: TimeInterval? {
         switch self {
-        case .none: nil
+        case .none, .custom: nil
         case .atTime: 0
         case .fiveMinutes: -5 * 60
         case .fifteenMinutes: -15 * 60
@@ -45,6 +57,28 @@ struct ReminderDue: Hashable, Sendable {
     /// False for reminders due on a day but not at a time.
     var hasTime: Bool
 
+    init(date: Date, hasTime: Bool) {
+        self.date = date
+        self.hasTime = hasTime
+    }
+
+    /// Reads EKReminder.dueDateComponents.
+    init?(_ components: DateComponents, calendar: Calendar = .gregorianCurrent) {
+        var components = components
+        components.calendar = nil
+        hasTime = components.hour != nil
+        // A day without a time is that day wherever the user is.
+        if !hasTime { components.timeZone = nil }
+        guard let date = calendar.date(from: components) else { return nil }
+        self.date = date
+    }
+
+    /// For EKReminder.dueDateComponents, which must be Gregorian.
+    func components(calendar: Calendar = .gregorianCurrent) -> DateComponents {
+        guard hasTime else { return calendar.dateComponents([.year, .month, .day], from: date) }
+        return calendar.dateComponents([.year, .month, .day, .hour, .minute, .timeZone], from: date)
+    }
+
     /// "9:30 AM", "Today", "Tomorrow, 10:00 AM", "Dec 28".
     func label(now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
@@ -57,6 +91,15 @@ struct ReminderDue: Hashable, Sendable {
         let isTomorrow = tomorrow.map { calendar.isDate(date, inSameDayAs: $0) } ?? false
         let day = isTomorrow ? "Tomorrow" : date.formatted(style.month(.abbreviated).day())
         return hasTime ? "\(day), \(time)" : day
+    }
+}
+
+extension Calendar {
+    /// Gregorian in the user's time zone, whichever calendar the user prefers.
+    static var gregorianCurrent: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
     }
 }
 

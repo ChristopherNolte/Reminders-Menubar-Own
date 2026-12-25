@@ -153,9 +153,10 @@ Reminders-Menubar-Own/
 
 ### Important macOS Notes
 
-- **macOS 14+ Permissions**: Call `EKEventStore.requestFullAccessToReminders()` and include `NSRemindersFullAccessUsageDescription` in `Info.plist` plus the `com.apple.security.personal-information.calendars` entitlement, which covers reminders too and is needed under the Hardened Runtime.
+- **macOS 14+ Permissions**: `LiveRemindersStore` calls `EKEventStore.requestFullAccessToReminders()` on first launch, with `NSRemindersFullAccessUsageDescription` in `Info.plist`. Under the Hardened Runtime it would also need the `com.apple.security.personal-information.calendars` entitlement, which covers reminders too.
 - **No Dock Icon**: `LSUIElement = true` in `Info.plist`.
-- **Distribution**: Direct download without the App Sandbox: Hardened Runtime on, signed with Developer ID and notarized. The Mac App Store would require the sandbox and is not a v1 target.
+- **Which reminders a build shows**: Release uses Apple Reminders. Debug, which also hosts the tests, uses the sample data.
+- **Distribution**: Direct download without the App Sandbox. For now the app is signed ad hoc, with the fixed requirement in `signing.requirements`, so that macOS keeps the Reminders permission across updates. The requirement names only the bundle identifier, so another program on the same Mac could claim that identifier and reuse the permission. Before sharing the app with others, turn on the Hardened Runtime, sign with Developer ID and notarize. The Mac App Store would require the sandbox and is not a v1 target.
 - **Flagged is not in v1**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. The AppleScript route took about 11 seconds per read on macOS 15.8.5 with 478 reminders, even for a single flag. Do not store flags only in the app, because they would disagree with Reminders. Revisit if a fast supported route appears.
 - **macOS Focus**: No public API for switching Focus was found, so the app runs shortcuts with `/usr/bin/shortcuts run "<name>"` (exit code 0 on success, 1 on error). Switching both ways worked from Terminal on macOS 15.8.5; repeat the check from the signed app.
   - Ship two ready-made shortcuts, one that turns Do Not Disturb on and one that turns it off, never a toggle. Create and export them on a Mac. **Enable Focus** opens each one in Shortcuts, where the user clicks **Add Shortcut**.

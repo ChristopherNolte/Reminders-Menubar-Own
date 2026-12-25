@@ -12,18 +12,32 @@ final class RemindersViewModel {
 
     private(set) var lists: [ReminderList] = []
     private(set) var items: [ReminderItem] = []
-    private(set) var errorMessage: String?
+    /// False until the first load, which waits while macOS asks for permission.
+    private(set) var hasLoaded = false
+    /// Why the reminders can't be shown.
+    private(set) var loadError: (any Error)?
+    /// Why the last change wasn't saved. The reminders still show.
+    private(set) var changeErrorMessage: String?
     /// The time the current rows were worked out for.
     private(set) var currentDate: Date
 
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
+    private var defaultListID: ReminderList.ID?
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
+    @ObservationIgnored private var syncTask: Task<Void, Never>?
+    @ObservationIgnored private var latestLoad = 0
 
     init(dataSource: any RemindersDataSource, now: @escaping () -> Date = { Date() }) {
         self.dataSource = dataSource
         self.now = now
         currentDate = now()
+        dataSource.onChange = { [weak self] in self?.refreshSoon() }
+    }
+
+    /// Whether the user has to allow access in System Settings.
+    var isAccessDenied: Bool {
+        if case RemindersDataSourceError.accessDenied? = loadError { true } else { false }
     }
 
     var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items) }
@@ -54,15 +68,26 @@ final class RemindersViewModel {
     }
 
     func refresh() async {
-        await perform {}
+        changeErrorMessage = nil
+        await load()
+    }
+
+    /// iCloud reports changes in bursts, so wait for a short pause and load once.
+    private func refreshSoon() {
+        syncTask?.cancel()
+        syncTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await self?.load()
+        }
     }
 
     /// Returns whether the reminder was saved, so the caller knows to keep the text if not.
     @discardableResult
     func add(title: String) async -> Bool {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Until Settings has a default list, All adds to the first one.
-        guard !title.isEmpty, let listID = selectedListID ?? lists.first?.id else { return false }
+        // All adds to the default list from the Reminders app.
+        guard !title.isEmpty, let listID = selectedListID ?? defaultListID ?? lists.first?.id else { return false }
         let draft = ReminderDraft(title: title, listID: listID, category: category, now: now())
         return await perform { try await self.dataSource.add(draft) }
     }
@@ -71,23 +96,42 @@ final class RemindersViewModel {
         await perform { try await self.dataSource.setCompleted(!item.isCompleted, for: item.id) }
     }
 
-    /// Runs a change, then reloads everything from the store.
+    /// Runs a change, then reloads everything from the store. Returns whether the change was saved.
     @discardableResult
     private func perform(_ change: () async throws -> Void) async -> Bool {
         do {
             try await change()
-            lists = try await dataSource.lists()
-            items = try await dataSource.reminders()
-            errorMessage = nil
+            changeErrorMessage = nil
         } catch {
-            errorMessage = error.localizedDescription
-            return false
+            changeErrorMessage = error.localizedDescription
         }
+        let isSaved = changeErrorMessage == nil
+        await load()
+        return isSaved
+    }
+
+    private func load() async {
+        latestLoad += 1
+        let thisLoad = latestLoad
+        do {
+            let lists = try await dataSource.lists()
+            let defaultListID = try await dataSource.defaultListID()
+            let items = try await dataSource.reminders()
+            // A load that started later has newer data.
+            guard thisLoad == latestLoad else { return }
+            self.lists = lists
+            self.defaultListID = defaultListID
+            self.items = items
+            loadError = nil
+        } catch {
+            guard thisLoad == latestLoad else { return }
+            loadError = error
+        }
+        hasLoaded = true
         if let selectedListID, !lists.contains(where: { $0.id == selectedListID }) {
             self.selectedListID = nil
         }
         advanceClock()
-        return true
     }
 
     /// Drops completed rows whose 15 seconds are up, and wakes again for the next one.

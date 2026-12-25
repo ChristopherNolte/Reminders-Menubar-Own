@@ -23,11 +23,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private static func makeDataSource() -> any RemindersDataSource {
+        // Debug builds, which also host the tests, never touch the real reminders.
         #if DEBUG
         MockRemindersStore()
         #else
-        // Replace with LiveRemindersStore once EventKit access is built.
-        UnavailableRemindersStore()
+        LiveRemindersStore()
         #endif
     }
 }

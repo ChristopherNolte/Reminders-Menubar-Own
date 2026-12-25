@@ -146,6 +146,12 @@ final class ReminderLogicTests: XCTestCase {
 
     // MARK: App configuration
 
+    func testAppSaysWhyItNeedsReminders() {
+        // Without this text macOS refuses access and never asks.
+        let text = Bundle.main.object(forInfoDictionaryKey: "NSRemindersFullAccessUsageDescription") as? String
+        XCTAssertFalse(text?.isEmpty ?? true)
+    }
+
     func testAppHasNoDockIcon() {
         // These tests run inside the app, so the main bundle is the app's.
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "LSUIElement") as? Bool, true)
