@@ -5,24 +5,58 @@ import SwiftUI
 @MainActor
 final class StatusBarController: NSObject {
     private let model: RemindersViewModel
+    private let themeSettings: ThemeSettings
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let popover = NSPopover()
     private let contextMenu = NSMenu()
+    private var systemAppearanceObservation: NSKeyValueObservation?
 
-    init(model: RemindersViewModel) {
+    init(model: RemindersViewModel, themeSettings: ThemeSettings) {
         self.model = model
+        self.themeSettings = themeSettings
         super.init()
         configurePopover()
         configureContextMenu()
         configureStatusItem()
+        followAppearance()
     }
 
     private func configurePopover() {
         popover.behavior = .transient
-        // The parchment palette is light only, so don't follow the system's dark mode.
-        popover.appearance = NSAppearance(named: .aqua)
+        // Lets the theme's background run into the arrow.
+        popover.hasFullSizeContent = true
+        let content = NSHostingController(rootView: PopoverRootView(model: model, themeSettings: themeSettings))
+        // The size is fixed here, so the content must not resize the popover.
+        content.sizingOptions = []
+        popover.contentViewController = content
         popover.contentSize = PopoverRootView.size
-        popover.contentViewController = NSHostingController(rootView: PopoverRootView(model: model))
+    }
+
+    private func followAppearance() {
+        systemAppearanceObservation = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.applyAppearance() }
+        }
+        trackAppearanceSetting()
+    }
+
+    /// Observation reports one change at a time, so each report starts the next round.
+    private func trackAppearanceSetting() {
+        withObservationTracking {
+            applyAppearance()
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.trackAppearanceSetting() }
+        }
+    }
+
+    private func applyAppearance() {
+        let name: NSAppearance.Name = switch themeSettings.appearance {
+        case .light: .aqua
+        case .dark: .darkAqua
+        // Left alone, the popover would copy the menu bar, whose appearance depends on the
+        // wallpaper rather than on the system setting.
+        case .auto: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) ?? .aqua
+        }
+        popover.appearance = NSAppearance(named: name)
     }
 
     private func configureContextMenu() {

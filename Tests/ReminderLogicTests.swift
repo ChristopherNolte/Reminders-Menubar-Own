@@ -20,11 +20,11 @@ final class ReminderLogicTests: XCTestCase {
     }
 
     private func item(
-        _ id: String, list: String = "home", due: ReminderDue? = nil, flagged: Bool = false,
+        _ id: String, list: String = "home", due: ReminderDue? = nil,
         completedSecondsAgo: TimeInterval? = nil
     ) -> ReminderItem {
         ReminderItem(
-            id: id, title: id, listID: list, due: due, isFlagged: flagged,
+            id: id, title: id, listID: list, due: due,
             isCompleted: completedSecondsAgo != nil,
             completionDate: completedSecondsAgo.map { now.addingTimeInterval(-$0) }
         )
@@ -66,17 +66,13 @@ final class ReminderLogicTests: XCTestCase {
         XCTAssertEqual(visibleIDs(.scheduled, in: items), ["day10-9h", "day10-15h", "day10-untimed", "day11"])
     }
 
-    func testFlagged() {
-        XCTAssertEqual(visibleIDs(.flagged, in: [item("plain"), item("flagged", flagged: true)]), ["flagged"])
-    }
-
     func testListFiltersWithinCategory() {
         let items = [
-            item("home-flagged", flagged: true),
-            item("studio-flagged", list: "studio", flagged: true),
-            item("studio-plain", list: "studio"),
+            item("home-today", due: due(day: 10)),
+            item("studio-today", list: "studio", due: due(day: 10)),
+            item("studio-undated", list: "studio"),
         ]
-        XCTAssertEqual(visibleIDs(.flagged, list: "studio", in: items), ["studio-flagged"])
+        XCTAssertEqual(visibleIDs(.today, list: "studio", in: items), ["studio-today"])
     }
 
     // MARK: 15-second grace period
@@ -133,8 +129,6 @@ final class ReminderLogicTests: XCTestCase {
         }
         XCTAssertEqual(draft(.today).due, due(day: 10))
         XCTAssertEqual(draft(.scheduled).due, due(day: 11))
-        XCTAssertTrue(draft(.flagged).isFlagged)
-        XCTAssertFalse(draft(.today).isFlagged)
     }
 
     func testDueLabels() {
@@ -148,25 +142,6 @@ final class ReminderLogicTests: XCTestCase {
         XCTAssertEqual(label(due(day: 11)), "Tomorrow")
         XCTAssertEqual(label(due(day: 11, hour: 15)), "Tomorrow, 3:00 PM")
         XCTAssertEqual(label(due(day: 13)), "Jun 13")
-    }
-
-    // MARK: Badge softening
-
-    func testPlannedHuesUseTheirTunedColors() {
-        let badge = BadgeColors(listColor: RGBColor(hex: 0x34C759))
-        XCTAssertEqual(badge.background, RGBColor(hex: 0xDCE6D2))
-        XCTAssertEqual(badge.text, RGBColor(hex: 0x4F6041))
-    }
-
-    func testFallbackIsMostlyParchmentWithReadableText() {
-        // Blue, black, white and saturated yellow cover the extremes.
-        for hex: UInt32 in [0x007AFF, 0x000000, 0xFFFFFF, 0xFFFF00] {
-            let listColor = RGBColor(hex: hex)
-            let badge = BadgeColors(listColor: listColor)
-            let expectedRed = listColor.red * 0.28 + ArtNouveauTheme.surfaceCanvas.red * 0.72
-            XCTAssertEqual(badge.background.red, expectedRed, accuracy: 0.0001)
-            XCTAssertGreaterThanOrEqual(badge.text.contrast(with: badge.background), 4.5)
-        }
     }
 
     // MARK: App configuration

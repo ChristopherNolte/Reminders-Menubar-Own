@@ -71,7 +71,6 @@ struct ReminderItem: Identifiable, Hashable, Sendable {
     var due: ReminderDue?
     var alert: AlertOption = .none
     var priority: ReminderPriority = .none
-    var isFlagged = false
     var isCompleted = false
     /// Can be nil even when completed: EventKit allows it for other clients' reminders.
     var completionDate: Date?
@@ -92,7 +91,6 @@ struct ReminderDraft: Hashable, Sendable {
     var title: String
     var listID: ReminderList.ID
     var due: ReminderDue?
-    var isFlagged = false
 
     /// The defaults for a reminder added while `category` is showing.
     init(
@@ -104,7 +102,6 @@ struct ReminderDraft: Hashable, Sendable {
     ) {
         self.title = title
         self.listID = listID
-        isFlagged = category == .flagged
 
         // Guess: the plan sets a date only for Today and Scheduled. docs/preview.html
         // uses today everywhere else, so this does too.
@@ -116,7 +113,11 @@ struct ReminderDraft: Hashable, Sendable {
 }
 
 enum ReminderCategory: String, CaseIterable, Identifiable, Sendable {
-    case today, all, scheduled, flagged, completed
+    /// No category: every reminder. The All tab leads here, so the title menu leaves it out.
+    case all
+    case today, scheduled, completed
+
+    static let menuChoices = allCases.filter { $0 != .all }
 
     var id: Self { self }
 
@@ -124,6 +125,6 @@ enum ReminderCategory: String, CaseIterable, Identifiable, Sendable {
 
     /// The popover header while this category is active.
     var heading: String {
-        self == .all ? "REMINDERS" : label.uppercased()
+        self == .all ? "Reminders" : label
     }
 }

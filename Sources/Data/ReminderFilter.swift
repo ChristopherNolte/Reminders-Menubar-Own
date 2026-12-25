@@ -49,7 +49,6 @@ struct ReminderFilter {
         switch category {
         case .all: true
         case .scheduled: item.due != nil
-        case .flagged: item.isFlagged
         case .completed: item.isCompleted
         case .today:
             // Overdue reminders count as today's.

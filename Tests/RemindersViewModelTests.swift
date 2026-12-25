@@ -69,6 +69,32 @@ final class RemindersViewModelTests: XCTestCase {
         XCTAssertEqual(model.items.map(\.listID), ["studio"])
     }
 
+    func testAllTabClearsTheListAndTheCategory() async {
+        let model = await makeModel(items: [])
+        model.toggleCategory(.today)
+        XCTAssertFalse(model.isShowingEverything)
+        model.selectedListID = "studio"
+
+        model.showEverything()
+        XCTAssertEqual(model.category, .all)
+        XCTAssertNil(model.selectedListID)
+        XCTAssertTrue(model.isShowingEverything)
+    }
+
+    func testChoosingTheActiveCategoryAgainClearsItAndKeepsTheList() async {
+        let model = await makeModel(items: [])
+        model.selectedListID = "studio"
+        model.toggleCategory(.scheduled)
+        XCTAssertEqual(model.category, .scheduled)
+        model.toggleCategory(.scheduled)
+        XCTAssertEqual(model.category, .all)
+        XCTAssertEqual(model.selectedListID, "studio")
+    }
+
+    func testTitleMenuLeavesOutAll() {
+        XCTAssertEqual(ReminderCategory.menuChoices, [.today, .scheduled, .completed])
+    }
+
     func testStoreErrorsAreShown() async {
         let model = RemindersViewModel(dataSource: UnavailableRemindersStore())
         await model.refresh()

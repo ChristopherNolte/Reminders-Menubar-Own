@@ -26,8 +26,7 @@ final class MockRemindersStore: RemindersDataSource {
             id: UUID().uuidString,
             title: draft.title,
             listID: draft.listID,
-            due: draft.due,
-            isFlagged: draft.isFlagged
+            due: draft.due
         ))
     }
 
@@ -64,7 +63,7 @@ final class MockRemindersStore: RemindersDataSource {
             ReminderItem(
                 id: "sketches", title: "Review architectural sketches",
                 listID: "studio", due: due(inDays: 0, at: 11, 15), alert: .atTime,
-                priority: .medium, isFlagged: true
+                priority: .medium
             ),
             ReminderItem(
                 id: "coffee", title: "Coffee with Elodie at Cafe Nouveau",
@@ -73,7 +72,7 @@ final class MockRemindersStore: RemindersDataSource {
             ),
             ReminderItem(
                 id: "typography", title: "Finalize typography layout guidelines",
-                listID: "design", due: due(inDays: 0, at: 16, 30), priority: .high, isFlagged: true
+                listID: "design", due: due(inDays: 0, at: 16, 30), priority: .high
             ),
             ReminderItem(
                 id: "walk", title: "Evening walk & journal review",
@@ -85,7 +84,7 @@ final class MockRemindersStore: RemindersDataSource {
             ),
             ReminderItem(
                 id: "framing", title: "Book framing appointment", notes: "Warm oak frame for poster.",
-                listID: "design", due: due(inDays: 3, at: 10), alert: .oneDay, isFlagged: true
+                listID: "design", due: due(inDays: 3, at: 10), alert: .oneDay
             ),
             ReminderItem(
                 id: "paper", title: "Order archival sketchbook paper", notes: "300gsm cold press.",

@@ -6,8 +6,9 @@ import Observation
 @Observable
 final class RemindersViewModel {
     var category: ReminderCategory = .all
-    /// Nil is the All tab.
+    /// Nil shows every list.
     var selectedListID: ReminderList.ID?
+    var isShowingSettings = false
 
     private(set) var lists: [ReminderList] = []
     private(set) var items: [ReminderItem] = []
@@ -28,6 +29,20 @@ final class RemindersViewModel {
     var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items) }
 
     var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items) }
+
+    /// Whether nothing narrows the list, which is when the All tab is selected.
+    var isShowingEverything: Bool { category == .all && selectedListID == nil }
+
+    /// The All tab: clears the list and the category.
+    func showEverything() {
+        category = .all
+        selectedListID = nil
+    }
+
+    /// A choice in the title menu. Choosing the active category again clears it.
+    func toggleCategory(_ category: ReminderCategory) {
+        self.category = self.category == category ? .all : category
+    }
 
     /// Counts cover every list, whichever tab is open, as in docs/preview.html.
     func count(for category: ReminderCategory) -> Int {

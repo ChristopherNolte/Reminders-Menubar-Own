@@ -4,20 +4,40 @@ struct PopoverRootView: View {
     /// Guess: the width is from docs/preview.html, the height is a starting point.
     static let size = CGSize(width: 440, height: 560)
 
+    let model: RemindersViewModel
+    let themeSettings: ThemeSettings
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        PopoverContent(model: model, themeSettings: themeSettings)
+            .environment(\.theme, themeSettings.theme(isDark: colorScheme == .dark))
+    }
+}
+
+private struct PopoverContent: View {
     @Bindable var model: RemindersViewModel
+    let themeSettings: ThemeSettings
+
+    @Environment(\.theme) private var theme
 
     var body: some View {
         VStack(spacing: 12) {
             CategoryMenuView(model: model)
-            QuickAddBar(model: model)
-            ListTabBar(lists: model.lists, selection: $model.selectedListID)
-            reminderList
-            ProgressFooter(progress: model.progress)
+            if model.isShowingSettings {
+                SettingsView(settings: themeSettings) { model.isShowingSettings = false }
+            } else {
+                QuickAddBar(model: model)
+                ListTabBar(model: model)
+                reminderList
+            }
+            PopoverFooter(model: model)
         }
-        .padding(18)
-        .frame(width: Self.size.width, height: Self.size.height)
-        .foregroundStyle(ArtNouveauTheme.textPrimary.color)
-        .background(ArtNouveauTheme.surfaceCanvas.color)
+        .padding(theme.style == .artNouveau ? 28 : 22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(theme.palette.ink.color)
+        .tint(theme.tint.color)
+        .background { ThemeBackground() }
     }
 
     @ViewBuilder
@@ -34,12 +54,13 @@ struct PopoverRootView: View {
                     ForEach(model.visibleItems) { item in
                         ReminderRowView(
                             item: item,
-                            list: model.selectedListID == nil ? model.list(for: item) : nil,
+                            list: model.list(for: item),
+                            showsList: model.selectedListID == nil,
                             now: model.currentDate
                         ) {
                             Task { await model.toggleCompletion(of: item) }
                         }
-                        Divider().overlay(ArtNouveauTheme.accentGoldSoft.color)
+                        Rectangle().fill(theme.palette.divider.color).frame(height: 1).padding(.leading, 38)
                     }
                 }
                 .animation(.easeOut(duration: 0.28), value: model.visibleItems)
@@ -50,31 +71,70 @@ struct PopoverRootView: View {
     private func placeholder(_ text: String) -> some View {
         Text(text)
             .font(.callout)
-            .foregroundStyle(ArtNouveauTheme.textSecondary.color)
+            .foregroundStyle(theme.palette.inkMuted.color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
-private struct ProgressFooter: View {
-    let progress: (completed: Int, total: Int)
+private struct PopoverFooter: View {
+    @Bindable var model: RemindersViewModel
+    @Environment(\.theme) private var theme
 
     var body: some View {
-        HStack(spacing: 8) {
-            // A total of 0 is invalid for ProgressView.
-            ProgressView(value: Double(progress.completed), total: Double(max(progress.total, 1)))
-                .tint(ArtNouveauTheme.botanicalSage.color)
+        let progress = model.progress
+        HStack(spacing: 9) {
+            ProgressBar(fraction: Double(progress.completed) / Double(max(progress.total, 1)))
+                .accessibilityElement()
                 .accessibilityLabel("List progress")
+                .accessibilityValue("\(progress.completed) of \(progress.total) completed")
             Text("\(progress.completed)/\(progress.total)")
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(ArtNouveauTheme.textSecondary.color)
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(theme.palette.inkMuted.color)
+                .accessibilityHidden(true)
+            Button { model.isShowingSettings.toggle() } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 14))
+                    .foregroundStyle((model.isShowingSettings ? theme.palette.ink : theme.palette.inkMuted).color)
+                    .frame(width: 28, height: 28)
+                    .background(model.isShowingSettings ? theme.palette.raised.color : .clear, in: .rect(cornerRadius: 8))
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .help("Settings")
+            .accessibilityLabel("Settings")
+            .accessibilityAddTraits(model.isShowingSettings ? .isSelected : [])
         }
+    }
+}
+
+private struct ProgressBar: View {
+    let fraction: Double
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(theme.palette.track.color)
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: theme.progressColors.map(\.color), startPoint: .leading, endPoint: .trailing
+                    ))
+                    .frame(width: geometry.size.width * min(max(fraction, 0), 1))
+                if let ornament = theme.ornament {
+                    Capsule().strokeBorder(ornament.metal.color.opacity(0.7))
+                }
+            }
+        }
+        .frame(height: theme.style == .artNouveau ? 8 : 4)
+        .animation(.easeOut(duration: 0.4), value: fraction)
     }
 }
 
 #if DEBUG
 #Preview {
     let model = RemindersViewModel(dataSource: MockRemindersStore())
-    PopoverRootView(model: model)
+    PopoverRootView(model: model, themeSettings: ThemeSettings())
+        .frame(width: PopoverRootView.size.width, height: PopoverRootView.size.height)
         .task { await model.refresh() }
 }
 #endif

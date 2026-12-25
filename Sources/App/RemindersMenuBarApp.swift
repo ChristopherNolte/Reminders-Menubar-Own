@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = RemindersViewModel(dataSource: Self.makeDataSource())
-        statusBarController = StatusBarController(model: model)
+        statusBarController = StatusBarController(model: model, themeSettings: ThemeSettings())
         Task { await model.refresh() }
     }
 
