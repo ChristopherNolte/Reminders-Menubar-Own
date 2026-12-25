@@ -108,6 +108,7 @@ final class QuickAddTests: XCTestCase {
         let model = try await makeModel()
         let controller = QuickAddController(model: model, themeSettings: ThemeSettings(defaults: try makeDefaults()))
         controller.show()
+        print("PROBE key=\(controller.panel?.isKeyWindow as Any) active=\(NSApp.isActive) responder=\(controller.panel?.firstResponder as Any)")
         try await waitUntil { controller.panel?.firstResponder is NSTextView }
         let panel = try XCTUnwrap(controller.panel)
 

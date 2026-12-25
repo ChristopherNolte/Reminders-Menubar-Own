@@ -24,7 +24,6 @@ private struct QuickAddWindowContent: View {
     let onSubmit: () -> Void
 
     @Environment(\.theme) private var theme
-    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -35,7 +34,6 @@ private struct QuickAddWindowContent: View {
             )
             .textFieldStyle(.plain)
             .font(.system(size: 19))
-            .focused($isFocused)
             .onSubmit(onSubmit)
             .frame(height: 28)
 
@@ -64,7 +62,6 @@ private struct QuickAddWindowContent: View {
         .foregroundStyle(theme.palette.ink.color)
         .tint(theme.tint.color)
         .background { ThemeBackground() }
-        .onAppear { isFocused = true }
     }
 
     @ViewBuilder

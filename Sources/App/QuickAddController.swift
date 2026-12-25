@@ -55,6 +55,7 @@ final class QuickAddController: NSObject, NSWindowDelegate {
         self.panel = panel
         // Takes the keyboard without bringing the app forward, so the app in front stays there.
         panel.makeKeyAndOrderFront(nil)
+        panel.focusTextField()
     }
 
     func close() {
@@ -120,6 +121,16 @@ final class QuickAddPanel: NSPanel {
     }
 
     override var canBecomeKey: Bool { true }
+
+    /// SwiftUI's own focus state isn't reliable while the app is inactive.
+    func focusTextField() {
+        contentView?.layoutSubtreeIfNeeded()
+        func field(in view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.isEditable { return field }
+            return view.subviews.lazy.compactMap(field(in:)).first
+        }
+        if let field = contentView.flatMap(field(in:)) { makeFirstResponder(field) }
+    }
 
     /// The text field would otherwise use these keys itself.
     override func sendEvent(_ event: NSEvent) {

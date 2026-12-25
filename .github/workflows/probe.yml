@@ -3,7 +3,7 @@ on: { push: { branches: [claude/project-thread-6l96kj] } }
 permissions: { contents: read }
 jobs:
   probe:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
