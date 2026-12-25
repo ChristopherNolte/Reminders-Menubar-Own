@@ -159,9 +159,9 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        for screen in ["", "settings", "settings-key", "timer", "new", "edit"] {
-            model.isShowingSettings = screen.hasPrefix("settings")
-            let updater = Updater(build: 1, releases: releases, readKey: { screen == "settings-key" ? nil : "key" })
+        for screen in ["", "settings", "timer", "new", "edit"] {
+            model.isShowingSettings = screen == "settings"
+            let updater = Updater(build: 1, releases: releases)
             await updater.check()
             model.newTitle = screen == "new" ? "Buy archival ink" : ""
             if screen == "edit" { model.toggleEdit(of: model.items[0]) }

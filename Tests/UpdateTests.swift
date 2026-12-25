@@ -12,7 +12,6 @@ final class UpdateTests: XCTestCase {
     private func releases(tag: String = "build-12", status: Int = 200) -> GitHubReleases {
         GitHubReleases { request in
             let url = request.url!
-            XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer secret")
             switch url.lastPathComponent {
             case "latest":
                 return Self.response("""
@@ -30,7 +29,7 @@ final class UpdateTests: XCTestCase {
 
     func testFindsAndInstallsANewerVersion() async {
         var installed: [String] = []
-        let updater = Updater(build: 11, releases: releases(), readKey: { "secret" }, install: { archive, signature in
+        let updater = Updater(build: 11, releases: releases(), install: { archive, signature in
             installed = [archive, signature].map { String(decoding: $0, as: UTF8.self) }
         })
         var restarts = 0
@@ -47,70 +46,28 @@ final class UpdateTests: XCTestCase {
 
     func testSameOrOlderVersionIsUpToDate() async {
         for build in [12, 13] {
-            let updater = Updater(build: build, releases: releases(), readKey: { "secret" })
+            let updater = Updater(build: build, releases: releases())
             await updater.check()
             XCTAssertEqual(updater.state, .upToDate)
         }
     }
 
-    func testAsksForAKeyWhenThereIsNoneOrItStopsWorking() async {
-        var key: String?
-        let missing = Updater(build: 1, releases: releases(), readKey: { key }, saveKey: { key = $0 })
-        await missing.check()
-        XCTAssertTrue(missing.needsKey)
-        XCTAssertEqual(missing.state, .idle)
-
-        await missing.connect(key: "secret")
-        XCTAssertFalse(missing.needsKey)
-        XCTAssertEqual(missing.state, .available(AppRelease(build: 12, archiveID: 7, signatureID: 8)))
-
-        for (status, needsKey) in [(401, true), (404, true), (500, false)] {
-            let updater = Updater(build: 1, releases: releases(status: status), readKey: { "secret" })
+    func testReportsWhenGitHubRefuses() async {
+        for status in [403, 404, 500] {
+            let updater = Updater(build: 1, releases: releases(status: status))
             await updater.check()
-            XCTAssertEqual(updater.needsKey, needsKey, "\(status)")
             guard case .failed = updater.state else { return XCTFail("\(status): \(updater.state)") }
         }
     }
 
     func testFailedInstallDoesNotRestart() async {
-        let updater = Updater(build: 1, releases: releases(), readKey: { "secret" }, install: { _, _ in
+        let updater = Updater(build: 1, releases: releases(), install: { _, _ in
             throw UpdateError.notGenuine
         })
         updater.onInstalled = { XCTFail("Restarted") }
         await updater.check()
         await updater.installUpdate()
         XCTAssertEqual(updater.state, .failed(UpdateError.notGenuine.localizedDescription))
-    }
-
-    func testRedirectToAnotherServerDropsTheKey() {
-        var request = URLRequest(url: URL(string: "https://storage.example.com/file")!)
-        request.setValue("Bearer secret", forHTTPHeaderField: "Authorization")
-        let github = URL(string: "https://api.github.com/file")
-        XCTAssertNil(RedirectGuard.redirected(request, from: github).value(forHTTPHeaderField: "Authorization"))
-        XCTAssertNotNil(RedirectGuard.redirected(request, from: request.url).value(forHTTPHeaderField: "Authorization"))
-    }
-
-    // MARK: Access key
-
-    func testKeyIsKeptInTheKeychain() async throws {
-        let service = "UpdateTests.\(UUID().uuidString)"
-        addTeardownBlock {
-            _ = try? await CommandLineTool.run("/usr/bin/security", ["delete-generic-password", "-s", service])
-        }
-        let store = UpdateAccessKey(service: service)
-        let empty = await store.read()
-        XCTAssertNil(empty)
-        for key in ["github_pat_11ABCDEFG0123456789", "github_pat_22ABCDEFG0123456789"] {
-            try await store.save(" \(key)\n")
-            let saved = await store.read()
-            XCTAssertEqual(saved, key)
-        }
-        do {
-            try await store.save("github_pat_11ABCDEFG0123 -x; delete")
-            XCTFail("Accepted a malformed key")
-        } catch {
-            XCTAssertEqual(error as? UpdateError, .malformedKey)
-        }
     }
 
     // MARK: Installing
