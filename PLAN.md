@@ -93,6 +93,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
   - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
 - **Context-aware quick-add**: Typing into `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Date, Time, Notification, Repeat, Priority, List, Notes). Until an option is set, emptying the field closes the drawer again. Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
+- **Times in the title**: `in 2h`, `in 30m`, `in 1h 30m` and longer spellings set the due time and a notification, counted from the moment of adding, and leave the title. This works in both add fields. The recognized time shows before the reminder is added, with a button that keeps the words in the title. In the add field, a date or time set by hand wins.
 - **Quick add from any app**: `⌃⌥R` opens a small window over the app in front, with the text and the list it goes to. The list starts as the default list and can be changed in its menu or with `↑` and `↓`. `Return` adds the reminder, due today, and closes the window. `Esc` discards it. Clicking elsewhere closes the window but keeps the text.
   - The shortcut can be changed in Settings. It uses Carbon's `RegisterEventHotKey`, which needs no permission. Apple documents that watching key events globally needs Accessibility access, so there is no double tap of a modifier key.
 - **Reminder rows**:
@@ -105,8 +106,10 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - Notification / alert (`EKAlarm(relativeOffset:)`: None, at time, 5/15/30 min before, 1 hr before, 1 day before)
     - Repeat (`EKRecurrenceRule`: Never, Daily, Weekdays, Weekends, Weekly, Every 2 weeks, Monthly, Every 3 or 6 months, Yearly). It needs a date, as in Apple Reminders.
     - Priority (`EKReminder.priority`: None, Low, Medium, High)
-    - Delete, Cancel, and Save actions
-  - Only one inline editor is open at a time; pressing `Esc` collapses it. With unsaved changes, clicking elsewhere in the popover asks to save or cancel first.
+    - Delete, Cancel, and Save actions. Delete works with one click, without asking.
+  - Only one inline editor is open at a time; pressing `Esc` collapses it. Clicking empty space closes it too and drops unsaved changes, but while the calendar or a menu is open it closes only that. With unsaved changes, opening another reminder, tab, or category asks to save or cancel first.
+  - Clicking empty space also leaves the add field and folds its details. The text and details stay, and come back with the next click on the field.
+  - Not done yet: on macOS 26, clicking empty space does nothing while a text field is being edited, because SwiftUI doesn't report that click there. It works on macOS 15.
   - Save writes only the details that changed. Alerts and repeat rules that match none of the choices show as `Custom` and are kept, and alerts at a fixed time move with the due date.
   - Show due date/time inline when present (`9:30 AM`, `Tomorrow`, etc.), plus a subtle bell (notification) indicator when set.
   - **15-second auto-hide for completed items**: outside the `Completed` category, newly completed reminders drop softly to the bottom of the list with a subtle countdown hairline for **15 seconds** (so you can still uncheck/undo easily), then fade out of the list view while remaining completed in Apple Reminders. On launch, only reminders with `completionDate` within the last 15 seconds appear.
@@ -121,7 +124,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - The popover hangs from an invisible window over the icon, so it stays in place when the time appears or disappears. Hanging from the icon itself, it moved along with the button on macOS 15.
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
-  - **Sounds** when checking off: a short tick, and a rising chord instead of it when that fills the progress bar. On by default.
+  - **Sounds**: one volume slider for every sound, silent at its lowest position. It plays a sample when let go. Checking off plays a short tick, or a rising chord when that fills the progress bar, and the timer rings when a phase ends.
   - **Updates**: Shows the version, looks for a newer one when Settings opens, and installs it with one click (see note below).
   - **Default list** for new reminders while no list is selected. Until one is chosen, or if it is missing, the Reminders app's default applies.
   - **Quick add** shortcut and **Start at login** (off by default), because the shortcut works only while the app runs.
@@ -133,7 +136,8 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
 ```text
 Reminders-Menubar-Own/
 ├── project.yml                         # XcodeGen spec -> generates .xcodeproj on Mac
-├── .github/workflows/build.yml         # macos-latest CI build & unit test check
+├── .github/workflows/build.yml         # CI build & unit tests on an Intel Mac, and the updates
+├── .github/workflows/theme.yml         # Theme tests and pictures, which need a graphics chip
 ├── Sources/
 │   ├── App/
 │   │   ├── RemindersMenuBarApp.swift   # Entry point, lifecycle, permissions prompt
@@ -149,6 +153,7 @@ Reminders-Menubar-Own/
 │   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
 │   │   ├── PomodoroController.swift    # Timer state, focus/break cycle
 │   │   ├── QuickAddSettings.swift      # Default list and shortcut
+│   │   ├── TimePhrase.swift            # Finds "in 2h" in a title
 │   │   ├── QuickAddEntry.swift         # What is typed in the quick add window
 │   │   ├── KeyCombination.swift        # A shortcut: keys, name, what is allowed
 │   │   ├── LoginItem.swift             # Start at login
@@ -166,10 +171,12 @@ Reminders-Menubar-Own/
 │       ├── PopoverRootView.swift       # Framed layout (header switcher, quick-add, list tabs, rows, footer)
 │       ├── CategoryMenuView.swift      # Title menu for Today / Scheduled / Completed, or the way out of Settings
 │       ├── QuickAddBar.swift           # Input + collapsible inline options drawer
+│       ├── TimePhraseChip.swift        # The recognized time, and the way to keep it as text
 │       ├── QuickAddWindowView.swift    # Content of the quick add window
 │       ├── AddSettings.swift           # Default list, quick add shortcut, start at login
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
 │       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
+│       ├── EmptySpaceClicks.swift # Tells empty space from controls, open menus and the calendar
 │       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, notes)
 │       ├── PomodoroControls.swift      # Footer timer pill (start/pause/resume) and End
 │       └── SettingsView.swift          # Style, color and appearance now. Later: List visibility
@@ -201,7 +208,7 @@ Reminders-Menubar-Own/
 ## 4. Development & Testing Workflow
 
 1. **Design & UI iteration (here on Linux)**: Interactive HTML/CSS/SVG popover preview artifact for rapid visual tuning of layout, typography, colors, and ornaments.
-2. **Automated build verification (GitHub Actions)**: `macos-latest` workflow running `xcodegen generate` + `xcodebuild` on push to catch Swift/EventKit/SwiftUI compile issues early.
+2. **Automated build verification (GitHub Actions)**: `build.yml` tests every pull request on an Intel Mac with macOS 15. A push to `main` publishes an update, and repeats the tests only if no pull request has passed them with exactly the same files. `theme.yml` runs the theme tests on Apple silicon, and doesn't hold up updates.
 3. **Interactive testing (on Mac)**:
    - Use `MockRemindersStore` in Xcode Previews (`#Preview`) for zero-risk UI iteration without permission prompts.
    - Switch to `LiveRemindersStore` with a scratch `"Test"` list in Apple Reminders to test real CRUD and live iCloud/app sync.

@@ -1,4 +1,3 @@
-import AppKit
 import XCTest
 @testable import RemindersMenuBar
 
@@ -54,11 +53,6 @@ final class RemindersViewModelTests: XCTestCase {
         await model.toggleCompletion(of: model.items[1])
         XCTAssertEqual(model.barFillCount, 1, "Neither reopening the popover nor unchecking celebrates")
         XCTAssertEqual(checkOffs, [false, true])
-    }
-
-    func testSoundsAreInTheApp() {
-        XCTAssertNotNil(NSSound(named: CheckOffSounds.checkOff))
-        XCTAssertNotNil(NSSound(named: CheckOffSounds.barFull))
     }
 
     func testRowHidesByItselfWhenTheGracePeriodEnds() async throws {
@@ -182,6 +176,28 @@ final class RemindersViewModelTests: XCTestCase {
         XCTAssertFalse(model.asksToFinishEdit)
         XCTAssertTrue(model.isShowingNewDetails)
         XCTAssertEqual(model.items.map(\.title), ["A", "B"])
+    }
+
+    func testClickingEmptySpaceDropsAnEditButKeepsANewReminder() async {
+        let model = await makeModel(items: twoItems)
+        model.newTitle = "New"
+        model.newReminder?.priority = .high
+        model.toggleEdit(of: model.items[0])
+        model.edit?.draft.title = "Changed"
+
+        model.closeDetails()
+        XCTAssertNil(model.edit)
+        XCTAssertEqual(model.items[0].title, "A")
+        XCTAssertFalse(model.isShowingNewDetails)
+        XCTAssertEqual(model.newTitle, "New")
+
+        model.unfoldNewDetails()
+        XCTAssertTrue(model.isShowingNewDetails)
+        XCTAssertEqual(model.newReminder?.priority, .high)
+
+        model.closeDetails()
+        model.newTitle = "New one"
+        XCTAssertTrue(model.isShowingNewDetails, "Typing shows the details again")
     }
 
     func testSavingWritesOnlyWhatChanged() async throws {

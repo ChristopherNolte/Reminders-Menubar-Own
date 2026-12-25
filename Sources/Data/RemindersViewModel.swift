@@ -16,6 +16,8 @@ final class RemindersViewModel {
 
     /// The reminder being typed into the add field, or nil while the field is empty.
     var newReminder: ReminderDraft?
+    /// Set when the user clicked away from the details of a new reminder, which keeps what was typed.
+    private var isNewReminderFolded = false
     /// The reminder whose details are open.
     var edit: ReminderEdit?
     /// Set when the user tries to leave an edit that has unsaved changes.
@@ -46,6 +48,8 @@ final class RemindersViewModel {
     private var defaultListID: ReminderList.ID?
     /// What `newReminder` started from, to tell whether the user set any details.
     @ObservationIgnored private var newReminderDefaults: ReminderDraft?
+    /// The time phrase that the user wants to keep in the new reminder's title.
+    private var keptPhrase: String?
     /// Keeps a second Return or click from saving twice.
     @ObservationIgnored private var isSaving = false
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
@@ -146,11 +150,13 @@ final class RemindersViewModel {
             if !newValue.isEmpty { closeEdit() }
             if newReminder == nil { startNewReminder() }
             newReminder?.title = newValue
+            isNewReminderFolded = false
+            if newValue.isEmpty { keptPhrase = nil }
             if newValue.isEmpty, !hasNewDetails { newReminder = nil }
         }
     }
 
-    var isShowingNewDetails: Bool { newReminder != nil && edit == nil }
+    var isShowingNewDetails: Bool { newReminder != nil && edit == nil && !isNewReminderFolded }
 
     private var hasNewDetails: Bool {
         guard var details = newReminder, let newReminderDefaults else { return false }
@@ -171,7 +177,22 @@ final class RemindersViewModel {
         newReminder?.title = title
     }
 
-    func cancelNewReminder() { newReminder = nil }
+    /// A click on the add field.
+    func unfoldNewDetails() { isNewReminderFolded = false }
+
+    func cancelNewReminder() {
+        newReminder = nil
+        keptPhrase = nil
+    }
+
+    /// The time recognized in the title, such as "in 2h". A date or time set by hand wins.
+    var newTimePhrase: TimePhrase? {
+        guard let newReminder, newReminder.due == newReminderDefaults?.due,
+              let phrase = TimePhrase(in: newReminder.title), phrase.text != keptPhrase else { return nil }
+        return phrase
+    }
+
+    func keepNewTimePhraseAsText() { keptPhrase = newTimePhrase?.text }
 
     /// Returns whether the reminder was saved. If not, the text and details stay.
     @discardableResult
@@ -179,9 +200,11 @@ final class RemindersViewModel {
         guard let submitted = newReminder, submitted.hasTitle, !submitted.listID.isEmpty, !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
-        let isSaved = await perform { try await self.dataSource.add(submitted.trimmed) }
+        var draft = submitted.trimmed
+        if let newTimePhrase { draft.apply(newTimePhrase, now: now()) }
+        let isSaved = await perform { [draft] in try await self.dataSource.add(draft) }
         // Keep what was typed meanwhile.
-        if isSaved, newReminder == submitted { newReminder = nil }
+        if isSaved, newReminder == submitted { cancelNewReminder() }
         return isSaved
     }
 
@@ -205,6 +228,12 @@ final class RemindersViewModel {
     func cancelEdit() {
         edit = nil
         asksToFinishEdit = false
+    }
+
+    /// A click in empty space: drops unsaved changes to a reminder, but keeps a new one for later.
+    func closeDetails() {
+        cancelEdit()
+        isNewReminderFolded = true
     }
 
     func saveEdit() async {
@@ -244,11 +273,12 @@ final class RemindersViewModel {
 
     /// Adds from the quick add window. The popover's list and category don't matter there, so the
     /// reminder gets the same date as one added under All. Returns whether it was saved.
-    func quickAdd(title: String, to listID: ReminderList.ID) async -> Bool {
+    func quickAdd(title: String, to listID: ReminderList.ID, timePhrase: TimePhrase? = nil) async -> Bool {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return false }
-        let draft = ReminderDraft(title: title, listID: listID, category: .all, now: now())
-        return await perform { try await self.dataSource.add(draft) }
+        var draft = ReminderDraft(title: title, listID: listID, category: .all, now: now())
+        if let timePhrase { draft.apply(timePhrase, now: now()) }
+        return await perform { [draft] in try await self.dataSource.add(draft) }
     }
 
     func toggleCompletion(of item: ReminderItem) async {

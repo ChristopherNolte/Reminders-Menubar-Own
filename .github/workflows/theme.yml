@@ -1,0 +1,49 @@
+name: Theme check
+
+# Separate from the build, because it needs a Mac with a graphics chip, and those are often busy.
+# Updates don't wait for it.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/theme.yml
+      - Sources/Theme/**
+      - Sources/Views/**
+      - Tests/ThemeTests.swift
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: theme-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  theme:
+    name: Test and picture every theme
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate the Xcode project
+        run: .github/generate-project.sh
+
+      - name: Test the themes
+        run: >
+          xcodebuild test
+          -project RemindersMenuBar.xcodeproj
+          -scheme RemindersMenuBar
+          -destination 'platform=macOS'
+          -derivedDataPath build
+          -only-testing:RemindersMenuBarTests/ThemeTests
+        env:
+          # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
+          TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
+
+      - name: Keep pictures of every theme
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-snapshots
+          path: ${{ runner.temp }}/theme-snapshots
+          retention-days: 14

@@ -52,6 +52,7 @@ private struct PopoverContent: View {
         }
         .padding(theme.style == .artNouveau ? 28 : 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onEmptySpaceClick { if !model.isShowingSettings { model.closeDetails() } }
         .foregroundStyle(theme.palette.ink.color)
         .tint(theme.tint.color)
         .background { ThemeBackground() }
