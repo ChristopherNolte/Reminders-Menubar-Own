@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Generate the Xcode project
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: brew install xcodegen && xcodegen generate
 
       - name: Build the app that asks for permission
@@ -49,5 +52,6 @@ jobs:
           -scheme RemindersMenuBar
           -destination 'platform=macOS'
           -derivedDataPath build
+          -only-testing:RemindersMenuBarTests/LiveRemindersStoreTests
         env:
           TEST_RUNNER_LIVE_REMINDERS: 1
