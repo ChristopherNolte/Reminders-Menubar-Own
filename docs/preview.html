@@ -1523,7 +1523,7 @@
       scrollbar-color: var(--an-border-inner) transparent;
     }
 
-    #color-row[hidden] { display: none; } /* outranks the row's .flex */
+    #color-row[hidden], #menubar-focus-pill[hidden] { display: none; } /* outranks their .flex and .inline-flex */
     .an-color-group { display: inline-flex; gap: 6px; }
     .an-color-option {
       position: relative;
@@ -1813,7 +1813,7 @@
           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
           </svg>
-          <span id="menubar-focus-name">Work</span>
+          <span>Do Not Disturb</span>
         </span>
         <button
           id="bell-trigger"
@@ -2060,22 +2060,11 @@
                       </select>
                     </div>
 
-                    <label class="flex items-center justify-between gap-2 text-xs cursor-pointer" style="color: var(--an-ink);">
-                      <span>Set Mac Focus while timer is active</span>
-                      <input id="pomo-focus-toggle" type="checkbox" checked style="accent-color: var(--an-accent);" />
-                    </label>
-
-                    <div id="pomo-focus-row" class="flex items-center justify-between gap-2">
-                      <label for="pomo-focus-mode" class="text-xs" style="color: var(--an-ink-muted);">
-                        Focus mode
-                      </label>
-                      <select id="pomo-focus-mode" class="rounded-lg px-2 py-1 text-xs border" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">
-                        <option value="Work">Work</option>
-                        <option value="Do Not Disturb">Do Not Disturb</option>
-                        <option value="Deep Work">Deep Work</option>
-                        <option value="Personal">Personal</option>
-                        <option value="Reading">Reading</option>
-                      </select>
+                    <!-- Until the shortcuts are added there is nothing to switch on, so the button stands in for the toggle. -->
+                    <div class="flex items-center justify-between gap-2 text-xs" style="color: var(--an-ink);">
+                      <label for="pomo-focus-toggle">Do Not Disturb while timer is active</label>
+                      <button id="pomo-focus-setup" type="button" class="rounded-lg px-2 py-1 text-xs border" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">Enable Focus</button>
+                      <input id="pomo-focus-toggle" type="checkbox" hidden style="accent-color: var(--an-accent);" />
                     </div>
                   </div>
 
@@ -2291,8 +2280,8 @@
         phase: "work",
         secondsLeft: 25 * 60,
         running: false,
-        focusEnabled: true,
-        focusMode: "Work"
+        focusReady: false,
+        focusEnabled: false
       }
     };
 
@@ -2304,7 +2293,6 @@
     const popover = document.getElementById("popover");
     const bellTrigger = document.getElementById("bell-trigger");
     const menubarFocusPill = document.getElementById("menubar-focus-pill");
-    const menubarFocusName = document.getElementById("menubar-focus-name");
     const categoryTrigger = document.getElementById("category-trigger");
     const categoryHeading = document.getElementById("category-heading");
     const categoryMenu = document.getElementById("category-menu");
@@ -2321,8 +2309,7 @@
     const pomoResetBtn = document.getElementById("pomo-reset");
     const pomoPresetSelect = document.getElementById("pomo-preset-select");
     const pomoFocusToggle = document.getElementById("pomo-focus-toggle");
-    const pomoFocusRow = document.getElementById("pomo-focus-row");
-    const pomoFocusModeSelect = document.getElementById("pomo-focus-mode");
+    const pomoFocusSetup = document.getElementById("pomo-focus-setup");
     const quickAddForm = document.getElementById("quick-add-form");
     const quickAddInput = document.getElementById("quick-add-input");
     const addDrawer = document.getElementById("add-drawer");
@@ -3263,9 +3250,8 @@
 
       pomoPresetSelect.value = String(state.pomodoro.workMinutes);
       pomoFocusToggle.checked = state.pomodoro.focusEnabled;
-      pomoFocusModeSelect.value = state.pomodoro.focusMode;
-      pomoFocusModeSelect.disabled = !state.pomodoro.focusEnabled;
-      pomoFocusRow.style.opacity = state.pomodoro.focusEnabled ? "1" : "0.5";
+      pomoFocusToggle.hidden = !state.pomodoro.focusReady;
+      pomoFocusSetup.hidden = state.pomodoro.focusReady;
     }
 
     function formatClock(totalSeconds) {
@@ -3289,13 +3275,12 @@
       const phaseLabel = p.phase === "work" ? "Focus" : "Break";
       pomoBtn.setAttribute("aria-label", p.running ? `Pause ${phaseLabel} timer` : `Start ${phaseLabel} timer`);
       pomoBtn.title = focusActive
-        ? `${phaseLabel} running • Mac Focus: ${p.focusMode}`
+        ? `${phaseLabel} running • Do Not Disturb on`
         : p.running
           ? `${phaseLabel} running (click to pause)`
           : `Start ${p.workMinutes}m Pomodoro`;
 
       menubarFocusPill.hidden = !focusActive;
-      menubarFocusName.textContent = p.focusMode;
     }
 
     function stopPomodoroInterval() {
@@ -3312,7 +3297,7 @@
         stopPomodoroInterval();
         renderPomodoro();
         if (p.phase === "work" && p.focusEnabled) {
-          showToast(`Paused • ${p.focusMode} Focus off`);
+          showToast(`Paused • Do Not Disturb off`);
         }
         return;
       }
@@ -3320,7 +3305,7 @@
       p.running = true;
       renderPomodoro();
       if (p.phase === "work" && p.focusEnabled) {
-        showToast(`Pomodoro started • Mac Focus: ${p.focusMode}`);
+        showToast(`Pomodoro started • Do Not Disturb on`);
       } else {
         showToast(p.phase === "work" ? "Pomodoro started" : "Break started");
       }
@@ -3353,7 +3338,7 @@
       p.secondsLeft = p.workMinutes * 60;
       stopPomodoroInterval();
       renderPomodoro();
-      if (wasFocusActive) showToast(`Timer reset • ${p.focusMode} Focus off`);
+      if (wasFocusActive) showToast(`Timer reset • Do Not Disturb off`);
     }
 
     pomoBtn.addEventListener("click", togglePomodoro);
@@ -3372,14 +3357,16 @@
 
     pomoFocusToggle.addEventListener("change", () => {
       state.pomodoro.focusEnabled = pomoFocusToggle.checked;
-      pomoFocusModeSelect.disabled = !state.pomodoro.focusEnabled;
-      pomoFocusRow.style.opacity = state.pomodoro.focusEnabled ? "1" : "0.5";
       renderPomodoro();
     });
 
-    pomoFocusModeSelect.addEventListener("change", () => {
-      state.pomodoro.focusMode = pomoFocusModeSelect.value;
+    pomoFocusSetup.addEventListener("click", () => {
+      state.pomodoro.focusReady = true;
+      state.pomodoro.focusEnabled = true;
+      renderSettings();
       renderPomodoro();
+      pomoFocusToggle.focus();
+      showToast("The app opens two shortcuts here. Click Add Shortcut on each.");
     });
 
     defaultListSelect.addEventListener("change", () => {
