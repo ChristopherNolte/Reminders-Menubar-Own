@@ -55,6 +55,9 @@ final class PomodoroController {
     /// Called with the phase that is over.
     @ObservationIgnored var onPhaseEnd: (PomodoroPhase) -> Void = { _ in }
 
+    /// Called when the shortcuts for Do Not Disturb have been added.
+    @ObservationIgnored var onFocusReady: () -> Void = {}
+
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var tickTask: Task<Void, Never>?
@@ -140,6 +143,13 @@ final class PomodoroController {
             focus.disable()
         }
         switchFocus()
+    }
+
+    /// Walks the user through adding the shortcuts, and switches Focus at once if a session is running.
+    func setUpFocus() async {
+        guard await focus.setUp() else { return }
+        switchFocus()
+        onFocusReady()
     }
 
     // MARK: Time

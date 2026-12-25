@@ -3,13 +3,14 @@ import SwiftUI
 
 /// Owns the menu bar item: left click toggles the popover, right click opens a small menu.
 @MainActor
-final class StatusBarController: NSObject {
+final class StatusBarController: NSObject, NSPopoverDelegate {
     private let model: RemindersViewModel
     private let themeSettings: ThemeSettings
     private let pomodoro: PomodoroController
     private let updater: Updater
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let popover = NSPopover()
+    let popover = NSPopover()
+    private let popoverAnchor = PopoverAnchor()
     private let contextMenu = NSMenu()
     private var systemAppearanceObservation: NSKeyValueObservation?
 
@@ -28,6 +29,7 @@ final class StatusBarController: NSObject {
 
     private func configurePopover() {
         popover.behavior = .transient
+        popover.delegate = self
         // Lets the theme's background run into the arrow.
         popover.hasFullSizeContent = true
         let content = NSHostingController(
@@ -155,12 +157,17 @@ final class StatusBarController: NSObject {
     }
 
     func showPopover() {
-        guard !popover.isShown, let button = statusItem.button else { return }
+        guard !popover.isShown, let button = statusItem.button, let anchor = popoverAnchor.contentView else { return }
         refresh()
         // Without activation the popover's text field can't take keyboard focus.
         NSApp.activate()
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popoverAnchor.place(over: button)
+        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        popoverAnchor.orderOut(nil)
     }
 
     @objc private func startOrPauseTimer() { pomodoro.startOrPause() }
@@ -169,5 +176,32 @@ final class StatusBarController: NSObject {
 
     @objc private func refresh() {
         Task { await model.refresh() }
+    }
+}
+
+/// An invisible window over the menu bar icon, for the popover to hang from. A popover that hangs from the
+/// icon itself moves along whenever the time beside the icon appears, changes its width or goes away.
+private final class PopoverAnchor: NSPanel {
+    private static let width = 28.0
+
+    init() {
+        super.init(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isReleasedWhenClosed = false
+        backgroundColor = .clear
+        isOpaque = false
+        level = .statusBar
+        ignoresMouseEvents = true
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        contentView = NSView()
+    }
+
+    /// Goes to the icon, which is at the button's right end.
+    func place(over button: NSStatusBarButton) {
+        guard let window = button.window else { return }
+        var icon = button.convert(button.bounds, to: nil)
+        icon.origin.x = icon.maxX - Self.width
+        icon.size.width = Self.width
+        setFrame(window.convertToScreen(icon), display: false)
+        orderFrontRegardless()
     }
 }

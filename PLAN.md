@@ -121,6 +121,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - The time left also shows to the left of the menu bar icon, which turns into a cup during breaks and a pause sign while paused. The right-click menu has the same controls.
     - A sound and a notification mark the end of each phase. Clicking the notification opens the popover.
     - Optionally turns on Do Not Disturb during focus (see note below).
+    - The popover hangs from an invisible window over the icon, so it stays in place when the time appears or disappears. Hanging from the icon itself, it moved along with the button on macOS 15.
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
   - **Sounds**: one volume slider for every sound, silent at its lowest position. It plays a sample when let go. Checking off plays a short tick, or a rising chord when that fills the progress bar, and the timer rings when a phase ends.
@@ -128,7 +129,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - **Default list** for new reminders while no list is selected. Until one is chosen, or if it is missing, the Reminders app's default applies.
   - **Quick add** shortcut and **Start at login** (off by default), because the shortcut works only while the app runs.
   - Not built yet: visible list tabs.
-  - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5`, `50/10`, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and explains how to add them if they are missing (see note below).
+  - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5`, `50/10`, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and offers ready-made ones if they are missing (see note below).
 
 ## 3. Technical Architecture
 
@@ -156,7 +157,8 @@ Reminders-Menubar-Own/
 │   │   ├── QuickAddEntry.swift         # What is typed in the quick add window
 │   │   ├── KeyCombination.swift        # A shortcut: keys, name, what is allowed
 │   │   ├── LoginItem.swift             # Start at login
-│   │   └── FocusSwitcher.swift         # Do Not Disturb through the shortcuts command
+│   │   ├── FocusSwitcher.swift         # Do Not Disturb through the shortcuts command
+│   │   └── FocusShortcutFile.swift     # Makes, signs and opens the two ready-made shortcuts
 │   ├── Theme/
 │   │   ├── RGBColor.swift              # Color math: blending, contrast
 │   │   ├── Theme.swift                 # Style, color and appearance choices, and the resolved theme
@@ -195,7 +197,8 @@ Reminders-Menubar-Own/
 - **Flagged is not in v1**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. The AppleScript route took about 11 seconds per read on macOS 15.8.5, even for a single flag. Do not store flags only in the app, because they would disagree with Reminders. Revisit if a fast supported route appears.
 - **Other details EventKit leaves out**: tags, subtasks, sections, images, the URL shown in Reminders, and "When Messaging a Person". Editing a reminder here leaves them alone. Alerts for a place are available but not offered yet; existing ones show as `Custom`.
 - **macOS Focus**: No public API for switching Focus was found, so the app runs shortcuts with `/usr/bin/shortcuts run "<name>"` (exit code 0 on success, 1 on error). Switching both ways worked from Terminal on macOS 15.8.5; repeat the check from the signed app.
-  - The shortcuts are named `Focus On` and `Focus Off`. Not done yet: ship them ready-made, one that turns Do Not Disturb on and one that turns it off, never a toggle. Create and export them on a Mac. The switch in Settings would then open each one in Shortcuts, where the user clicks **Add Shortcut**.
+  - The shortcuts are named `Focus On` and `Focus Off`: one turns Do Not Disturb on, the other off, never a toggle. The app writes both files, signs them on the user's Mac with `shortcuts sign` (needs an iCloud account, and worked on macOS 15.8.5) and opens them one after the other, so the user only clicks **Add Shortcut** twice.
+  - The user can delete them at any time, so the app checks for them at launch and when a shortcut fails. If they are missing, a line above the footer says so and leads to the setup in Settings.
   - Do Not Disturb is the default because every Mac has it. A user who wants another Focus edits the shortcuts.
   - Turn Focus off when the timer is paused, reset or finished, and before the end-of-session alert, so the alert is not silenced.
   - Save a marker when the app turns Focus on. If the marker is still there at the next launch, turn Focus off.

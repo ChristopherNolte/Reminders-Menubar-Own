@@ -84,11 +84,8 @@ struct SettingsView: View {
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
-                .disabled(pomodoro.focus.isChecking)
             }
-            if let problem = pomodoro.focus.problem {
-                focusHelp(problem)
-            }
+            FocusSetUp(pomodoro: pomodoro)
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 
             AddSettings(model: model)
@@ -96,28 +93,6 @@ struct SettingsView: View {
 
             UpdateSettings(updater: updater)
         }
-    }
-
-    private func focusHelp(_ problem: FocusSwitcher.Problem) -> some View {
-        let on = FocusSwitcher.onShortcut
-        let off = FocusSwitcher.offShortcut
-        let text = switch problem {
-        case .missingShortcuts:
-            "This needs two shortcuts, named \(on) and \(off). In Shortcuts, create each one with the "
-                + "Set Focus action: one turns Do Not Disturb on, the other off. Then switch this on again."
-        case .failed(let shortcut):
-            "The shortcut \(shortcut) didn't work. Try running it in Shortcuts."
-        case .shortcutsUnavailable:
-            "Couldn't read your shortcuts. Please try again."
-        }
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(text).fixedSize(horizontal: false, vertical: true)
-            Button("Open Shortcuts") {
-                if let url = URL(string: "shortcuts://") { NSWorkspace.shared.open(url) }
-            }
-        }
-        .font(.system(size: 12))
-        .foregroundStyle(theme.palette.inkMuted.color)
     }
 
     private func row(_ title: String, detail: String = "", @ViewBuilder control: () -> some View) -> some View {
