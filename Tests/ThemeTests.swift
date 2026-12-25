@@ -145,7 +145,7 @@ final class ThemeTests: XCTestCase {
         await model.refresh()
         let settings = ThemeSettings(defaults: try makeDefaults())
         let entry = QuickAddEntry(model: model)
-        entry.title = "Buy frames for the prints"
+        entry.title = "Buy frames for the prints in 2h"
 
         let clock = TestClock()
         let pomodoro = PomodoroController(
@@ -163,7 +163,7 @@ final class ThemeTests: XCTestCase {
             model.isShowingSettings = screen == "settings"
             let updater = Updater(build: 1, releases: releases)
             await updater.check()
-            model.newTitle = screen == "new" ? "Buy archival ink" : ""
+            model.newTitle = screen == "new" ? "Buy archival ink in 1h 30m" : ""
             if screen == "edit" { model.toggleEdit(of: model.items[0]) }
             if screen == "timer" {
                 pomodoro.startOrPause()
