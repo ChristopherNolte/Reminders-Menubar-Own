@@ -2,24 +2,35 @@ import Foundation
 import Observation
 
 /// Minutes of focus and break.
-enum PomodoroLength: String, CaseIterable, Identifiable, Sendable {
-    case short = "15/5"
-    case standard = "25/5"
-    case long = "50/10"
+struct PomodoroLength: Hashable, Identifiable, Sendable {
+    static let focusRange = 1...180
+    static let breakRange = 1...60
+
+    static let short = PomodoroLength(focusMinutes: 15, breakMinutes: 5)
+    static let standard = PomodoroLength(focusMinutes: 25, breakMinutes: 5)
+    static let long = PomodoroLength(focusMinutes: 50, breakMinutes: 10)
+    static let presets = [short, standard, long]
+
+    var focusMinutes: Int
+    var breakMinutes: Int
 
     var id: Self { self }
 
-    var name: String { rawValue }
+    /// Such as "25/5". Also the saved form.
+    var name: String { "\(focusMinutes)/\(breakMinutes)" }
 
-    var focusMinutes: Int {
-        switch self {
-        case .short: 15
-        case .standard: 25
-        case .long: 50
-        }
+    init(focusMinutes: Int, breakMinutes: Int) {
+        self.focusMinutes = focusMinutes
+        self.breakMinutes = breakMinutes
     }
 
-    var breakMinutes: Int { self == .long ? 10 : 5 }
+    /// Nil unless the name holds two allowed numbers.
+    init?(name: String) {
+        let minutes = name.split(separator: "/").map { Int($0) }
+        guard minutes.count == 2, let focus = minutes[0], let rest = minutes[1],
+              Self.focusRange.contains(focus), Self.breakRange.contains(rest) else { return nil }
+        self.init(focusMinutes: focus, breakMinutes: rest)
+    }
 }
 
 enum PomodoroPhase: Sendable {
@@ -40,7 +51,7 @@ final class PomodoroController {
 
     /// A change applies from the next session.
     var length: PomodoroLength {
-        didSet { defaults.set(length.rawValue, forKey: Self.lengthKey) }
+        didSet { defaults.set(length.name, forKey: Self.lengthKey) }
     }
 
     private(set) var phase = PomodoroPhase.focus
@@ -69,7 +80,7 @@ final class PomodoroController {
         self.defaults = defaults
         self.now = now
         currentDate = now()
-        length = defaults.string(forKey: Self.lengthKey).flatMap(PomodoroLength.init) ?? .standard
+        length = defaults.string(forKey: Self.lengthKey).flatMap(PomodoroLength.init(name:)) ?? .standard
     }
 
     // MARK: State

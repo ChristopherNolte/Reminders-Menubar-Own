@@ -129,7 +129,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - **Default list** for new reminders while no list is selected. Until one is chosen, or if it is missing, the Reminders app's default applies.
   - **Quick add** shortcut and **Start at login** (off by default), because the shortcut works only while the app runs.
   - Not built yet: visible list tabs.
-  - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5`, `50/10`, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and offers ready-made ones if they are missing (see note below).
+  - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5` and `50/10` as presets, or exact minutes to type: 1 to 180 of focus and 1 to 60 of break, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and offers ready-made ones if they are missing (see note below).
 
 ## 3. Technical Architecture
 

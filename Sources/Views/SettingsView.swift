@@ -69,9 +69,14 @@ struct SettingsView: View {
 
             row("Focus / break", detail: "minutes") {
                 SegmentedChoice(
-                    title: "Focus and break minutes", choices: PomodoroLength.allCases, name: \.name,
+                    title: "Focus and break minutes", choices: PomodoroLength.presets, name: \.name,
                     selection: $pomodoro.length
                 )
+            }
+            row("Exact times", detail: "minutes") {
+                MinutesField(title: "Focus", range: PomodoroLength.focusRange, minutes: $pomodoro.length.focusMinutes)
+                MinutesField(title: "Break", range: PomodoroLength.breakRange, minutes: $pomodoro.length.breakMinutes)
+                    .padding(.leading, 8)
             }
             row("Do Not Disturb", detail: "during focus") {
                 if pomodoro.focus.isChecking {
