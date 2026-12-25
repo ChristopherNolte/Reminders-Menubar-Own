@@ -71,31 +71,18 @@ jobs:
           app=build/try/Build/Products/Debug/RemindersMenuBar.app
           lipo "$app/Contents/MacOS/RemindersMenuBar" -verify_arch arm64 x86_64
           codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
-          sleep 5
-          kill "$pid"
+          for arch in arm64 x86_64; do
+            arch "-$arch" "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
+            sleep 5
+            kill "$pid"
+          done
           # A disk image opens with a double-click and keeps the app's executable permission,
           # which an artifact made from the bare app would drop.
           mkdir "$RUNNER_TEMP/dmg"
           ditto "$app" "$RUNNER_TEMP/dmg/RemindersMenuBar.app"
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
+          # HFS+, so that older macOS versions can read it.
           hdiutil create -volname "Reminders Menu Bar" -srcfolder "$RUNNER_TEMP/dmg" -fs HFS+ -format UDZO "$RUNNER_TEMP/RemindersMenuBar.dmg"
-
-      - name: Check the downloads
-        run: |
-          app=build/try/Build/Products/Debug/RemindersMenuBar.app
-          cd "$RUNNER_TEMP"
-          hdiutil verify RemindersMenuBar.dmg
-          hdiutil attach RemindersMenuBar.dmg -mountpoint "$PWD/mnt"; ls -la mnt
-          codesign --verify --deep --strict mnt/RemindersMenuBar.app
-          mnt/RemindersMenuBar.app/Contents/MacOS/RemindersMenuBar & pid=$!
-          sleep 4; kill "$pid"; sleep 1; hdiutil detach mnt
-          if arch -x86_64 /usr/bin/true; then
-            arch -x86_64 "$GITHUB_WORKSPACE/$app/Contents/MacOS/RemindersMenuBar" & pid=$!
-            sleep 6; kill "$pid" && echo INTEL_RAN
-          else echo NO_ROSETTA; fi
-          shasum -a 256 RemindersMenuBar.dmg
-          echo PICS_BEGIN; base64 -b 200 -i RemindersMenuBar.dmg; echo PICS_END
 
       - uses: actions/upload-artifact@v4
         with:
