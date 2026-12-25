@@ -93,7 +93,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
   - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
 - **Context-aware quick-add**: Typing into `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Date, Time, Notification, Repeat, Priority, List, Notes). Until an option is set, emptying the field closes the drawer again. Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
-- **Times in the title**: `in 2h`, `in 30m`, `in 1h 30m` and longer spellings set the due time and a notification, counted from the moment of adding, and leave the title. This works in both add fields. The recognized time shows before the reminder is added, with a button that keeps the words in the title. In the add field, a date or time set by hand wins.
+- **Times in the title**: `in 2h`, `in 30m`, `in 1h 30m` and longer spellings count from the moment of adding. `tomorrow 9am`, `today 18:00`, `9am tomorrow` and `at 18:00` name a time. `at` without a day means the next time the clock shows it, so tomorrow if it has passed today. Either way the words set the due time and a notification, and leave the title. This works in both add fields. The recognized time shows before the reminder is added, with a button that keeps the words in the title. In the add field, a date or time set by hand wins.
 - **Quick add from any app**: `⌃⌥R` opens a small window over the app in front, with the text and the list it goes to. The list starts as the default list and can be changed in its menu or with `↑` and `↓`. `Return` adds the reminder, due today, and closes the window. `Esc` discards it. Clicking elsewhere closes the window but keeps the text.
   - The shortcut can be changed in Settings. It uses Carbon's `RegisterEventHotKey`, which needs no permission. Apple documents that watching key events globally needs Accessibility access, so there is no double tap of a modifier key.
 - **Reminder rows**:
@@ -153,7 +153,7 @@ Reminders-Menubar-Own/
 │   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
 │   │   ├── PomodoroController.swift    # Timer state, focus/break cycle
 │   │   ├── QuickAddSettings.swift      # Default list and shortcut
-│   │   ├── TimePhrase.swift            # Finds "in 2h" in a title
+│   │   ├── TimePhrase.swift            # Finds "in 2h" or "tomorrow 9am" in a title
 │   │   ├── QuickAddEntry.swift         # What is typed in the quick add window
 │   │   ├── KeyCombination.swift        # A shortcut: keys, name, what is allowed
 │   │   ├── LoginItem.swift             # Start at login

@@ -7,7 +7,7 @@ final class TimePhraseTests: XCTestCase {
         _ title: String, minutes: Double?, leaves remaining: String? = nil, line: UInt = #line
     ) {
         let phrase = TimePhrase(in: title)
-        XCTAssertEqual(phrase.map { $0.seconds / 60 }, minutes, title, line: line)
+        XCTAssertEqual(phrase?.when, minutes.map { .after(minutes: $0) }, title, line: line)
         if let remaining { XCTAssertEqual(phrase?.remainingTitle, remaining, title, line: line) }
     }
 
@@ -35,6 +35,56 @@ final class TimePhraseTests: XCTestCase {
             "in 2h", "Call Mom in 2", "Call Mom in 0m", "Check-in 5m", "Begin 5m", "Meet in 2 months", "Run 5m",
             "Call Mom in 2h-3h", "Buy milk", "",
         ] { check(title, minutes: nil) }
+    }
+
+    private func checkClock(
+        _ title: String, _ hour: Int, _ minute: Int, _ day: TimePhrase.Day?, leaves remaining: String,
+        line: UInt = #line
+    ) {
+        let phrase = TimePhrase(in: title)
+        XCTAssertEqual(phrase?.when, .clock(hour: hour, minute: minute, day: day), title, line: line)
+        XCTAssertEqual(phrase?.remainingTitle, remaining, title, line: line)
+    }
+
+    func testRecognizesClockTimes() {
+        checkClock("Dentist tomorrow 9am", 9, 0, .tomorrow, leaves: "Dentist")
+        checkClock("Dentist Tomorrow at 9:30 PM", 21, 30, .tomorrow, leaves: "Dentist")
+        checkClock("Dentist tomorrow, 14:15", 14, 15, .tomorrow, leaves: "Dentist")
+        checkClock("Dentist at 9am tomorrow", 9, 0, .tomorrow, leaves: "Dentist")
+        checkClock("Dentist 9 am tomorrow", 9, 0, .tomorrow, leaves: "Dentist")
+        checkClock("Dentist today 18:00", 18, 0, .today, leaves: "Dentist")
+        checkClock("Dinner at 18:00", 18, 0, nil, leaves: "Dinner")
+        checkClock("Dinner at 6pm with Elodie", 18, 0, nil, leaves: "Dinner with Elodie")
+        checkClock("Tomorrow 9am: call Mom", 9, 0, .tomorrow, leaves: "call Mom")
+        checkClock("Lunch at 12pm", 12, 0, nil, leaves: "Lunch")
+        checkClock("Party at 12am", 0, 0, nil, leaves: "Party")
+        checkClock("Leave at 9:30 amazing people", 9, 30, nil, leaves: "Leave amazing people")
+    }
+
+    func testIgnoresWhatIsNotAClockTime() {
+        for title in [
+            "Prepare for tomorrow", "Meet at 9", "Meet at 9 amazing people", "Tomorrow 9 eggs", "Call at 25:00",
+            "Call at 9:75", "Call at 13pm", "Meet at 9:00-10:00", "Meet at 9:00–10:00", "Format 18:00", "Dinner 18:00",
+            "at 18:00",
+        ] { check(title, minutes: nil) }
+    }
+
+    func testClockTimesFallOnTheRightDay() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        func date(_ day: Int, _ hour: Int) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: 6, day: day, hour: hour)))
+        }
+        let noon = try date(10, 12)
+        for (title, day, hour) in [
+            ("X at 18:00", 10, 18), ("X at 9am", 11, 9), ("X at 12:00", 11, 12), ("X today 9am", 10, 9),
+            ("X tomorrow 9am", 11, 9), ("X tomorrow 18:00", 11, 18),
+        ] {
+            let phrase = try XCTUnwrap(TimePhrase(in: title))
+            XCTAssertEqual(
+                phrase.due(from: noon, calendar: calendar), ReminderDue(date: try date(day, hour), hasTime: true), title
+            )
+        }
     }
 
     func testDueTimeHasNoSeconds() throws {
