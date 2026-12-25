@@ -6,12 +6,15 @@ struct ReminderRowView: View {
     /// True while every list is showing, so rows say which one they belong to.
     let showsList: Bool
     let now: Date
+    let isEditing: Bool
     let onToggle: () -> Void
+    let onEdit: () -> Void
 
     @Environment(\.theme) private var theme
+    @State private var isHovering = false
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 2) {
             Button(action: onToggle) {
                 CompletionMark(isCompleted: item.isCompleted, listColor: list?.color)
                     .frame(width: 30, height: 36)
@@ -20,6 +23,26 @@ struct ReminderRowView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(item.isCompleted ? "Mark incomplete" : "Complete"): \(item.title)")
 
+            Button(action: onEdit) { text }
+                .buttonStyle(.plain)
+                .onHover { isHovering = $0 }
+                .accessibilityLabel(accessibilityText)
+                .accessibilityHint(isEditing ? "Closes the details" : "Opens the details")
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var accessibilityText: String {
+        [
+            item.title, item.due?.label(now: now), showsList ? list?.name : nil,
+            item.priority == .none ? nil : "\(item.priority.name) priority",
+            item.alert == .none ? nil : "Has notification", item.repeats == .never ? nil : "Repeats",
+        ].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    /// Everything right of the checkbox. A click opens the details.
+    private var text: some View {
+        HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     if item.priority != .none {
@@ -41,7 +64,12 @@ struct ReminderRowView: View {
                 ListBadge(list: list)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.horizontal, 6)
+        .frame(minHeight: 36)
+        .background(
+            theme.tint.color.opacity(isEditing ? 0.16 : isHovering ? 0.08 : 0), in: .rect(cornerRadius: 7)
+        )
+        .contentShape(.rect)
     }
 
     private var metadata: some View {
@@ -50,7 +78,10 @@ struct ReminderRowView: View {
                 Text(due.label(now: now))
             }
             if item.alert != .none {
-                Image(systemName: "bell").accessibilityLabel("Has notification")
+                Image(systemName: "bell")
+            }
+            if item.repeats != .never {
+                Image(systemName: "repeat")
             }
         }
         .font(.system(size: 11))

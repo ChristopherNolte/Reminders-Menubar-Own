@@ -5,10 +5,21 @@ import Observation
 @MainActor
 @Observable
 final class RemindersViewModel {
-    var category: ReminderCategory = .all
+    var category: ReminderCategory = .all {
+        didSet { if category != oldValue { filterChanged() } }
+    }
     /// Nil shows every list.
-    var selectedListID: ReminderList.ID?
+    var selectedListID: ReminderList.ID? {
+        didSet { if selectedListID != oldValue { filterChanged() } }
+    }
     var isShowingSettings = false
+
+    /// The reminder being typed into the add field, or nil while the field is empty.
+    var newReminder: ReminderDraft?
+    /// The reminder whose details are open.
+    var edit: ReminderEdit?
+    /// Set when the user tries to leave an edit that has unsaved changes.
+    private(set) var asksToFinishEdit = false
 
     private(set) var lists: [ReminderList] = []
     private(set) var items: [ReminderItem] = []
@@ -26,6 +37,10 @@ final class RemindersViewModel {
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
     private var defaultListID: ReminderList.ID?
+    /// What `newReminder` started from, to tell whether the user set any details.
+    @ObservationIgnored private var newReminderDefaults: ReminderDraft?
+    /// Keeps a second Return or click from saving twice.
+    @ObservationIgnored private var isSaving = false
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var latestLoad = 0
@@ -42,7 +57,7 @@ final class RemindersViewModel {
         if case RemindersDataSourceError.accessDenied? = loadError { true } else { false }
     }
 
-    var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items) }
+    var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items, editing: edit?.id) }
 
     var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items) }
 
@@ -86,14 +101,113 @@ final class RemindersViewModel {
         }
     }
 
-    /// Returns whether the reminder was saved, so the caller knows to keep the text if not.
-    @discardableResult
-    func add(title: String) async -> Bool {
-        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    // MARK: Adding
+
+    /// The text in the add field. Typing opens the details, and emptying the field closes them
+    /// unless some were set.
+    var newTitle: String {
+        get { newReminder?.title ?? "" }
+        set {
+            guard newValue != newTitle else { return }
+            // Only one set of details is open at a time.
+            if !newValue.isEmpty { closeEdit() }
+            if newReminder == nil { startNewReminder() }
+            newReminder?.title = newValue
+            if newValue.isEmpty, !hasNewDetails { newReminder = nil }
+        }
+    }
+
+    var isShowingNewDetails: Bool { newReminder != nil && edit == nil }
+
+    private var hasNewDetails: Bool {
+        guard var details = newReminder, let newReminderDefaults else { return false }
+        details.title = newReminderDefaults.title
+        return details != newReminderDefaults
+    }
+
+    private func startNewReminder() {
         // All adds to the default list from the Reminders app.
-        guard !title.isEmpty, let listID = selectedListID ?? defaultListID ?? lists.first?.id else { return false }
-        let draft = ReminderDraft(title: title, listID: listID, category: category, now: now())
-        return await perform { try await self.dataSource.add(draft) }
+        let listID = selectedListID ?? defaultListID ?? lists.first?.id ?? ""
+        newReminderDefaults = ReminderDraft(title: "", listID: listID, category: category, now: now())
+        newReminder = newReminderDefaults
+    }
+
+    /// The defaults depend on the tab and category, so follow them until the user sets something.
+    private func updateNewReminderDefaults() {
+        guard let title = newReminder?.title, !hasNewDetails else { return }
+        startNewReminder()
+        newReminder?.title = title
+    }
+
+    func cancelNewReminder() { newReminder = nil }
+
+    /// Returns whether the reminder was saved. If not, the text and details stay.
+    @discardableResult
+    func addNewReminder() async -> Bool {
+        guard let submitted = newReminder, submitted.hasTitle, !submitted.listID.isEmpty, !isSaving else { return false }
+        isSaving = true
+        defer { isSaving = false }
+        let isSaved = await perform { try await self.dataSource.add(submitted.trimmed) }
+        // Keep what was typed meanwhile.
+        if isSaved, newReminder == submitted { newReminder = nil }
+        return isSaved
+    }
+
+    // MARK: Editing
+
+    /// A click on a reminder's text: opens its details, or closes them again.
+    func toggleEdit(of item: ReminderItem) {
+        let wasOpen = edit?.id == item.id
+        guard closeEdit(), !wasOpen else { return }
+        edit = ReminderEdit(item)
+    }
+
+    /// Closes the details, unless that would lose changes. Then it asks to save or cancel first.
+    @discardableResult
+    private func closeEdit() -> Bool {
+        asksToFinishEdit = edit?.hasChanges == true
+        if !asksToFinishEdit { edit = nil }
+        return !asksToFinishEdit
+    }
+
+    func cancelEdit() {
+        edit = nil
+        asksToFinishEdit = false
+    }
+
+    func saveEdit() async {
+        guard let submitted = edit, submitted.draft.hasTitle, !isSaving else { return }
+        guard submitted.hasChanges else { return cancelEdit() }
+        let original = submitted.original
+        let draft = submitted.draft.title == original.title ? submitted.draft : submitted.draft.trimmed
+        isSaving = true
+        defer { isSaving = false }
+        let isSaved = await perform {
+            try await self.dataSource.update(submitted.id, from: original, to: draft)
+        }
+        if isSaved, edit == submitted { cancelEdit() }
+    }
+
+    func deleteEditedReminder() async {
+        guard let id = edit?.id, !isSaving else { return }
+        isSaving = true
+        defer { isSaving = false }
+        if await perform({ try await self.dataSource.delete(id) }), edit?.id == id { cancelEdit() }
+    }
+
+    private func filterChanged() {
+        closeEdit()
+        updateNewReminderDefaults()
+    }
+
+    /// Picks up changes made elsewhere, but never replaces what the user is editing.
+    private func updateEdit() {
+        guard let edit else { return }
+        if let item = items.first(where: { $0.id == edit.id }) {
+            if !edit.hasChanges { self.edit = ReminderEdit(item) }
+        } else {
+            cancelEdit()
+        }
     }
 
     func toggleCompletion(of item: ReminderItem) async {
@@ -132,6 +246,8 @@ final class RemindersViewModel {
             self.defaultListID = defaultListID
             self.items = items
             loadError = nil
+            updateEdit()
+            updateNewReminderDefaults()
         } catch {
             guard thisLoad == latestLoad else { return }
             loadError = error

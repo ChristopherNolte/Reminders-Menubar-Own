@@ -151,8 +151,10 @@ final class ThemeTests: XCTestCase {
             defaults: try makeDefaults(), now: { clock.now }
         )
 
-        for screen in ["", "settings", "timer"] {
+        for screen in ["", "settings", "timer", "new", "edit"] {
             model.isShowingSettings = screen == "settings"
+            model.newTitle = screen == "new" ? "Buy archival ink" : ""
+            if screen == "edit" { model.toggleEdit(of: model.items[0]) }
             if screen == "timer" {
                 pomodoro.startOrPause()
                 clock.now += 9 * 60 + 18

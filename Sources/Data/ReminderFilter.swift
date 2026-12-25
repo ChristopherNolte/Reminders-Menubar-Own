@@ -8,10 +8,10 @@ struct ReminderFilter {
     var now: Date
     var calendar: Calendar = .current
 
-    /// The rows to show, in display order.
-    func visibleItems(in items: [ReminderItem]) -> [ReminderItem] {
+    /// The rows to show, in display order. The reminder being edited stays, whatever the filter says.
+    func visibleItems(in items: [ReminderItem], editing editedID: ReminderItem.ID? = nil) -> [ReminderItem] {
         items
-            .filter { isInList($0) && isVisible($0) }
+            .filter { $0.id == editedID || (isInList($0) && isVisible($0)) }
             .enumerated()
             .sorted { a, b in
                 // Fall back to the store's order. `sorted` doesn't promise to be stable.

@@ -23,6 +23,15 @@ enum ReminderPriority: Int, CaseIterable, Sendable {
         }
     }
 
+    var name: String {
+        switch self {
+        case .none: "None"
+        case .low: "Low"
+        case .medium: "Medium"
+        case .high: "High"
+        }
+    }
+
     var marks: String {
         switch self {
         case .none: ""
@@ -48,6 +57,42 @@ enum AlertOption: CaseIterable, Sendable {
         case .thirtyMinutes: -30 * 60
         case .oneHour: -60 * 60
         case .oneDay: -24 * 60 * 60
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .none: "None"
+        case .atTime: "At due time"
+        case .fiveMinutes: "5 min before"
+        case .fifteenMinutes: "15 min before"
+        case .thirtyMinutes: "30 min before"
+        case .oneHour: "1 hour before"
+        case .oneDay: "1 day before"
+        case .custom: "Custom"
+        }
+    }
+}
+
+enum RepeatOption: CaseIterable, Sendable {
+    case never, daily, weekdays, weekends, weekly, everyTwoWeeks
+    case monthly, everyThreeMonths, everySixMonths, yearly
+    /// A rule set elsewhere that matches none of these, such as one with an end date.
+    case custom
+
+    var name: String {
+        switch self {
+        case .never: "Never"
+        case .daily: "Daily"
+        case .weekdays: "Weekdays"
+        case .weekends: "Weekends"
+        case .weekly: "Weekly"
+        case .everyTwoWeeks: "Every 2 weeks"
+        case .monthly: "Monthly"
+        case .everyThreeMonths: "Every 3 months"
+        case .everySixMonths: "Every 6 months"
+        case .yearly: "Yearly"
+        case .custom: "Custom"
         }
     }
 }
@@ -113,6 +158,7 @@ struct ReminderItem: Identifiable, Hashable, Sendable {
     var listID: ReminderList.ID
     var due: ReminderDue?
     var alert: AlertOption = .none
+    var repeats: RepeatOption = .never
     var priority: ReminderPriority = .none
     var isCompleted = false
     /// Can be nil even when completed: EventKit allows it for other clients' reminders.
@@ -129,11 +175,25 @@ struct ReminderItem: Identifiable, Hashable, Sendable {
     }
 }
 
-/// What quick-add hands to a store. The store assigns the id.
+/// The details the user can fill in, for a new reminder or an existing one.
 struct ReminderDraft: Hashable, Sendable {
     var title: String
+    var notes = ""
     var listID: ReminderList.ID
-    var due: ReminderDue?
+    private(set) var due: ReminderDue?
+    var alert: AlertOption = .none
+    var repeats: RepeatOption = .never
+    var priority: ReminderPriority = .none
+
+    init(_ item: ReminderItem) {
+        title = item.title
+        notes = item.notes
+        listID = item.listID
+        due = item.due
+        alert = item.alert
+        repeats = item.repeats
+        priority = item.priority
+    }
 
     /// The defaults for a reminder added while `category` is showing.
     init(
@@ -153,6 +213,64 @@ struct ReminderDraft: Hashable, Sendable {
         due = calendar.date(byAdding: .day, value: daysAhead, to: today)
             .map { ReminderDue(date: $0, hasTime: false) }
     }
+
+    var hasTitle: Bool { !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// Without spaces and line breaks around the title.
+    var trimmed: ReminderDraft {
+        var draft = self
+        draft.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return draft
+    }
+
+    /// Changes the due date, along with the details that only make sense with one.
+    mutating func setDue(_ newDue: ReminderDue?) {
+        let hadTime = due?.hasTime == true
+        due = newDue
+        // Apple Reminders can't repeat a reminder that has no date.
+        if newDue == nil { repeats = .never }
+        // A custom alert may be for a place, so it stays.
+        guard alert != .custom else { return }
+        if newDue?.hasTime != true {
+            if hadTime { alert = .none }
+        } else if !hadTime {
+            // As in Apple Reminders, a time comes with a notification.
+            alert = .atTime
+        }
+    }
+
+    mutating func setHasDate(_ hasDate: Bool, now: Date, calendar: Calendar = .current) {
+        setDue(hasDate ? ReminderDue(date: calendar.startOfDay(for: now), hasTime: false) : nil)
+    }
+
+    /// Adds the next full hour as the time, or removes the time. Without a date it also sets today.
+    mutating func setHasTime(_ hasTime: Bool, now: Date, calendar: Calendar = .current) {
+        let day = calendar.startOfDay(for: due?.date ?? now)
+        guard hasTime else {
+            setDue(due == nil ? nil : ReminderDue(date: day, hasTime: false))
+            return
+        }
+        // Late in the evening the next full hour is tomorrow's, so stop at 23:00.
+        let hour = min(calendar.component(.hour, from: now) + 1, 23)
+        let date = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) ?? day
+        setDue(ReminderDue(date: date, hasTime: true))
+    }
+}
+
+/// An existing reminder while the user edits its details.
+struct ReminderEdit: Hashable, Sendable {
+    let id: ReminderItem.ID
+    /// The details before the user changed anything. Only what differs is saved.
+    let original: ReminderDraft
+    var draft: ReminderDraft
+
+    init(_ item: ReminderItem) {
+        id = item.id
+        original = ReminderDraft(item)
+        draft = original
+    }
+
+    var hasChanges: Bool { draft != original }
 }
 
 enum ReminderCategory: String, CaseIterable, Identifiable, Sendable {

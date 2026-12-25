@@ -66,6 +66,72 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertTrue(items.contains { !$0.isCompleted && $0.due != first.due })
     }
 
+    func testEveryDetailIsSavedAndReadBack() async throws {
+        let live = LiveRemindersStore()
+        var draft = ReminderDraft(title: "Buy ink", listID: list.calendarIdentifier, category: .all, now: Date())
+        draft.setHasTime(true, now: Date())
+        draft.notes = "Black\nand blue"
+        draft.priority = .medium
+        for (alert, repeats) in zip(
+            [AlertOption.none, .atTime, .fiveMinutes, .fifteenMinutes, .thirtyMinutes, .oneHour, .oneDay, .atTime, .atTime, .atTime],
+            RepeatOption.allCases.filter { $0 != .custom }
+        ) {
+            draft.alert = alert
+            draft.repeats = repeats
+            try await live.add(draft)
+            let item = try await onlyItem(in: live)
+            XCTAssertEqual(ReminderDraft(item), draft)
+            try await live.delete(item.id)
+        }
+        let left = try await items(in: live)
+        XCTAssertEqual(left, [])
+    }
+
+    func testEditingKeepsWhatTheAppDoesNotShow() async throws {
+        let live = LiveRemindersStore()
+        let due = ReminderDue(date: Date(timeIntervalSince1970: 1_900_000_800), hasTime: true)
+        let reminder = EKReminder(eventStore: eventStore)
+        reminder.title = "Water the ferns"
+        reminder.calendar = list
+        reminder.dueDateComponents = due.components()
+        reminder.addAlarm(EKAlarm(absoluteDate: due.date))
+        reminder.addAlarm(EKAlarm(absoluteDate: due.date.addingTimeInterval(-7200)))
+        reminder.addRecurrenceRule(EKRecurrenceRule(
+            recurrenceWith: .daily, interval: 4, end: EKRecurrenceEnd(occurrenceCount: 9)
+        ))
+        try eventStore.save(reminder, commit: true)
+
+        let item = try await onlyItem(in: live)
+        XCTAssertEqual(item.repeats, .custom)
+        let original = ReminderDraft(item)
+        var draft = original
+        draft.title = "Water the ferns and the monstera"
+        draft.setDue(ReminderDue(date: due.date.addingTimeInterval(86_400), hasTime: true))
+        try await live.update(item.id, from: original, to: draft)
+
+        let saved = try XCTUnwrap(EKEventStore().calendarItem(withIdentifier: item.id) as? EKReminder)
+        XCTAssertEqual(saved.title, draft.title)
+        XCTAssertEqual(
+            Set((saved.alarms ?? []).compactMap(\.absoluteDate)),
+            [due.date.addingTimeInterval(86_400), due.date.addingTimeInterval(86_400 - 7200)]
+        )
+        XCTAssertEqual(saved.recurrenceRules?.first?.interval, 4)
+        XCTAssertEqual(saved.recurrenceRules?.first?.recurrenceEnd?.occurrenceCount, 9)
+    }
+
+    func testRemovingTheDateOfARepeatingReminder() async throws {
+        let live = LiveRemindersStore()
+        var draft = ReminderDraft(title: "Buy ink", listID: list.calendarIdentifier, category: .all, now: Date())
+        draft.setHasTime(true, now: Date())
+        draft.repeats = .weekly
+        try await live.add(draft)
+        let item = try await onlyItem(in: live)
+        draft.setDue(nil)
+        try await live.update(item.id, from: ReminderDraft(item), to: draft)
+        let saved = try await onlyItem(in: live)
+        XCTAssertEqual(ReminderDraft(saved), draft)
+    }
+
     func testReportsChangesMadeElsewhere() async throws {
         let live = LiveRemindersStore()
         _ = try await live.lists()

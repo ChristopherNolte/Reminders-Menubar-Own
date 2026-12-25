@@ -91,7 +91,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - Horizontally scrollable pill strip when the user has more than 4–5 lists.
   - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
   - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
-- **Context-aware quick-add**: Focusing `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Due date, Time, Notification, Priority, List, Notes). Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
+- **Context-aware quick-add**: Typing into `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Date, Time, Notification, Repeat, Priority, List, Notes). Until an option is set, emptying the field closes the drawer again. Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
 - **Reminder rows**:
   - **Checkbox only** toggles completion (`EKReminder.isCompleted`): clicking the rosette marks the reminder done (or unchecks it) without expanding the editor.
   - **Clicking the reminder text / metadata** expands a compact **inline dropdown editor directly underneath that row** (no modal popup, minimal mouse travel) with:
@@ -100,9 +100,11 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - List selector (`EKReminder.calendar`)
     - Due date & optional due time (`EKReminder.dueDateComponents`)
     - Notification / alert (`EKAlarm(relativeOffset:)`: None, at time, 5/15/30 min before, 1 hr before, 1 day before)
+    - Repeat (`EKRecurrenceRule`: Never, Daily, Weekdays, Weekends, Weekly, Every 2 weeks, Monthly, Every 3 or 6 months, Yearly). It needs a date, as in Apple Reminders.
     - Priority (`EKReminder.priority`: None, Low, Medium, High)
     - Delete, Cancel, and Save actions
-  - Only one inline editor is open at a time; pressing `Esc` collapses it.
+  - Only one inline editor is open at a time; pressing `Esc` collapses it. With unsaved changes, clicking elsewhere in the popover asks to save or cancel first.
+  - Save writes only the details that changed. Alerts and repeat rules that match none of the choices show as `Custom` and are kept, and alerts at a fixed time move with the due date.
   - Show due date/time inline when present (`9:30 AM`, `Tomorrow`, etc.), plus a subtle bell (notification) indicator when set.
   - **15-second auto-hide for completed items**: outside the `Completed` category, newly completed reminders drop softly to the bottom of the list with a subtle countdown hairline for **15 seconds** (so you can still uncheck/undo easily), then fade out of the list view while remaining completed in Apple Reminders. On launch, only reminders with `completionDate` within the last 15 seconds appear.
 - **Live sync**: Observe `.EKEventStoreChanged` to stay updated with Apple Reminders and iCloud.
@@ -164,6 +166,7 @@ Reminders-Menubar-Own/
 - **Which reminders a build shows**: Release uses Apple Reminders. Debug, which also hosts the tests, uses the sample data.
 - **Distribution**: Direct download without the App Sandbox. For now the app is signed ad hoc, with the fixed requirement in `signing.requirements`, so that macOS keeps the Reminders permission across updates. The requirement names only the bundle identifier, so another program on the same Mac could claim that identifier and reuse the permission. Before sharing the app with others, turn on the Hardened Runtime, sign with Developer ID and notarize. The Mac App Store would require the sandbox and is not a v1 target.
 - **Flagged is not in v1**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. The AppleScript route took about 11 seconds per read on macOS 15.8.5 with 478 reminders, even for a single flag. Do not store flags only in the app, because they would disagree with Reminders. Revisit if a fast supported route appears.
+- **Other details EventKit leaves out**: tags, subtasks, sections, images, the URL shown in Reminders, and "When Messaging a Person". Editing a reminder here leaves them alone. Alerts for a place are available but not offered yet; existing ones show as `Custom`.
 - **macOS Focus**: No public API for switching Focus was found, so the app runs shortcuts with `/usr/bin/shortcuts run "<name>"` (exit code 0 on success, 1 on error). Switching both ways worked from Terminal on macOS 15.8.5; repeat the check from the signed app.
   - The shortcuts are named `Focus On` and `Focus Off`. Not done yet: ship them ready-made, one that turns Do Not Disturb on and one that turns it off, never a toggle. Create and export them on a Mac. The switch in Settings would then open each one in Shortcuts, where the user clicks **Add Shortcut**.
   - Do Not Disturb is the default because every Mac has it. A user who wants another Focus edits the shortcuts.

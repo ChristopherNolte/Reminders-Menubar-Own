@@ -27,7 +27,7 @@ targets:
       # and without it macOS refuses access to Reminders and never asks.
       path: Info.plist
       properties:
-        NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add or check off.
+        NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add, change or check off.
     settings:
       base:
         INFOPLIST_KEY_CFBundleDisplayName: Reminders Menu Bar

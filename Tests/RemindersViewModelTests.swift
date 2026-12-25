@@ -5,9 +5,11 @@ import XCTest
 final class RemindersViewModelTests: XCTestCase {
     private let clock = TestClock()
 
+    private var store: MockRemindersStore!
+
     private func makeModel(items: [ReminderItem]) async -> RemindersViewModel {
         let clock = clock
-        let store = MockRemindersStore(items: items, now: { clock.now })
+        store = MockRemindersStore(items: items, now: { clock.now })
         let model = RemindersViewModel(dataSource: store, now: { clock.now })
         await model.refresh()
         return model
@@ -71,13 +73,140 @@ final class RemindersViewModelTests: XCTestCase {
         let model = await makeModel(items: [])
         model.selectedListID = "studio"
 
-        let addedBlank = await model.add(title: "   ")
+        model.newTitle = "   "
+        let addedBlank = await model.addNewReminder()
         XCTAssertFalse(addedBlank)
-        let added = await model.add(title: " Buy ink ")
+        model.newTitle = " Buy ink "
+        let added = await model.addNewReminder()
         XCTAssertTrue(added)
 
         XCTAssertEqual(model.items.map(\.title), ["Buy ink"])
         XCTAssertEqual(model.items.map(\.listID), ["studio"])
+    }
+
+    // MARK: Details of a new reminder
+
+    func testTypingOpensTheDetailsAndEmptyingTheFieldClosesThem() async {
+        let model = await makeModel(items: [])
+        XCTAssertFalse(model.isShowingNewDetails)
+        model.newTitle = "B"
+        XCTAssertTrue(model.isShowingNewDetails)
+        XCTAssertEqual(model.newReminder?.listID, "home")
+        model.newTitle = ""
+        XCTAssertFalse(model.isShowingNewDetails)
+
+        model.newTitle = "B"
+        model.newReminder?.priority = .high
+        model.newTitle = ""
+        XCTAssertTrue(model.isShowingNewDetails, "Details the user set survive retyping the title")
+    }
+
+    func testNewReminderIsSavedWithItsDetails() async throws {
+        let model = await makeModel(items: [])
+        model.newTitle = "Buy ink"
+        model.newReminder?.setHasTime(true, now: clock.now)
+        model.newReminder?.alert = .oneHour
+        model.newReminder?.repeats = .monthly
+        model.newReminder?.priority = .low
+        model.newReminder?.notes = "Black"
+        model.newReminder?.listID = "studio"
+        let draft = try XCTUnwrap(model.newReminder)
+        await model.addNewReminder()
+
+        XCTAssertEqual(model.items.map { ReminderDraft($0) }, [draft])
+        XCTAssertNil(model.newReminder)
+    }
+
+    func testDefaultsFollowTheTabUntilADetailIsSet() async {
+        let model = await makeModel(items: [])
+        model.newTitle = "Buy ink"
+        model.selectedListID = "studio"
+        XCTAssertEqual(model.newReminder?.listID, "studio")
+        XCTAssertEqual(model.newTitle, "Buy ink")
+
+        model.newReminder?.priority = .high
+        model.selectedListID = "design"
+        XCTAssertEqual(model.newReminder?.listID, "studio")
+    }
+
+    func testFailedAddKeepsTheTextAndDetails() async {
+        let model = await makeModel(items: [])
+        model.newTitle = "Buy ink"
+        model.newReminder?.priority = .high
+        let draft = model.newReminder
+        store.error = RemindersDataSourceError.listNotFound
+        let added = await model.addNewReminder()
+        XCTAssertFalse(added)
+        XCTAssertEqual(model.newReminder, draft)
+    }
+
+    // MARK: Details of an existing reminder
+
+    private var twoItems: [ReminderItem] {
+        [ReminderItem(id: "a", title: "A", listID: "home"), ReminderItem(id: "b", title: "B", listID: "home")]
+    }
+
+    func testClickingOpensClosesAndSwitchesTheDetails() async {
+        let model = await makeModel(items: twoItems)
+        model.toggleEdit(of: model.items[0])
+        XCTAssertEqual(model.edit?.id, "a")
+        model.toggleEdit(of: model.items[1])
+        XCTAssertEqual(model.edit?.id, "b")
+        model.toggleEdit(of: model.items[1])
+        XCTAssertNil(model.edit)
+    }
+
+    func testUnsavedChangesAreNotLostByClickingElsewhere() async {
+        let model = await makeModel(items: twoItems)
+        model.toggleEdit(of: model.items[0])
+        model.edit?.draft.title = "Changed"
+
+        model.toggleEdit(of: model.items[1])
+        model.newTitle = "New"
+        model.selectedListID = "studio"
+        await model.refresh()
+        XCTAssertEqual(model.edit?.draft.title, "Changed")
+        XCTAssertTrue(model.asksToFinishEdit)
+        XCTAssertEqual(model.visibleItems.map(\.id), ["a"], "It stays in view in another list")
+
+        model.cancelEdit()
+        XCTAssertFalse(model.asksToFinishEdit)
+        XCTAssertTrue(model.isShowingNewDetails)
+        XCTAssertEqual(model.items.map(\.title), ["A", "B"])
+    }
+
+    func testSavingWritesOnlyWhatChanged() async throws {
+        let model = await makeModel(items: twoItems)
+        model.toggleEdit(of: model.items[0])
+        model.edit?.draft.title = " Changed "
+        // Meanwhile, the notes change on another device.
+        let original = ReminderDraft(model.items[0])
+        var elsewhere = original
+        elsewhere.notes = "From my phone"
+        try await store.update("a", from: original, to: elsewhere)
+
+        await model.saveEdit()
+        XCTAssertNil(model.edit)
+        XCTAssertEqual(model.items[0].title, "Changed")
+        XCTAssertEqual(model.items[0].notes, "From my phone")
+    }
+
+    func testFailedSaveKeepsTheEdit() async {
+        let model = await makeModel(items: twoItems)
+        model.toggleEdit(of: model.items[0])
+        model.edit?.draft.priority = .high
+        store.error = RemindersDataSourceError.listNotFound
+        await model.saveEdit()
+        XCTAssertEqual(model.edit?.draft.priority, .high)
+        XCTAssertNotNil(model.changeErrorMessage)
+    }
+
+    func testDeleting() async {
+        let model = await makeModel(items: twoItems)
+        model.toggleEdit(of: model.items[0])
+        await model.deleteEditedReminder()
+        XCTAssertEqual(model.items.map(\.id), ["b"])
+        XCTAssertNil(model.edit)
     }
 
     func testAllTabClearsTheListAndTheCategory() async {

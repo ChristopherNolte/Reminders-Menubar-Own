@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Adds a reminder on Return, with defaults from the active category and list.
+/// Typing here opens the details below, filled in from the active category and list. Return adds the reminder.
 struct QuickAddBar: View {
-    let model: RemindersViewModel
+    @Bindable var model: RemindersViewModel
     @Environment(\.theme) private var theme
-    @State private var title = ""
 
     var body: some View {
         HStack(spacing: 10) {
@@ -14,13 +13,13 @@ struct QuickAddBar: View {
                 .accessibilityHidden(true)
             TextField(
                 "Add a reminder",
-                text: $title,
+                text: $model.newTitle,
                 prompt: Text("Add a reminder...").foregroundStyle(theme.palette.inkMuted.color)
             )
             .textFieldStyle(.plain)
             .font(.system(size: 13.5))
             .foregroundStyle(theme.palette.ink.color)
-            .onSubmit(submit)
+            .onSubmit { Task { await model.addNewReminder() } }
         }
         .padding(.horizontal, 12)
         .frame(height: 36)
@@ -38,16 +37,6 @@ struct QuickAddBar: View {
             if let ornament = theme.ornament {
                 Ornament.smallTwig(ornament, canvas: theme.palette.canvas)
                     .frame(width: 36, height: 14).rotationEffect(.degrees(180)).offset(x: -6, y: 6)
-            }
-        }
-    }
-
-    private func submit() {
-        let submitted = title
-        Task {
-            // Keep the text if saving failed, or if more was typed meanwhile.
-            if await model.add(title: submitted), title == submitted {
-                title = ""
             }
         }
     }
