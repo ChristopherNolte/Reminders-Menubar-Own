@@ -36,6 +36,10 @@ final class RemindersViewModel {
 
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
+    private let listOrder: ListOrder
+    private var rounds: ProgressRounds
+    private let defaults: UserDefaults?
+    private static let roundsKey = "progress.rounds"
     private var defaultListID: ReminderList.ID?
     /// What `newReminder` started from, to tell whether the user set any details.
     @ObservationIgnored private var newReminderDefaults: ReminderDraft?
@@ -45,8 +49,16 @@ final class RemindersViewModel {
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var latestLoad = 0
 
-    init(dataSource: any RemindersDataSource, now: @escaping () -> Date = { Date() }) {
+    /// `defaults` remembers the progress bar's rounds between launches.
+    init(
+        dataSource: any RemindersDataSource, listOrder: ListOrder = ListOrder(),
+        defaults: UserDefaults? = nil, now: @escaping () -> Date = { Date() }
+    ) {
         self.dataSource = dataSource
+        self.listOrder = listOrder
+        self.defaults = defaults
+        rounds = defaults?.data(forKey: Self.roundsKey)
+            .flatMap { try? JSONDecoder().decode(ProgressRounds.self, from: $0) } ?? ProgressRounds()
         self.now = now
         currentDate = now()
         dataSource.onChange = { [weak self] in self?.refreshSoon() }
@@ -59,7 +71,7 @@ final class RemindersViewModel {
 
     var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items, editing: edit?.id) }
 
-    var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items) }
+    var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items, rounds: rounds) }
 
     private var isBarFull: Bool { progress.total > 0 && progress.completed == progress.total }
 
@@ -84,6 +96,14 @@ final class RemindersViewModel {
 
     func list(for item: ReminderItem) -> ReminderList? {
         lists.first { $0.id == item.listID }
+    }
+
+    /// Moves a list's tab to `index` among the lists, and remembers the new order.
+    func moveList(_ id: ReminderList.ID, to index: Int) {
+        guard let current = lists.firstIndex(where: { $0.id == id }), lists.indices.contains(index),
+              current != index else { return }
+        lists.insert(lists.remove(at: current), at: index)
+        listOrder.save(lists)
     }
 
     func refresh() async {
@@ -242,9 +262,11 @@ final class RemindersViewModel {
             let items = try await dataSource.reminders()
             // A load that started later has newer data.
             guard thisLoad == latestLoad else { return }
-            self.lists = lists
+            self.lists = listOrder.sorted(lists)
             self.defaultListID = defaultListID
             self.items = items
+            rounds.update(items: items, now: now())
+            defaults?.set(try? JSONEncoder().encode(rounds), forKey: Self.roundsKey)
             loadError = nil
             updateEdit()
             updateNewReminderDefaults()

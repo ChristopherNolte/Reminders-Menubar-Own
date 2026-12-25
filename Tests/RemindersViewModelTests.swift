@@ -282,3 +282,11 @@ final class RemindersViewModelTests: XCTestCase {
         XCTAssertEqual(model.items.map(\.title), ["From my phone"])
     }
 }
+
+extension RemindersViewModel {
+    /// Types a title into the add field and presses Return.
+    func add(title: String) async {
+        newTitle = title
+        await addNewReminder()
+    }
+}

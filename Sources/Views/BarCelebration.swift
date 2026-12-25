@@ -75,9 +75,12 @@ struct CelebrationFrame: View {
     private func drawGlow(in context: GraphicsContext, bar: CGRect, elapsed: Double) {
         let strength = sin(.pi * min(elapsed / 1.3, 1))
         var glow = context
-        glow.opacity = 0.6 * strength
-        glow.addFilter(.blur(radius: 5))
-        glow.fill(Capsule().path(in: bar.insetBy(dx: -1, dy: -2)), with: .color(colors[0]))
+        glow.opacity = 0.07 * strength
+        // Layers instead of a blur filter, which needs a graphics feature some Macs lack.
+        for spread in 1...7 {
+            let layer = bar.insetBy(dx: -Double(spread), dy: -Double(spread))
+            glow.fill(Capsule().path(in: layer), with: .color(colors[0]))
+        }
     }
 
     private func drawGleam(in context: GraphicsContext, bar: CGRect, elapsed: Double) {

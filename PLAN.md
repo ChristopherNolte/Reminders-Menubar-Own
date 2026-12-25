@@ -88,7 +88,8 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - The `All` tab always brings back every reminder, so it also clears the active category. It is highlighted only while nothing narrows the list.
   - Populated from `EKEventStore.calendars(for: .reminder)` and filter *within* the active broad category.
   - Optional leading `All` tab (user-configurable in Settings).
-  - Horizontally scrollable pill strip when the user has more than 4–5 lists.
+  - The tabs share the full width of the strip. When the names need more room, usually from about six lists on, the strip scrolls sideways.
+  - Drag a list's tab to change the order. `All` stays first, and new lists join at the end. The order is saved in this app only, because EventKit can neither read nor change the order in Apple Reminders.
   - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
   - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
 - **Context-aware quick-add**: Typing into `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Date, Time, Notification, Repeat, Priority, List, Notes). Until an option is set, emptying the field closes the drawer again. Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
@@ -109,7 +110,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - **15-second auto-hide for completed items**: outside the `Completed` category, newly completed reminders drop softly to the bottom of the list with a subtle countdown hairline for **15 seconds** (so you can still uncheck/undo easily), then fade out of the list view while remaining completed in Apple Reminders. On launch, only reminders with `completionDate` within the last 15 seconds appear.
 - **Live sync**: Observe `.EKEventStoreChanged` to stay updated with Apple Reminders and iCloud.
 - **Footer**: `[ Per-list Art Nouveau progress bar ]` · `[ Pomodoro timer pill ]` · `[ Settings gear ]`.
-  - **Per-list progress bar**: Tracks `completed / total` for the active list and category. Of the completed reminders, only those checked off today count (including items that already auto-hid after 15 seconds), so the bar starts fresh each day. In `Completed` it covers the whole history. Completing a reminder launches a **luminous light-spirit wisp** from the rosette checkbox that arcs down to the progress bar tip and dissolves in a soft golden shimmer as the bar advances.
+  - **Per-list progress bar**: Tracks `completed / total` for the active list and category. Of the completed reminders, only those checked off today count (including items that already auto-hid after 15 seconds), so the bar starts fresh each day. Each list has rounds: once everything in it is checked off, the next reminder created in or moved to that list starts a new bar at zero. `All` adds up the lists' current rounds. In `Completed` it covers the whole history. Completing a reminder launches a **luminous light-spirit wisp** from the rosette checkbox that arcs down to the progress bar tip and dissolves in a soft golden shimmer as the bar advances.
   - **Pomodoro timer** (sits between the progress bar and Settings): One pill, `▶ Focus 25:00`, that starts, pauses and resumes in the same spot and fills up as time passes. **End** appears to its left while a session or break is under way, and resets the timer.
     - The break starts by itself after each focus session. After the break the timer waits for a click.
     - The time left also shows beside the menu bar icon, which turns into a cup during breaks and a pause sign while paused. The right-click menu has the same controls.
@@ -135,6 +136,7 @@ Reminders-Menubar-Own/
 │   ├── Data/
 │   │   ├── ReminderModels.swift        # Sendable view models (ReminderCategory, ReminderItem, ReminderList, AlertOption)
 │   │   ├── RemindersDataSource.swift   # Protocol for Live vs Mock stores
+│   │   ├── ProgressRounds.swift        # Which finished reminders the progress bar still counts
 │   │   ├── LiveRemindersStore.swift    # EventKit wrapper + .EKEventStoreChanged observer
 │   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
 │   │   ├── PomodoroController.swift    # Timer state, focus/break cycle

@@ -36,64 +36,68 @@ final class LiveRemindersStore: RemindersDataSource {
 
     func add(_ draft: ReminderDraft) async throws {
         try await ensureAccess()
-        guard let list = store.calendar(withIdentifier: draft.listID) else {
-            throw RemindersDataSourceError.listNotFound
+        try write { store in
+            let reminder = EKReminder(eventStore: store)
+            reminder.calendar = try self.list(draft.listID, in: store)
+            let blank = ReminderDraft(ReminderItem(id: "", title: "", listID: draft.listID))
+            reminder.apply(draft, replacing: blank)
+            try store.save(reminder, commit: true)
         }
-        let reminder = EKReminder(eventStore: store)
-        reminder.calendar = list
-        let blank = ReminderDraft(ReminderItem(id: "", title: "", listID: draft.listID))
-        reminder.apply(draft, replacing: blank)
-        try save(reminder)
     }
 
     func update(_ id: ReminderItem.ID, from original: ReminderDraft, to draft: ReminderDraft) async throws {
         try await ensureAccess()
-        let reminder = try reminder(id)
-        if draft.listID != original.listID {
-            guard let list = store.calendar(withIdentifier: draft.listID) else {
-                throw RemindersDataSourceError.listNotFound
-            }
-            reminder.calendar = list
+        try write { store in
+            let reminder = try self.reminder(id, in: store)
+            if draft.listID != original.listID { reminder.calendar = try self.list(draft.listID, in: store) }
+            reminder.apply(draft, replacing: original)
+            try store.save(reminder, commit: true)
         }
-        reminder.apply(draft, replacing: original)
-        try save(reminder)
     }
 
     func delete(_ id: ReminderItem.ID) async throws {
         try await ensureAccess()
-        let reminder = try reminder(id)
-        do {
-            try store.remove(reminder, commit: true)
-        } catch {
-            store.reset()
-            throw error
-        }
+        try write { store in try store.remove(self.reminder(id, in: store), commit: true) }
     }
 
     func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws {
         try await ensureAccess()
-        let reminder = try reminder(id)
-        guard reminder.isCompleted != isCompleted else { return }
-        // Also sets or clears the completion date.
-        reminder.isCompleted = isCompleted
-        try save(reminder)
+        try write { store in
+            let reminder = try self.reminder(id, in: store)
+            guard reminder.isCompleted != isCompleted else { return }
+            // Also sets or clears the completion date.
+            reminder.isCompleted = isCompleted
+            try store.save(reminder, commit: true)
+        }
     }
 
-    private func reminder(_ id: ReminderItem.ID) throws -> EKReminder {
+    private func list(_ id: ReminderList.ID, in store: EKEventStore) throws -> EKCalendar {
+        guard let list = store.calendar(withIdentifier: id) else { throw RemindersDataSourceError.listNotFound }
+        return list
+    }
+
+    private func reminder(_ id: ReminderItem.ID, in store: EKEventStore) throws -> EKReminder {
         guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
             throw RemindersDataSourceError.reminderNotFound
         }
         return reminder
     }
 
-    private func save(_ reminder: EKReminder) throws {
-        do {
-            try store.save(reminder, commit: true)
-        } catch {
-            // Otherwise the store keeps the unsaved change and shows it as if it were saved.
-            store.reset()
-            throw error
-        }
+    /// Runs `change`, which also saves, with a store that hasn't read anything yet.
+    ///
+    /// Saving through the store that showed the reminders crashed inside EventKit on macOS 15.8.5,
+    /// while it converted objects attached to the reminder, such as its alarms. A new store has
+    /// none of them loaded. If saving fails, it also takes the unsaved change with it.
+    private func write(_ change: (EKEventStore) throws -> Void) throws {
+        let writer = EKEventStore()
+        try change(writer)
+        // Another store may not see the change for a moment.
+        use(writer)
+    }
+
+    private func use(_ newStore: EKEventStore) {
+        store = newStore
+        observeChanges()
     }
 
     // MARK: Access
@@ -123,8 +127,7 @@ final class LiveRemindersStore: RemindersDataSource {
         let isGranted = try await request.value
         if isGranted {
             // A store made before the user agreed can stay empty.
-            store = EKEventStore()
-            observeChanges()
+            use(EKEventStore())
         }
         return isGranted
     }
@@ -163,10 +166,13 @@ final class LiveRemindersStore: RemindersDataSource {
                 return
             }
             // EventKit promises no order, so show the oldest first.
-            let items = reminders
-                .map { (created: $0.creationDate ?? .distantPast, item: ReminderItem($0)) }
-                .sorted { ($0.created, $0.item.id) < ($1.created, $1.item.id) }
-                .map(\.item)
+            // They can only be read while their store exists, and a save may replace it meanwhile.
+            let items = withExtendedLifetime(store) {
+                reminders
+                    .map { (created: $0.creationDate ?? .distantPast, item: ReminderItem($0)) }
+                    .sorted { ($0.created, $0.item.id) < ($1.created, $1.item.id) }
+                    .map(\.item)
+            }
             continuation.resume(returning: items)
         }
     }
@@ -187,7 +193,10 @@ extension ReminderItem {
             repeats: RepeatOption(reminder.recurrenceRules ?? []),
             priority: ReminderPriority(eventKitValue: reminder.priority),
             isCompleted: reminder.isCompleted,
-            completionDate: reminder.completionDate
+            completionDate: reminder.completionDate,
+            isRepeating: reminder.hasRecurrenceRules,
+            creationDate: reminder.creationDate,
+            modificationDate: reminder.lastModifiedDate
         )
     }
 }

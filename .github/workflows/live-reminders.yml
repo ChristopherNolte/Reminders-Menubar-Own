@@ -4,8 +4,6 @@ name: Live Reminders check
 # permission prompt on a throwaway Mac, then runs the tests that write to its Reminders database.
 on:
   workflow_dispatch:
-  push: # TEMPORARY
-    branches: [claude/project-thread-5pl0ks]
 
 permissions:
   contents: read

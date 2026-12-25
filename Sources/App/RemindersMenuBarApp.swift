@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let model = RemindersViewModel(dataSource: Self.makeDataSource())
+        let model = RemindersViewModel(dataSource: Self.makeDataSource(), defaults: .standard)
         statusBarController = StatusBarController(
             model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro, updater: updater
         )

@@ -163,6 +163,9 @@ struct ReminderItem: Identifiable, Hashable, Sendable {
     var isCompleted = false
     /// Can be nil even when completed: EventKit allows it for other clients' reminders.
     var completionDate: Date?
+    var isRepeating = false
+    var creationDate: Date?
+    var modificationDate: Date?
 
     /// When a completed reminder drops out of view, or nil if it is open or has no completion date.
     var graceEnd: Date? {
