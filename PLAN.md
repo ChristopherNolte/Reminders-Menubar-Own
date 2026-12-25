@@ -1,34 +1,37 @@
 # Reminders Menu Bar — Plan & Design System
 
-A minimalist macOS menu bar app for Apple Reminders with a choice of **seven skins**, each in a **light and a dark version**.
+A minimalist macOS menu bar app for Apple Reminders with **three styles** and **six color schemes**, all in **light and dark**.
 
 ## 1. Design Direction
 
 ### Skins
 
-The skin is picked in Settings. `docs/preview.html` holds the exact color tokens for all 14 versions.
+Settings has three short rows, and `docs/preview.html` holds the exact color tokens for every combination.
 
-| # | Skin | Light | Dark | Layout |
-| --- | --- | --- | --- | --- |
-| 1 | **Clear** (default) | Frosted white | Frosted graphite | Panel: translucent, checkboxes take their list's color |
-| 2 | **Porcelain** | Cool white, cobalt | Midnight blue | Fine |
-| 3 | **Sage** | Soft grey-green, forest | Deep forest | Fine |
-| 4 | **Rosewood** | Powder rose, burgundy | Dark wine | Fine |
-| 5 | **Art Nouveau** | Parchment | Nocturne | Botanical: brass double frame, flourishes, rosette checkboxes |
-| 6 | **Iris** | Pale lilac, aubergine | Deep violet | Fine |
-| 7 | **Onyx** | Neutral white, bronze | Near black, champagne | Fine |
+1. **Style** sets layout, type and ornament.
+   - **Clear** (default): translucent macOS panel, checkboxes take their list's color. It has one color scheme, so the Color row is hidden.
+   - **Classic**: centered serif title, a single hairline frame, thin round checkboxes.
+   - **Art Nouveau**: brass double frame, botanical flourishes, rosette checkboxes.
+2. **Color** applies to Classic and Art Nouveau, and is remembered when switching styles.
+3. **Appearance**: `Auto` (follows macOS, default), `Light` or `Dark`.
 
-**Fine** is one shared layout: a centered serif title, a single hairline frame and thin round checkboxes. Its five skins differ only in color.
+| Color | Light | Dark | Art Nouveau frame and flourishes |
+| --- | --- | --- | --- |
+| **Parchment** (default) | Warm ivory, brass | Olive black | Brass, sage leaves |
+| **Porcelain** | Cool white, cobalt | Midnight blue | Silver blue, blue leaves |
+| **Sage** | Soft grey-green, forest | Deep forest | Soft brass, green leaves |
+| **Rosewood** | Powder rose, burgundy | Dark wine | Rose gold, rose petals |
+| **Iris** | Pale lilac, aubergine | Deep violet | Violet, lilac petals |
+| **Onyx** | Neutral white, bronze | Near black | Champagne, grey leaves |
 
-- **Appearance** is a separate setting: `Auto` (follows macOS, default), `Light` or `Dark`. It applies to whichever skin is active.
-- A skin never changes the order of elements, wording or behavior.
-- Outside Art Nouveau, list badges are computed: the list's own color mixed into the skin's canvas (background) and ink (text).
+- None of these settings changes the order of elements, wording or behavior.
+- List badges are computed, except in Parchment, which has hand-picked values: the list's own color mixed into the canvas (background) and ink (text).
 - Heading fonts all ship with macOS (SF Pro, New York, Didot), so none need bundling.
-- In Swift, model a skin as one value type (color tokens plus one of three layouts) with a light and a dark instance. Views read the active skin instead of `ArtNouveauTheme` directly.
+- In Swift, model this as two independent values: a style (layout choices) and a color scheme (tokens, with a light and a dark instance). Views read the active pair instead of `ArtNouveauTheme` directly.
 
 ### Art Nouveau reference
 
-The rest of this section describes skin 5 only.
+The rest of this section describes the Art Nouveau style in Parchment only.
 
 Reference aesthetic: warm ivory/parchment popover with a thin antique-brass double frame, delicate corner botanical flourishes, a serif `REMINDERS` header, and a calm, airy task list using clean system sans-serif typography.
 
@@ -108,7 +111,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - **Per-list progress bar**: Tracks `completed / total` for the active list (including items that already auto-hid after 15 seconds). Completing a reminder launches a **luminous light-spirit wisp** from the rosette checkbox that arcs down to the progress bar tip and dissolves in a soft golden shimmer as the bar advances.
   - **Pomodoro timer** (sits between the progress bar and Settings): Compact timer pill (`25:00` default, configurable work/break presets) with start/pause and reset controls. When active, optionally triggers a chosen macOS Focus mode.
 - **Settings**:
-  - **Skin** (seven options, see section 1) and **Appearance** (`Auto`, `Light`, `Dark`).
+  - **Style**, **Color** and **Appearance** (see section 1).
   - Default list for quick-add on `All`, visible/ordered list tabs, Launch at Login.
   - **Pomodoro & Mac Focus**: Work/break duration preset (`15/5`, `25/5`, `50/10`), toggle to **Enable Mac Focus while timer is active**, and Focus Mode selector (via Apple Shortcuts — see note below).
 

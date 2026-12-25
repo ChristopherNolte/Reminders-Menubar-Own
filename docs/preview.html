@@ -6,15 +6,17 @@
   <title>Reminders Menu Bar — Preview</title>
   <style>
     /*
-     * Skins. Every skin is one data-skin value with a light and a dark token block.
-     * The blocks match any element carrying both attributes, not only the stage, so the
-     * swatches in Settings read their colors from the same place as the real thing.
-     * Skins share three layouts (data-layout): "panel" for Clear, "fine" for the plain color
-     * schemes and "botanical" for Art Nouveau. See "Skin layouts" further down. Order in the picker comes from SKINS in the script.
+     * Appearance has three independent parts, each an attribute on the stage:
+     *   data-style  layout, type and ornament: "clear", "classic" or "art-nouveau"
+     *   data-color  one of the color schemes below. Classic and Art Nouveau share them all,
+     *               Clear always uses its own ("clear").
+     *   data-mode   "light" or "dark"
+     * Color blocks match any element with both data-color and data-mode, not only the stage, so
+     * the swatches in Settings read their colors from the same place as the real thing.
      */
 
-    /* Shared defaults, derived from each skin's own colors unless a skin overrides them */
-    [data-skin] {
+    /* Shared defaults, derived from each color scheme unless it overrides them */
+    [data-color] {
       --an-card-radius: 18px;
       --an-heading-font: ui-serif, "New York", "Iowan Old Style", Palatino, Georgia, serif;
       --an-body-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
@@ -31,7 +33,7 @@
       --an-glow-core: #ffffff;
       --an-pill-shadow: none;
 
-      /* List colors: muted hues, mixed into the skin's own canvas and ink */
+      /* List colors: muted hues, mixed into the scheme's own canvas and ink */
       --an-list-home: #6b9169;
       --an-list-studio: #b8964a;
       --an-list-personal: #b5708a;
@@ -57,7 +59,7 @@
       --an-badge-errands-fg: color-mix(in srgb, var(--an-list-errands) var(--an-badge-ink), var(--an-ink));
     }
 
-    [data-skin][data-mode="light"] {
+    [data-color][data-mode="light"] {
       color-scheme: light;
       --an-danger: #b3261e;
       --an-flag: #b85c00;
@@ -67,7 +69,7 @@
       --an-menubar-active-border: transparent;
     }
 
-    [data-skin][data-mode="dark"] {
+    [data-color][data-mode="dark"] {
       color-scheme: dark;
       --an-badge-mix: 26%;
       --an-badge-ink: 30%;
@@ -79,7 +81,7 @@
       --an-menubar-active-border: transparent;
     }
 
-    /* The wallpaper stands in for the user's own desktop, so it follows light/dark, not the skin */
+    /* The wallpaper stands in for the user's own desktop, so it follows light/dark, not the style or color */
     .an-stage {
       background:
         radial-gradient(ellipse 80% 50% at 20% 105%, #54707f, transparent 72%),
@@ -94,10 +96,9 @@
         linear-gradient(180deg, #202b36, #3a434a 58%, #1a2329);
     }
 
-    /* 1. Clear: translucent macOS panel, checkboxes take their list's color */
-    [data-skin="clear"] {
+    /* Clear: translucent macOS panel, checkboxes take their list's color */
+    [data-color="clear"] {
       --an-card-radius: 16px;
-      --an-heading-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
 
       /* Closer to the real Apple Reminders colors, because the checkboxes wear them */
       --an-list-home: #34a853;
@@ -108,7 +109,7 @@
       --an-list-reading: #5b6fe0;
       --an-list-errands: #96714a;
     }
-    [data-skin="clear"][data-mode="light"] {
+    [data-color="clear"][data-mode="light"] {
       --an-canvas: #f5f6f8;
       --an-surface: rgba(247, 248, 250, 0.84);
       --an-elevated: #ffffff;
@@ -133,7 +134,7 @@
       --an-input-bg: rgba(255, 255, 255, 0.72);
       --an-pill-shadow: 0 1px 3px rgba(20, 28, 40, 0.18);
     }
-    [data-skin="clear"][data-mode="dark"] {
+    [data-color="clear"][data-mode="dark"] {
       --an-canvas: #24262b;
       --an-surface: rgba(34, 36, 42, 0.82);
       --an-elevated: #464a54;
@@ -153,101 +154,8 @@
       --an-pill-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
     }
 
-    /* 2. Porcelain: cool white and cobalt */
-    [data-skin="porcelain"][data-mode="light"] {
-      --an-canvas: #f4f6fa;
-      --an-elevated: #ffffff;
-      --an-track: #e5e9f1;
-      --an-border-outer: #aab8d0;
-      --an-border-inner: #c3cddf;
-      --an-divider: #dde3ec;
-      --an-dot: #a9b5c9;
-      --an-accent: #2f5596;
-      --an-ink: #1f2b40;
-      --an-ink-muted: #55627a;
-      --an-ink-faint: #7c879b;
-      --an-input-bg: #fbfcfe;
-    }
-    [data-skin="porcelain"][data-mode="dark"] {
-      --an-canvas: #17202f;
-      --an-elevated: #263348;
-      --an-track: #101827;
-      --an-border-outer: #4f6488;
-      --an-border-inner: #3c4d6a;
-      --an-divider: #29364b;
-      --an-dot: #62759a;
-      --an-accent: #a9c4f2;
-      --an-ink: #edf1f8;
-      --an-ink-muted: #aeb9cc;
-      --an-ink-faint: #8390a8;
-      --an-input-bg: #1d283a;
-    }
-
-    /* 3. Sage: soft grey-green and forest */
-    [data-skin="sage"][data-mode="light"] {
-      --an-canvas: #f2f5f1;
-      --an-elevated: #ffffff;
-      --an-track: #e2e8e0;
-      --an-border-outer: #a5b8a4;
-      --an-border-inner: #c2cfc0;
-      --an-divider: #dae2d8;
-      --an-dot: #a4b5a2;
-      --an-accent: #3d6549;
-      --an-ink: #23322a;
-      --an-ink-muted: #56675b;
-      --an-ink-faint: #7a897e;
-      --an-input-bg: #fafcf9;
-    }
-    [data-skin="sage"][data-mode="dark"] {
-      --an-canvas: #17221c;
-      --an-elevated: #28372e;
-      --an-track: #101914;
-      --an-border-outer: #57735f;
-      --an-border-inner: #3e5446;
-      --an-divider: #293a30;
-      --an-dot: #65806d;
-      --an-accent: #a9d0b2;
-      --an-ink: #edf3ee;
-      --an-ink-muted: #b0c0b4;
-      --an-ink-faint: #85978a;
-      --an-input-bg: #1d2a22;
-    }
-
-    /* 4. Rosewood: powder rose and burgundy */
-    [data-skin="rosewood"][data-mode="light"] {
-      --an-canvas: #f8f3f3;
-      --an-elevated: #ffffff;
-      --an-track: #eee4e4;
-      --an-border-outer: #cfadb1;
-      --an-border-inner: #dfc8ca;
-      --an-divider: #ecdfe0;
-      --an-dot: #cda9ae;
-      --an-accent: #8a3a4b;
-      --an-ink: #3b2429;
-      --an-ink-muted: #73585d;
-      --an-ink-faint: #957c80;
-      --an-input-bg: #fdfafa;
-    }
-    [data-skin="rosewood"][data-mode="dark"] {
-      --an-canvas: #26181c;
-      --an-elevated: #3b272d;
-      --an-track: #1b1013;
-      --an-border-outer: #87606a;
-      --an-border-inner: #5e424a;
-      --an-divider: #3c2930;
-      --an-dot: #8a6670;
-      --an-accent: #eab1bb;
-      --an-ink: #f7ecee;
-      --an-ink-muted: #cbb3b8;
-      --an-ink-faint: #a0868c;
-      --an-input-bg: #2e1e23;
-    }
-
-    /* 5. Art Nouveau: the original parchment, with nocturne as its dark version */
-    [data-skin="art-nouveau"] {
-      --an-heading-font: "Didot", "Bodoni MT", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
-    }
-    [data-skin="art-nouveau"][data-mode="light"] {
+    /* Parchment: the original Art Nouveau colors, warm ivory and brass */
+    [data-color="parchment"][data-mode="light"] {
       --an-canvas: #f7f3ea;
       --an-canvas-edge: #efe9dc;
       --an-elevated: #fcf9f3;
@@ -289,6 +197,7 @@
       --an-badge-errands-fg: #5a4b3d;
 
       --an-dot: #c9b489;
+      --an-rosette: #b59763;
       --an-tint: #b99d6b;
       --an-second: #8f9c77;
       --an-progress: linear-gradient(90deg, #8f9c77 0%, #b89c6a 72%, #e8d29c 100%);
@@ -297,7 +206,7 @@
       --an-danger: #9e4b40;
       --an-flag: #a96d3c;
     }
-    [data-skin="art-nouveau"][data-mode="dark"] {
+    [data-color="parchment"][data-mode="dark"] {
       --an-canvas: #24231e;
       --an-canvas-edge: #1e1d19;
       --an-elevated: #2e2c26;
@@ -339,6 +248,7 @@
       --an-badge-errands-fg: #e6d7c4;
 
       --an-dot: #7e6b48;
+      --an-rosette: #d4b982;
       --an-tint: #b99d6b;
       --an-second: #7f9468;
       --an-progress: linear-gradient(90deg, #6e8358 0%, #c4a772 72%, #f1dca3 100%);
@@ -348,8 +258,128 @@
       --an-flag: #e4b178;
     }
 
-    /* 6. Iris: pale lilac and aubergine */
-    [data-skin="iris"][data-mode="light"] {
+    /* Porcelain: cool white and cobalt */
+    [data-color="porcelain"][data-mode="light"] {
+      --an-canvas: #f4f6fa;
+      --an-elevated: #ffffff;
+      --an-track: #e5e9f1;
+      --an-border-outer: #aab8d0;
+      --an-border-inner: #c3cddf;
+      --an-divider: #dde3ec;
+      --an-dot: #a9b5c9;
+      --an-accent: #2f5596;
+      --an-ink: #1f2b40;
+      --an-ink-muted: #55627a;
+      --an-ink-faint: #7c879b;
+      --an-input-bg: #fbfcfe;
+      --an-metal: #8fa5cb;
+      --an-sage: #8aa5d0;
+      --an-sage-dark: #5f7fb3;
+      --an-petal: #dbe5f5;
+      --an-petal-stroke: #7f97c2;
+    }
+    [data-color="porcelain"][data-mode="dark"] {
+      --an-canvas: #17202f;
+      --an-elevated: #263348;
+      --an-track: #101827;
+      --an-border-outer: #4f6488;
+      --an-border-inner: #3c4d6a;
+      --an-divider: #29364b;
+      --an-dot: #62759a;
+      --an-accent: #a9c4f2;
+      --an-ink: #edf1f8;
+      --an-ink-muted: #aeb9cc;
+      --an-ink-faint: #8390a8;
+      --an-input-bg: #1d283a;
+      --an-metal: #7d95bf;
+      --an-sage: #5d7cad;
+      --an-sage-dark: #93b0de;
+      --an-petal: #9db4d9;
+      --an-petal-stroke: #c3d4ef;
+    }
+
+    /* Sage: soft grey-green and forest */
+    [data-color="sage"][data-mode="light"] {
+      --an-canvas: #f2f5f1;
+      --an-elevated: #ffffff;
+      --an-track: #e2e8e0;
+      --an-border-outer: #a5b8a4;
+      --an-border-inner: #c2cfc0;
+      --an-divider: #dae2d8;
+      --an-dot: #a4b5a2;
+      --an-accent: #3d6549;
+      --an-ink: #23322a;
+      --an-ink-muted: #56675b;
+      --an-ink-faint: #7a897e;
+      --an-input-bg: #fafcf9;
+      --an-metal: #a89a63;
+      --an-sage: #8fae90;
+      --an-sage-dark: #5f8466;
+      --an-petal: #e6dfb6;
+      --an-petal-stroke: #a3935a;
+    }
+    [data-color="sage"][data-mode="dark"] {
+      --an-canvas: #17221c;
+      --an-elevated: #28372e;
+      --an-track: #101914;
+      --an-border-outer: #57735f;
+      --an-border-inner: #3e5446;
+      --an-divider: #293a30;
+      --an-dot: #65806d;
+      --an-accent: #a9d0b2;
+      --an-ink: #edf3ee;
+      --an-ink-muted: #b0c0b4;
+      --an-ink-faint: #85978a;
+      --an-input-bg: #1d2a22;
+      --an-metal: #b3a46c;
+      --an-sage: #5f8768;
+      --an-sage-dark: #93bd9b;
+      --an-petal: #b9aa70;
+      --an-petal-stroke: #d8cb94;
+    }
+
+    /* Rosewood: powder rose and burgundy */
+    [data-color="rosewood"][data-mode="light"] {
+      --an-canvas: #f8f3f3;
+      --an-elevated: #ffffff;
+      --an-track: #eee4e4;
+      --an-border-outer: #cfadb1;
+      --an-border-inner: #dfc8ca;
+      --an-divider: #ecdfe0;
+      --an-dot: #cda9ae;
+      --an-accent: #8a3a4b;
+      --an-ink: #3b2429;
+      --an-ink-muted: #73585d;
+      --an-ink-faint: #957c80;
+      --an-input-bg: #fdfafa;
+      --an-metal: #c08f7e;
+      --an-sage: #a3ab8c;
+      --an-sage-dark: #7d8667;
+      --an-petal: #eec6c6;
+      --an-petal-stroke: #b57a7c;
+    }
+    [data-color="rosewood"][data-mode="dark"] {
+      --an-canvas: #26181c;
+      --an-elevated: #3b272d;
+      --an-track: #1b1013;
+      --an-border-outer: #87606a;
+      --an-border-inner: #5e424a;
+      --an-divider: #3c2930;
+      --an-dot: #8a6670;
+      --an-accent: #eab1bb;
+      --an-ink: #f7ecee;
+      --an-ink-muted: #cbb3b8;
+      --an-ink-faint: #a0868c;
+      --an-input-bg: #2e1e23;
+      --an-metal: #c79684;
+      --an-sage: #7f8a68;
+      --an-sage-dark: #a9b48d;
+      --an-petal: #c48a8e;
+      --an-petal-stroke: #e6b9b9;
+    }
+
+    /* Iris: pale lilac and aubergine */
+    [data-color="iris"][data-mode="light"] {
       --an-canvas: #f6f4f9;
       --an-elevated: #ffffff;
       --an-track: #e9e5f0;
@@ -362,8 +392,13 @@
       --an-ink-muted: #645b78;
       --an-ink-faint: #888099;
       --an-input-bg: #fcfbfd;
+      --an-metal: #a391c4;
+      --an-sage: #a0ac92;
+      --an-sage-dark: #77866a;
+      --an-petal: #d8cbee;
+      --an-petal-stroke: #8a76b5;
     }
-    [data-skin="iris"][data-mode="dark"] {
+    [data-color="iris"][data-mode="dark"] {
       --an-canvas: #1e1a2b;
       --an-elevated: #322c45;
       --an-track: #151220;
@@ -376,10 +411,16 @@
       --an-ink-muted: #b9b1cb;
       --an-ink-faint: #9086a6;
       --an-input-bg: #262136;
+      --an-metal: #9a87c0;
+      --an-sage: #71805f;
+      --an-sage-dark: #a3b18d;
+      --an-petal: #a592cc;
+      --an-petal-stroke: #cfc0ee;
     }
 
-    /* 7. Onyx: neutral black and white with a champagne accent */
-    [data-skin="onyx"][data-mode="light"] {
+    /* Onyx: neutral black and white with a champagne accent */
+    [data-color="onyx"][data-mode="light"] {
+      --an-swatch: #c9c9c5; /* its bronze accent would look like Parchment in the picker */
       --an-canvas: #f7f7f6;
       --an-elevated: #ffffff;
       --an-track: #e8e8e6;
@@ -392,8 +433,13 @@
       --an-ink-muted: #5c5c59;
       --an-ink-faint: #82827e;
       --an-input-bg: #fdfdfc;
+      --an-metal: #b39a66;
+      --an-sage: #b9b8b2;
+      --an-sage-dark: #85847e;
+      --an-petal: #eadfc4;
+      --an-petal-stroke: #a58d59;
     }
-    [data-skin="onyx"][data-mode="dark"] {
+    [data-color="onyx"][data-mode="dark"] {
       --an-canvas: #121212;
       --an-elevated: #2a2a2a;
       --an-track: #1b1b1b;
@@ -406,13 +452,47 @@
       --an-ink-muted: #b4b3af;
       --an-ink-faint: #868581;
       --an-input-bg: #191919;
+      --an-metal: #c9b480;
+      --an-sage: #6b6a65;
+      --an-sage-dark: #a5a49d;
+      --an-petal: #c9b98f;
+      --an-petal-stroke: #e9dbb8;
+    }
+
+    .an-stage[data-style="clear"] {
+      --an-heading-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", system-ui, sans-serif;
+    }
+    .an-stage[data-style="art-nouveau"] {
+      --an-heading-font: "Didot", "Bodoni MT", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    }
+
+    /* Art Nouveau draws its frame and lines in a metal tone. Parchment is tuned by hand,
+       the other colors derive the rest from their metal, leaf and petal tones. */
+    .an-stage[data-style="art-nouveau"]:not([data-color="parchment"]) {
+      --an-border-outer: var(--an-metal);
+      --an-border-inner: color-mix(in srgb, var(--an-metal) 70%, var(--an-canvas));
+      --an-tendril: color-mix(in srgb, var(--an-metal) 80%, var(--an-canvas));
+      --an-dot: var(--an-tendril);
+      --an-rosette: color-mix(in srgb, var(--an-metal) 55%, var(--an-accent));
+      --an-tint: var(--an-metal);
+      --an-second: var(--an-sage);
+      --an-progress: linear-gradient(90deg, var(--an-sage) 0%, var(--an-metal) 72%, var(--an-petal) 100%);
+      --an-glow: var(--an-metal);
+      --an-done-circle: var(--an-track);
+      --an-done-check: var(--an-ink-muted);
+    }
+
+    /* Parchment's own gradient is for Art Nouveau; Classic uses one flat color everywhere */
+    .an-stage[data-style="classic"][data-color="parchment"] {
+      --an-second: var(--an-accent);
+      --an-progress: var(--an-accent);
     }
 
     .an-heading {
       font-family: var(--an-heading-font);
     }
 
-    .an-stage[data-skin="art-nouveau"] .an-heading {
+    .an-stage[data-style="art-nouveau"] .an-heading {
       letter-spacing: 0.14em;
       text-transform: uppercase;
     }
@@ -454,15 +534,15 @@
       overflow: hidden;
     }
 
-    .an-stage[data-skin="art-nouveau"] .an-card {
+    .an-stage[data-style="art-nouveau"] .an-card {
       background:
         radial-gradient(circle at 50% 0%, rgba(255, 252, 244, 0.42), transparent 55%),
         var(--an-canvas);
     }
 
-    .an-stage[data-skin="art-nouveau"][data-mode="dark"] .an-card {
+    .an-stage[data-style="art-nouveau"][data-mode="dark"] .an-card {
       background:
-        radial-gradient(circle at 50% 0%, rgba(212, 185, 130, 0.08), transparent 55%),
+        radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--an-accent) 8%, transparent), transparent 55%),
         var(--an-canvas);
     }
 
@@ -668,14 +748,16 @@
       display: grid;
       place-content: center;
       background-color: transparent;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b59763' stroke-width='1.35'%3E%3Ccircle cx='12' cy='12' r='9.8'/%3E%3Ccircle cx='12' cy='12' r='7.4' stroke-opacity='0.65'/%3E%3Cpath d='M12 2.4 C15.2 6.8 17.2 8.8 21.6 12 C17.2 15.2 15.2 17.2 12 21.6 C8.8 17.2 6.8 15.2 2.4 12 C6.8 8.8 8.8 6.8 12 2.4 Z' stroke-opacity='0.82'/%3E%3C/svg%3E");
-      background-size: contain;
-      background-repeat: no-repeat;
       transition: transform 150ms ease, background-color 150ms ease;
     }
 
-    .an-stage[data-skin="art-nouveau"][data-mode="dark"] .an-rosette-check:not(:checked) {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4b982' stroke-width='1.35'%3E%3Ccircle cx='12' cy='12' r='9.8'/%3E%3Ccircle cx='12' cy='12' r='7.4' stroke-opacity='0.65'/%3E%3Cpath d='M12 2.4 C15.2 6.8 17.2 8.8 21.6 12 C17.2 15.2 15.2 17.2 12 21.6 C8.8 17.2 6.8 15.2 2.4 12 C6.8 8.8 8.8 6.8 12 2.4 Z' stroke-opacity='0.82'/%3E%3C/svg%3E");
+    /* The rosette is a mask, so it takes the active color */
+    .an-stage[data-style="art-nouveau"] .an-rosette-check:not(:checked)::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--an-rosette);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.35'%3E%3Ccircle cx='12' cy='12' r='9.8'/%3E%3Ccircle cx='12' cy='12' r='7.4' stroke-opacity='0.65'/%3E%3Cpath d='M12 2.4 C15.2 6.8 17.2 8.8 21.6 12 C17.2 15.2 15.2 17.2 12 21.6 C8.8 17.2 6.8 15.2 2.4 12 C6.8 8.8 8.8 6.8 12 2.4 Z' stroke-opacity='0.82'/%3E%3C/svg%3E") center / contain no-repeat;
     }
 
     .an-rosette-check:hover:not(:checked) {
@@ -684,7 +766,6 @@
     }
 
     .an-rosette-check:checked {
-      background-image: none;
       background-color: var(--an-done-circle);
       border: 1px solid rgba(110, 104, 92, 0.18);
     }
@@ -1375,51 +1456,50 @@
       z-index: 2;
     }
 
-    /* ---------- Skin layouts ---------- */
+    /* ---------- Styles ---------- */
 
     /* Botanical ornament belongs to Art Nouveau alone */
-    .an-stage:not([data-layout="botanical"]) .an-ornament-rich,
-    .an-stage:not([data-layout="botanical"]) .an-bell-botanical,
-    .an-stage[data-layout="botanical"] .an-bell-plain {
+    .an-stage:not([data-style="art-nouveau"]) .an-ornament-rich,
+    .an-stage:not([data-style="art-nouveau"]) .an-bell-botanical,
+    .an-stage[data-style="art-nouveau"] .an-bell-plain {
       display: none;
     }
 
-    /* The other layouts have no double brass frame */
-    .an-stage:not([data-layout="botanical"]) :is(.an-card, .an-frame-outer) {
+    /* The other styles have no double brass frame */
+    .an-stage:not([data-style="art-nouveau"]) :is(.an-card, .an-frame-outer) {
       padding: 0;
       border: 0;
     }
-    .an-stage:not([data-layout="botanical"]) .an-frame-inner {
+    .an-stage:not([data-style="art-nouveau"]) .an-frame-inner {
       padding: 20px 20px 14px;
       border: 0;
     }
 
-    /* Panel: Clear, with the header at the left edge like a macOS panel */
-    .an-stage[data-layout="panel"] .an-header { justify-content: flex-start; }
-    .an-stage[data-layout="panel"] .an-header-trigger { margin-left: -12px; }
-    .an-stage[data-layout="panel"] .an-category-menu { left: -4px; transform: none; }
-    .an-stage[data-layout="panel"] .an-popover-wrap { filter: none; }
-    .an-stage[data-layout="panel"] .an-card {
+    /* Clear: with the header at the left edge like a macOS panel */
+    .an-stage[data-style="clear"] .an-header { justify-content: flex-start; }
+    .an-stage[data-style="clear"] .an-header-trigger { margin-left: -12px; }
+    .an-stage[data-style="clear"] .an-category-menu { left: -4px; transform: none; }
+    .an-stage[data-style="clear"] .an-popover-wrap { filter: none; }
+    .an-stage[data-style="clear"] .an-card {
       -webkit-backdrop-filter: blur(28px) saturate(170%);
       backdrop-filter: blur(28px) saturate(170%);
       box-shadow: 0 0 0 0.5px var(--an-border-outer), 0 22px 48px rgba(16, 24, 34, 0.34);
     }
-    .an-stage[data-layout="panel"] .an-heading { font-weight: 700; letter-spacing: -0.015em; }
-    .an-stage[data-layout="panel"] .an-tab[aria-selected="true"] { border-color: transparent; }
-    .an-stage[data-layout="panel"] .an-tab[aria-selected="true"]::after { content: none; }
-    .an-stage[data-layout="panel"] .an-rosette-check {
-      background-image: none;
+    .an-stage[data-style="clear"] .an-heading { font-weight: 700; letter-spacing: -0.015em; }
+    .an-stage[data-style="clear"] .an-tab[aria-selected="true"] { border-color: transparent; }
+    .an-stage[data-style="clear"] .an-tab[aria-selected="true"]::after { content: none; }
+    .an-stage[data-style="clear"] .an-rosette-check {
       border: 1.75px solid var(--an-row-hue);
       width: 20px;
       height: 20px;
     }
-    .an-stage[data-layout="panel"] .an-rosette-check:checked { background-color: var(--an-row-hue); }
-    .an-stage[data-layout="panel"] .an-rosette-check::before { background-color: #ffffff; }
-    .an-stage[data-layout="panel"] .an-progress-track { height: 5px; border: 0; box-shadow: none; }
+    .an-stage[data-style="clear"] .an-rosette-check:checked { background-color: var(--an-row-hue); }
+    .an-stage[data-style="clear"] .an-rosette-check::before { background-color: #ffffff; }
+    .an-stage[data-style="clear"] .an-progress-track { height: 5px; border: 0; box-shadow: none; }
 
-    /* Fine: a centered serif title inside one hairline frame, and thin round checkboxes */
-    .an-stage[data-layout="fine"] .an-frame-inner { padding: 24px 24px 18px; }
-    .an-stage[data-layout="fine"] .an-card::before {
+    /* Classic: a centered serif title inside one hairline frame, and thin round checkboxes */
+    .an-stage[data-style="classic"] .an-frame-inner { padding: 24px 24px 18px; }
+    .an-stage[data-style="classic"] .an-card::before {
       content: "";
       position: absolute;
       inset: 7px;
@@ -1428,51 +1508,46 @@
       pointer-events: none;
       transition: opacity 180ms ease;
     }
-    .an-stage[data-layout="fine"][data-ornament="minimal"] .an-card::before { opacity: 0; }
-    .an-stage[data-layout="fine"] .an-heading { font-size: 25px; letter-spacing: 0.005em; }
-    .an-stage[data-layout="fine"] .an-quick-add { border-color: var(--an-border-inner); }
-    .an-stage[data-layout="fine"] .an-quick-add:focus-visible { border-color: var(--an-accent); }
-    .an-stage[data-layout="fine"] .an-tab[aria-selected="true"] { border-color: var(--an-border-inner); }
-    .an-stage[data-layout="fine"] .an-tab[aria-selected="true"]::after { content: none; }
-    .an-stage[data-layout="fine"] .an-rosette-check {
-      background-image: none;
+    .an-stage[data-style="classic"][data-ornament="minimal"] .an-card::before { opacity: 0; }
+    .an-stage[data-style="classic"] .an-heading { font-size: 25px; letter-spacing: 0.005em; }
+    .an-stage[data-style="classic"] .an-quick-add { border-color: var(--an-border-inner); }
+    .an-stage[data-style="classic"] .an-quick-add:focus-visible { border-color: var(--an-accent); }
+    .an-stage[data-style="classic"] .an-tab[aria-selected="true"] { border-color: var(--an-border-inner); }
+    .an-stage[data-style="classic"] .an-tab[aria-selected="true"]::after { content: none; }
+    .an-stage[data-style="classic"] .an-rosette-check {
       width: 20px;
       height: 20px;
       border: 1.25px solid var(--an-accent);
     }
-    .an-stage[data-layout="fine"] .an-rosette-check:checked { background-color: var(--an-accent); }
-    .an-stage[data-layout="fine"] .an-rosette-check::before { background-color: var(--an-canvas); }
-    .an-stage[data-layout="fine"] .an-progress-track { height: 4px; border: 0; box-shadow: none; }
-    .an-stage[data-layout="fine"] .an-progress-fill:not(.is-pulsing) .an-progress-tip { opacity: 0; }
+    .an-stage[data-style="classic"] .an-rosette-check:checked { background-color: var(--an-accent); }
+    .an-stage[data-style="classic"] .an-rosette-check::before { background-color: var(--an-canvas); }
+    .an-stage[data-style="classic"] .an-progress-track { height: 4px; border: 0; box-shadow: none; }
+    .an-stage[data-style="classic"] .an-progress-fill:not(.is-pulsing) .an-progress-tip { opacity: 0; }
 
-    /* Skin and appearance pickers in Settings */
+    /* Style, color and appearance pickers in Settings */
     #settings-panel {
-      max-height: 560px;
+      max-height: 600px;
       overflow-y: auto;
       scrollbar-width: thin;
       scrollbar-color: var(--an-border-inner) transparent;
     }
 
-    .an-skin-option {
+    #color-row[hidden] { display: none; } /* outranks the row's .flex */
+    .an-color-group { display: inline-flex; gap: 6px; }
+    .an-color-option {
       position: relative;
       display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 4px 8px 4px 5px;
-      border: 1px solid transparent;
-      border-radius: 8px;
-      color: var(--an-ink);
-      font-size: 12.5px;
+      width: 24px;
+      height: 24px;
+      padding: 3px;
+      border: 1.5px solid transparent;
+      border-radius: 999px;
       cursor: pointer;
     }
-    .an-skin-option:hover { background: color-mix(in srgb, var(--an-tint) 10%, transparent); }
-    .an-skin-option:has(:checked) {
-      background: color-mix(in srgb, var(--an-tint) 14%, transparent);
-      border-color: color-mix(in srgb, var(--an-tint) 55%, transparent);
-      font-weight: 600;
-    }
-    .an-skin-option:has(:focus-visible) { outline: 2px solid var(--an-focus); outline-offset: 1px; }
-    .an-skin-option input,
+    .an-color-option:hover { border-color: var(--an-border-outer); }
+    .an-color-option:has(:checked) { border-color: var(--an-ink); }
+    .an-color-option:has(:focus-visible) { outline: 2px solid var(--an-focus); outline-offset: 1px; }
+    .an-color-option input,
     .an-mode-option input {
       position: absolute;
       inset: 0;
@@ -1480,28 +1555,13 @@
       opacity: 0;
       cursor: pointer;
     }
-    .an-skin-check { margin-left: auto; color: var(--an-accent); visibility: hidden; }
-    .an-skin-option:has(:checked) .an-skin-check { visibility: visible; }
-
-    .an-swatch { display: flex; flex: 0 0 auto; }
-    .an-swatch-half {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      width: 36px;
-      height: 22px;
+    /* Left half: the light version's accent. Right half: the dark version's background. */
+    .an-color-half { flex: 1; }
+    .an-color-half[data-mode="light"] { background: var(--an-swatch, var(--an-accent)); border-radius: 99px 0 0 99px; }
+    .an-color-half[data-mode="dark"] {
       background: var(--an-canvas);
-      color: var(--an-ink);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--an-ink) 28%, transparent);
-      font: 600 12px/1 var(--an-heading-font);
-    }
-    .an-swatch-half::after {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border-radius: 99px;
-      background: var(--an-accent);
+      border-radius: 0 99px 99px 0;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--an-ink) 30%, transparent);
     }
 
     .an-mode-group {
@@ -1730,11 +1790,12 @@
           Reminders Menu Bar — Interactive Preview
         </h1>
         <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
-          Pick a skin here or in Settings (the gear). Click the header to switch categories, click or type in quick-add for an inline dropdown, drag rows onto list tabs, check the box to complete (hides in 15s), or click a reminder's text to expand its inline editor.
+          Pick a style and color here or in Settings (the gear). Click the header to switch categories, click or type in quick-add for an inline dropdown, drag rows onto list tabs, check the box to complete (hides in 15s), or click a reminder's text to expand its inline editor.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <select id="skin-select" aria-label="Skin" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer"></select>
+        <select id="style-select" aria-label="Style" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer"></select>
+        <select id="color-select" aria-label="Color" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] cursor-pointer"></select>
         <button id="btn-mode" type="button" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">
           Appearance: Auto
         </button>
@@ -1754,7 +1815,7 @@
     </header>
 
     <!-- Mock macOS desktop + menu bar + popover -->
-    <section id="stage" class="an-stage an-sans rounded-2xl overflow-hidden border border-[var(--border)] shadow-lg" data-skin="clear" data-layout="panel" data-mode="light" data-ornament="classic">
+    <section id="stage" class="an-stage an-sans rounded-2xl overflow-hidden border border-[var(--border)] shadow-lg" data-style="clear" data-color="clear" data-mode="light" data-ornament="classic">
       <!-- Simulated macOS menu bar -->
       <div class="flex items-center justify-end gap-4 px-5 h-10 text-xs font-medium backdrop-blur-md border-b border-black/10" style="background: var(--an-menubar-bg); color: var(--an-menubar-fg);">
         <span id="menubar-focus-pill" hidden class="mr-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs border" style="background: var(--an-menubar-active-bg); border-color: var(--an-menubar-active-border);">
@@ -1974,14 +2035,19 @@
                     </button>
                   </div>
 
-                  <div class="space-y-2">
-                    <div id="skin-label" class="text-xs font-medium" style="color: var(--an-ink);">Skin</div>
-                    <div id="skin-options" class="space-y-0.5" role="radiogroup" aria-labelledby="skin-label"></div>
-                  </div>
-
-                  <div class="flex items-center justify-between gap-2">
-                    <span id="mode-label" class="text-xs font-medium" style="color: var(--an-ink);">Appearance</span>
-                    <div id="mode-options" class="an-mode-group" role="radiogroup" aria-labelledby="mode-label"></div>
+                  <div class="space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <span id="style-label" class="text-xs font-medium" style="color: var(--an-ink);">Style</span>
+                      <div id="style-options" class="an-mode-group" role="radiogroup" aria-labelledby="style-label"></div>
+                    </div>
+                    <div id="color-row" class="flex items-center justify-between gap-2">
+                      <span class="text-xs" style="color: var(--an-ink);"><span id="color-label" class="font-medium">Color</span> <span id="color-name" style="color: var(--an-ink-muted);"></span></span>
+                      <div id="color-options" class="an-color-group" role="radiogroup" aria-labelledby="color-label"></div>
+                    </div>
+                    <div class="flex items-center justify-between gap-2">
+                      <span id="mode-label" class="text-xs font-medium" style="color: var(--an-ink);">Appearance</span>
+                      <div id="mode-options" class="an-mode-group" role="radiogroup" aria-labelledby="mode-label"></div>
+                    </div>
                   </div>
 
                   <div class="space-y-2">
@@ -2104,7 +2170,7 @@
     <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-          Design Tokens: <span id="token-skin"></span>
+          Design Tokens: <span id="token-source"></span>
         </h2>
         <span class="text-xs text-[var(--muted-foreground)]">
           Synced with <code>PLAN.md</code>
@@ -2196,15 +2262,20 @@
       ];
     }
 
-    // Picker order. The first skin is the default; each has light and dark tokens in the CSS.
-    const SKINS = [
-      { id: "clear", name: "Clear", layout: "panel" },
-      { id: "porcelain", name: "Porcelain", layout: "fine" },
-      { id: "sage", name: "Sage", layout: "fine" },
-      { id: "rosewood", name: "Rosewood", layout: "fine" },
-      { id: "art-nouveau", name: "Art Nouveau", layout: "botanical" },
-      { id: "iris", name: "Iris", layout: "fine" },
-      { id: "onyx", name: "Onyx", layout: "fine" }
+    // Picker order. The first style and the first color are the defaults.
+    const STYLES = [
+      { id: "clear", name: "Clear", hasColors: false },
+      { id: "classic", name: "Classic", hasColors: true },
+      { id: "art-nouveau", name: "Art Nouveau", hasColors: true }
+    ];
+
+    const COLORS = [
+      { id: "parchment", name: "Parchment" },
+      { id: "porcelain", name: "Porcelain" },
+      { id: "sage", name: "Sage" },
+      { id: "rosewood", name: "Rosewood" },
+      { id: "iris", name: "Iris" },
+      { id: "onyx", name: "Onyx" }
     ];
 
     const MODES = [
@@ -2214,7 +2285,8 @@
     ];
 
     const state = {
-      skin: SKINS[0].id,
+      style: STYLES[0].id,
+      color: COLORS[0].id,
       mode: "auto",
       showAllTab: true,
       manyLists: false,
@@ -3413,9 +3485,12 @@
 
     // External preview controls
     const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
-    const skinSelect = document.getElementById("skin-select");
+    const styleSelect = document.getElementById("style-select");
+    const colorSelect = document.getElementById("color-select");
     const btnMode = document.getElementById("btn-mode");
-    const skinOptions = document.getElementById("skin-options");
+    const styleOptions = document.getElementById("style-options");
+    const colorOptions = document.getElementById("color-options");
+    const colorRow = document.getElementById("color-row");
     const modeOptions = document.getElementById("mode-options");
     const tokenStrip = document.getElementById("token-strip");
 
@@ -3433,44 +3508,54 @@
       return systemDark.matches ? "dark" : "light";
     }
 
-    function buildAppearanceControls() {
-      SKINS.forEach(skin => {
-        skinSelect.append(new Option(skin.name, skin.id));
-
-        const label = document.createElement("label");
-        label.className = "an-skin-option";
-        label.innerHTML = `
-          <input type="radio" name="skin" value="${skin.id}" />
-          <span class="an-swatch" aria-hidden="true">
-            <span class="an-swatch-half" data-skin="${skin.id}" data-mode="light">Aa</span>
-            <span class="an-swatch-half" data-skin="${skin.id}" data-mode="dark">Aa</span>
-          </span>
-          <span>${skin.name}</span>
-          <svg class="an-skin-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>`;
-        skinOptions.append(label);
-      });
-
-      MODES.forEach(mode => {
+    function addSegments(group, name, items) {
+      items.forEach(item => {
         const label = document.createElement("label");
         label.className = "an-mode-option";
-        label.innerHTML = `<input type="radio" name="mode" value="${mode.id}" /><span>${mode.name}</span>`;
-        modeOptions.append(label);
+        label.innerHTML = `<input type="radio" name="${name}" value="${item.id}" /><span>${item.name}</span>`;
+        group.append(label);
+      });
+    }
+
+    function buildAppearanceControls() {
+      addSegments(styleOptions, "style", STYLES);
+      addSegments(modeOptions, "mode", MODES);
+      STYLES.forEach(style => styleSelect.append(new Option(style.name, style.id)));
+      COLORS.forEach(color => {
+        colorSelect.append(new Option(color.name, color.id));
+
+        const label = document.createElement("label");
+        label.className = "an-color-option";
+        label.title = color.name;
+        label.innerHTML = `
+          <input type="radio" name="color" value="${color.id}" aria-label="${color.name}" />
+          <span class="an-color-half" data-color="${color.id}" data-mode="light"></span>
+          <span class="an-color-half" data-color="${color.id}" data-mode="dark"></span>`;
+        colorOptions.append(label);
       });
     }
 
     function renderAppearance() {
-      const skin = SKINS.find(s => s.id === state.skin);
+      const style = STYLES.find(s => s.id === state.style);
+      const color = COLORS.find(c => c.id === state.color);
       const mode = resolvedMode();
-      stage.dataset.skin = skin.id;
-      stage.dataset.layout = skin.layout;
+      stage.dataset.style = style.id;
+      stage.dataset.color = style.hasColors ? color.id : style.id;
       stage.dataset.mode = mode;
 
-      skinSelect.value = skin.id;
+      // Clear has one color scheme. The chosen color is kept for the other styles.
+      colorRow.hidden = !style.hasColors;
+      colorSelect.disabled = !style.hasColors;
+      document.getElementById("color-name").textContent = color.name;
+
+      styleSelect.value = style.id;
+      colorSelect.value = color.id;
       btnMode.textContent = `Appearance: ${MODES.find(m => m.id === state.mode).name}`;
-      skinOptions.querySelector(`[value="${skin.id}"]`).checked = true;
+      styleOptions.querySelector(`[value="${style.id}"]`).checked = true;
+      colorOptions.querySelector(`[value="${color.id}"]`).checked = true;
       modeOptions.querySelector(`[value="${state.mode}"]`).checked = true;
 
-      document.getElementById("token-skin").textContent = `${skin.name}, ${mode}`;
+      document.getElementById("token-source").textContent = [style.name, style.hasColors && color.name, mode].filter(Boolean).join(", ");
       const styles = getComputedStyle(stage);
       tokenStrip.innerHTML = "";
       TOKEN_LABELS.forEach(([name, token]) => {
@@ -3485,8 +3570,13 @@
       updateTabScrollFades();
     }
 
-    function setSkin(id) {
-      state.skin = id;
+    function setStyle(id) {
+      state.style = id;
+      renderAppearance();
+    }
+
+    function setColor(id) {
+      state.color = id;
       renderAppearance();
     }
 
@@ -3495,8 +3585,10 @@
       renderAppearance();
     }
 
-    skinSelect.addEventListener("change", () => setSkin(skinSelect.value));
-    skinOptions.addEventListener("change", e => setSkin(e.target.value));
+    styleSelect.addEventListener("change", () => setStyle(styleSelect.value));
+    colorSelect.addEventListener("change", () => setColor(colorSelect.value));
+    styleOptions.addEventListener("change", e => setStyle(e.target.value));
+    colorOptions.addEventListener("change", e => setColor(e.target.value));
     modeOptions.addEventListener("change", e => setMode(e.target.value));
     btnMode.addEventListener("click", () => {
       const next = MODES.findIndex(m => m.id === state.mode) + 1;
