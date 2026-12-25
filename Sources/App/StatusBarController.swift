@@ -7,14 +7,18 @@ final class StatusBarController: NSObject {
     private let model: RemindersViewModel
     private let themeSettings: ThemeSettings
     private let pomodoro: PomodoroController
+    private let updater: Updater
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     private let contextMenu = NSMenu()
     private var systemAppearanceObservation: NSKeyValueObservation?
 
-    init(model: RemindersViewModel, themeSettings: ThemeSettings, pomodoro: PomodoroController) {
+    init(
+        model: RemindersViewModel, themeSettings: ThemeSettings, pomodoro: PomodoroController, updater: Updater
+    ) {
         self.model = model
         self.pomodoro = pomodoro
+        self.updater = updater
         self.themeSettings = themeSettings
         super.init()
         configurePopover()
@@ -27,7 +31,7 @@ final class StatusBarController: NSObject {
         // Lets the theme's background run into the arrow.
         popover.hasFullSizeContent = true
         let content = NSHostingController(
-            rootView: PopoverRootView(model: model, themeSettings: themeSettings, pomodoro: pomodoro)
+            rootView: PopoverRootView(model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater)
         )
         // The size is fixed here, so the content must not resize the popover.
         content.sizingOptions = []

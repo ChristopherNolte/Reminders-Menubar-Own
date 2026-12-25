@@ -7,11 +7,12 @@ struct PopoverRootView: View {
     let model: RemindersViewModel
     let themeSettings: ThemeSettings
     let pomodoro: PomodoroController
+    let updater: Updater
 
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        PopoverContent(model: model, themeSettings: themeSettings, pomodoro: pomodoro)
+        PopoverContent(model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater)
             .environment(\.theme, themeSettings.theme(isDark: colorScheme == .dark))
     }
 }
@@ -20,6 +21,7 @@ private struct PopoverContent: View {
     @Bindable var model: RemindersViewModel
     let themeSettings: ThemeSettings
     let pomodoro: PomodoroController
+    let updater: Updater
 
     @Environment(\.theme) private var theme
 
@@ -27,7 +29,9 @@ private struct PopoverContent: View {
         VStack(spacing: 12) {
             CategoryMenuView(model: model)
             if model.isShowingSettings {
-                SettingsView(settings: themeSettings, pomodoro: pomodoro) { model.isShowingSettings = false }
+                SettingsView(settings: themeSettings, pomodoro: pomodoro, updater: updater) {
+                    model.isShowingSettings = false
+                }
             } else {
                 VStack(spacing: 6) {
                     QuickAddBar(model: model)
@@ -193,7 +197,8 @@ private struct ProgressBar: View {
 #Preview {
     let model = RemindersViewModel(dataSource: MockRemindersStore())
     PopoverRootView(
-        model: model, themeSettings: ThemeSettings(), pomodoro: PomodoroController(focus: FocusSwitcher())
+        model: model, themeSettings: ThemeSettings(), pomodoro: PomodoroController(focus: FocusSwitcher()),
+        updater: Updater()
     )
         .frame(width: PopoverRootView.size.width, height: PopoverRootView.size.height)
         .task { await model.refresh() }
