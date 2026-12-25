@@ -12,7 +12,11 @@ struct MinutesField: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(title).foregroundStyle(theme.palette.inkMuted.color).accessibilityHidden(true)
+            Text(title)
+                .foregroundStyle(theme.palette.inkMuted.color)
+                // Otherwise the row wraps the label before it narrows the gap beside it.
+                .fixedSize()
+                .accessibilityHidden(true)
             TextField("\(title) minutes", text: $text, prompt: Text(""))
                 .labelsHidden()
                 .textFieldStyle(.plain)

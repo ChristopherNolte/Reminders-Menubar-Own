@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import RemindersMenuBar
 
@@ -149,6 +150,14 @@ final class PomodoroTests: XCTestCase {
         pass(minutes: 90, pomodoro)
         XCTAssertEqual(pomodoro.phase, .rest)
         XCTAssertEqual(pomodoro.clock, "7:00")
+    }
+
+    func testTheMinutesLabelStaysOnOneLine() {
+        let field = MinutesField(title: "Break", range: PomodoroLength.breakRange, minutes: .constant(5))
+        let host = NSHostingController(rootView: field)
+        let roomy = host.sizeThatFits(in: CGSize(width: 300, height: 200))
+        let narrow = host.sizeThatFits(in: CGSize(width: 70, height: 200))
+        XCTAssertEqual(narrow.height, roomy.height)
     }
 
     func testSavedLengthsAreCheckedWhenRead() {
