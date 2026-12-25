@@ -58,10 +58,13 @@ struct PomodoroControls: View {
             }
         }
         .background(theme.palette.input.color)
-        .clipShape(.capsule)
-        .overlay { Capsule().strokeBorder((pomodoro.isRunning ? theme.tint : theme.border).color) }
-        .contentShape(.capsule)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder((pomodoro.isRunning ? theme.tint : theme.border).color) }
+        .contentShape(shape)
     }
+
+    /// Circular, because the default corner style draws stray lines at the ends of the outline.
+    private var shape: Capsule { Capsule(style: .circular) }
 
     private var phaseName: String { pomodoro.phase == .focus ? "focus session" : "break" }
 
