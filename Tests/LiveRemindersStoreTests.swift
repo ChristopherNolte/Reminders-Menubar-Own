@@ -1,3 +1,4 @@
+import CoreLocation
 import EventKit
 import XCTest
 @testable import RemindersMenuBar
@@ -141,6 +142,42 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertEqual(count, 500)
         XCTAssertLessThan(elapsed, .seconds(3))
     }
+
+    // PROBES
+    private func probe(_ fresh: Bool, _ configure: (EKReminder, Date) -> Void) async throws {
+        let due = Date().addingTimeInterval(3600)
+        let r = EKReminder(eventStore: eventStore)
+        r.title = "Probe"; r.calendar = list
+        r.dueDateComponents = ReminderDue(date: due, hasTime: true).components()
+        configure(r, due)
+        try eventStore.save(r, commit: true)
+        let live = LiveRemindersStore()
+        let id = try await items(in: live)[0].id
+        print("PROBE alert", try await items(in: live)[0].alert)
+        for done in [true, false] {
+            if fresh {
+                let store = EKEventStore()
+                let again = store.calendarItem(withIdentifier: id) as! EKReminder
+                again.isCompleted = done
+                try store.save(again, commit: true)
+            } else { try await live.setCompleted(done, for: id) }
+            _ = try await items(in: live)
+            try await Task.sleep(for: .seconds(1))
+        }
+        print("PROBE ok", fresh)
+    }
+    func testProbePlainShared() async throws { try await probe(false) { r, due in  } }
+    func testProbePlainFresh() async throws { try await probe(true) { r, due in  } }
+    func testProbeRelativeAlarmShared() async throws { try await probe(false) { r, due in r.addAlarm(EKAlarm(relativeOffset: -900)) } }
+    func testProbeRelativeAlarmFresh() async throws { try await probe(true) { r, due in r.addAlarm(EKAlarm(relativeOffset: -900)) } }
+    func testProbeAbsoluteAlarmShared() async throws { try await probe(false) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)) } }
+    func testProbeAbsoluteAlarmFresh() async throws { try await probe(true) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)) } }
+    func testProbeLocationAlarmShared() async throws { try await probe(false) { r, due in let a = EKAlarm(); let l = EKStructuredLocation(title: "Office"); l.geoLocation = CLLocation(latitude: 52, longitude: 13); l.radius = 100; a.structuredLocation = l; a.proximity = .enter; r.addAlarm(a) } }
+    func testProbeLocationAlarmFresh() async throws { try await probe(true) { r, due in let a = EKAlarm(); let l = EKStructuredLocation(title: "Office"); l.geoLocation = CLLocation(latitude: 52, longitude: 13); l.radius = 100; a.structuredLocation = l; a.proximity = .enter; r.addAlarm(a) } }
+    func testProbeRecurringAlarmShared() async throws { try await probe(false) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)); r.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)) } }
+    func testProbeRecurringAlarmFresh() async throws { try await probe(true) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)); r.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)) } }
+    func testProbeNotesURLShared() async throws { try await probe(false) { r, due in r.notes = "n"; r.url = URL(string: "https://example.com"); r.priority = 1 } }
+    func testProbeNotesURLFresh() async throws { try await probe(true) { r, due in r.notes = "n"; r.url = URL(string: "https://example.com"); r.priority = 1 } }
 
     private func items(in live: LiveRemindersStore) async throws -> [ReminderItem] {
         try await live.reminders().filter { $0.listID == list.calendarIdentifier }
