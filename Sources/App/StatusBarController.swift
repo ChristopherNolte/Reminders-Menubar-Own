@@ -81,7 +81,6 @@ final class StatusBarController: NSObject {
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         button.target = self
         button.action = #selector(statusItemClicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -96,16 +95,35 @@ final class StatusBarController: NSObject {
         }
     }
 
-    /// Shows the time left beside the icon, because the popover closes as soon as the user works elsewhere.
     private func showTimer() {
         guard let button = statusItem.button else { return }
-        // The bell stands in for the custom botanical bell.
-        let symbol = pomodoro.isPaused ? "pause.circle" : pomodoro.phase == .rest ? "cup.and.saucer" : "bell"
+        Self.show(pomodoro, on: button)
+    }
+
+    /// Shows the time left beside the icon, because the popover closes as soon as the user works elsewhere.
+    static func show(_ pomodoro: PomodoroController, on button: NSButton) {
+        let symbol = pomodoro.isPaused ? "pause.circle" : pomodoro.phase == .rest ? "cup.and.saucer" : "checklist"
         let description = pomodoro.isPaused ? "Reminders, timer paused"
             : pomodoro.isActive ? "Reminders, \(pomodoro.phase.name)" : "Reminders"
-        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)
-        button.title = pomodoro.isActive ? " \(pomodoro.clock)" : ""
-        button.imagePosition = pomodoro.isActive ? .imageLeading : .imageOnly
+        button.image = icon(symbol, description: description)
+        button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        button.title = pomodoro.isActive ? "\(pomodoro.clock) " : ""
+        // Menu bar items grow to the left, so on the right the icon stays put as the time changes.
+        button.imagePosition = pomodoro.isActive ? .imageTrailing : .imageOnly
+    }
+
+    /// The symbols differ in width, so each is centered in the same space.
+    private static func icon(_ symbol: String, description: String) -> NSImage? {
+        guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: description) else { return nil }
+        let size = NSSize(width: 20, height: 18)
+        let icon = NSImage(size: size, flipped: false) { _ in
+            image.draw(at: NSPoint(x: (size.width - image.size.width) / 2, y: (size.height - image.size.height) / 2),
+                       from: .zero, operation: .sourceOver, fraction: 1)
+            return true
+        }
+        icon.isTemplate = true
+        icon.accessibilityDescription = description
+        return icon
     }
 
     @objc private func statusItemClicked() {

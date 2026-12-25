@@ -134,6 +134,56 @@ final class PomodoroTests: XCTestCase {
         pomodoro.end()
     }
 
+    // MARK: Menu bar
+
+    /// Also writes pictures when SNAPSHOT_DIR is set, as the CI workflow does.
+    func testMenuBarShowsTheTimeLeftOfASteadyIcon() throws {
+        let pomodoro = try makePomodoro()
+        let button = NSButton(title: "", target: nil, action: nil)
+        button.isBordered = false
+
+        try show(pomodoro, on: button, name: "ready")
+        XCTAssertEqual(button.title, "")
+        XCTAssertEqual(button.imagePosition, .imageOnly)
+        let iconSize = try XCTUnwrap(button.image).size
+
+        pomodoro.startOrPause()
+        pass(minutes: 10, pomodoro)
+        try show(pomodoro, on: button, name: "focus")
+        XCTAssertEqual(button.title, "15:00 ")
+        XCTAssertEqual(button.imagePosition, .imageTrailing)
+        XCTAssertEqual(button.image?.size, iconSize)
+        let width = button.fittingSize.width
+
+        pass(minutes: 3.8, pomodoro)
+        try show(pomodoro, on: button, name: "focus-later")
+        XCTAssertEqual(button.title, "11:12 ")
+        XCTAssertEqual(button.fittingSize.width, width)
+
+        pomodoro.startOrPause()
+        try show(pomodoro, on: button, name: "paused")
+        XCTAssertEqual(button.image?.size, iconSize)
+
+        pomodoro.startOrPause()
+        pass(minutes: 12, pomodoro)
+        try show(pomodoro, on: button, name: "break")
+        XCTAssertEqual(button.title, "4:12 ")
+        XCTAssertEqual(button.image?.size, iconSize)
+    }
+
+    private func show(_ pomodoro: PomodoroController, on button: NSButton, name: String) throws {
+        StatusBarController.show(pomodoro, on: button)
+        button.setFrameSize(button.fittingSize)
+        guard let directory = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else { return }
+        let url = URL(filePath: directory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        button.appearance = NSAppearance(named: .aqua)
+        let bitmap = try XCTUnwrap(button.bitmapImageRepForCachingDisplay(in: button.bounds))
+        button.cacheDisplay(in: button.bounds, to: bitmap)
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            .write(to: url.appending(path: "menubar-\(name).png"))
+    }
+
     // MARK: Do Not Disturb
 
     func testFocusFollowsTheTimer() async throws {
