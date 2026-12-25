@@ -6,7 +6,7 @@ import XCTest
 /// Only the Live Reminders check in GitHub Actions turns it on, on a throwaway Mac.
 @MainActor
 final class LiveRemindersStoreTests: XCTestCase {
-    private let eventStore = EKEventStore()
+    private var eventStore: EKEventStore!
     private var list: EKCalendar!
 
     override func setUp() async throws {
@@ -14,6 +14,7 @@ final class LiveRemindersStoreTests: XCTestCase {
             throw XCTSkip("LIVE_REMINDERS is not set")
         }
         XCTAssertEqual(EKEventStore.authorizationStatus(for: .reminder), .fullAccess)
+        eventStore = EKEventStore()
         list = EKCalendar(for: .reminder, eventStore: eventStore)
         list.title = "RemindersMenuBar test"
         list.source = try XCTUnwrap(
@@ -24,6 +25,8 @@ final class LiveRemindersStoreTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        // XCTest keeps every test until the end, and macOS limits how many stores can be open.
+        defer { (list, eventStore) = (nil, nil) }
         if let list { try eventStore.removeCalendar(list, commit: true) }
     }
 
@@ -110,6 +113,34 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertEqual(bar(), [0, 1])
     }
 
+    func testDraggingToAnotherListKeepsTheReminderAndItsDetails() async throws {
+        let other = EKCalendar(for: .reminder, eventStore: eventStore)
+        other.title = "RemindersMenuBar other test"
+        other.source = list.source
+        try eventStore.saveCalendar(other, commit: true)
+        defer { try? eventStore.removeCalendar(other, commit: true) }
+
+        let live = LiveRemindersStore()
+        let model = RemindersViewModel(dataSource: live)
+        for (name, configure) in Self.kinds {
+            let id = try makeReminder(configure)
+            await model.refresh()
+            let before = try XCTUnwrap(model.items.first { $0.id == id }, name)
+            await model.moveReminder(id, toList: other.calendarIdentifier)
+            XCTAssertNil(model.changeErrorMessage, name)
+
+            let left = try await items(in: live)
+            XCTAssertEqual(left, [], name)
+            let moved = try await live.reminders().filter { $0.listID == other.calendarIdentifier }
+            XCTAssertEqual(moved.count, 1, name)
+            var expected = ReminderDraft(before)
+            expected.listID = other.calendarIdentifier
+            let item = try XCTUnwrap(moved.first, name)
+            XCTAssertEqual(ReminderDraft(item), expected, name)
+            try await live.delete(item.id)
+        }
+    }
+
     func testEveryDetailIsSavedAndReadBack() async throws {
         let live = LiveRemindersStore()
         var draft = ReminderDraft(title: "Buy ink", listID: list.calendarIdentifier, category: .all, now: Date())
@@ -179,6 +210,18 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertEqual(ReminderDraft(saved), draft)
     }
 
+    /// Every save uses a new store, and macOS limits how many one app can have open.
+    func testKeepsSavingAfterManyChanges() async throws {
+        let id = try makeReminder { _ in }
+        let model = RemindersViewModel(dataSource: LiveRemindersStore())
+        await model.refresh()
+        for number in 1...150 {
+            let item = try XCTUnwrap(model.items.first { $0.id == id }, "Change \(number)")
+            await model.toggleCompletion(of: item)
+            if let message = model.changeErrorMessage { return XCTFail("Change \(number): \(message)") }
+        }
+    }
+
     func testReportsChangesMadeElsewhere() async throws {
         let live = LiveRemindersStore()
         _ = try await live.lists()
@@ -204,11 +247,17 @@ final class LiveRemindersStoreTests: XCTestCase {
         try eventStore.commit()
         let live = LiveRemindersStore()
         let start = ContinuousClock.now
-        let count = try await items(in: live).count
+        let items = try await items(in: live)
+        let count = items.count
         let elapsed = ContinuousClock.now - start
         print("Loaded \(count) reminders in \(elapsed)")
         XCTAssertEqual(count, 500)
         XCTAssertLessThan(elapsed, .seconds(3))
+
+        // Loading many must not keep the app from saving.
+        for item in items.prefix(5) { try await live.setCompleted(true, for: item.id) }
+        let completed = try await self.items(in: live).count(where: \.isCompleted)
+        XCTAssertEqual(completed, 5)
     }
 
     func testCompletesAndReopensEveryKindOfReminder() async throws {

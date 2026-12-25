@@ -75,6 +75,15 @@ final class ProgressRoundsTests: XCTestCase {
         assertBar(model, 0, 1)
     }
 
+    func testReminderDraggedIntoAFinishedListStartsANewBar() async {
+        let model = await makeModel(makeStore([item("a"), item("other", list: "studio")]))
+        await toggle("a", in: model)
+        assertBar(model, 1, 1)
+        clock.now += 60
+        await model.moveReminder("other", toList: "home")
+        assertBar(model, 0, 1)
+    }
+
     func testMoveWhileTheAppWasClosedStartsANewBar() async throws {
         let name = "ProgressRoundsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

@@ -91,7 +91,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - The tabs share the full width of the strip. When the names need more room, usually from about six lists on, the strip scrolls sideways.
   - Drag a list's tab to change the order. `All` stays first, and new lists join at the end. The order is saved in this app only, because EventKit can neither read nor change the order in Apple Reminders.
   - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
-  - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
+  - **Drag-and-drop**: Drag a reminder's row onto a list's tab to move it to that list. Drag it up or down to change the order, and a line shows where it lands. Nothing changes until the drop, and dropping anywhere else cancels. All tabs and categories share one order, saved in this app only, and new reminders join at the end. The rules of a category come first: Scheduled stays in order of date, so there only reminders of the same rank can trade places, and checked-off reminders stay at the bottom.
 - **Context-aware quick-add**: Typing into `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Date, Time, Notification, Repeat, Priority, List, Notes). Until an option is set, emptying the field closes the drawer again. Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
 - **Times in the title**: `in 2h`, `in 30m`, `in 1h 30m` and longer spellings count from the moment of adding. `tomorrow 9am`, `today 18:00`, `9am tomorrow` and `at 18:00` name a time. `at` without a day means the next time the clock shows it, so tomorrow if it has passed today. Either way the words set the due time and a notification, and leave the title. This works in both add fields. The recognized time shows before the reminder is added, with a button that keeps the words in the title. In the add field, a date or time set by hand wins.
 - **Quick add from any app**: `⌃⌥R` opens a small window over the app in front, with the text and the list it goes to. The list starts as the default list and can be changed in its menu or with `↑` and `↓`. `Return` adds the reminder, due today, and closes the window. `Esc` discards it. Clicking elsewhere closes the window but keeps the text.
@@ -175,6 +175,8 @@ Reminders-Menubar-Own/
 │       ├── QuickAddWindowView.swift    # Content of the quick add window
 │       ├── AddSettings.swift           # Default list, quick add shortcut, start at login
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
+│       ├── ReminderDrag.swift          # The dragged reminder, and where it would land
+│       ├── Scroller.swift              # Scrolls while something is held at an edge
 │       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
 │       ├── EmptySpaceClicks.swift # Tells empty space from controls, open menus and the calendar
 │       ├── UndoBar.swift         # Undo for a few seconds after a delete
