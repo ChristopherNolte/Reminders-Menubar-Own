@@ -118,7 +118,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - The time left also shows to the left of the menu bar icon, which turns into a cup during breaks and a pause sign while paused. The right-click menu has the same controls.
     - A sound and a notification mark the end of each phase. Clicking the notification opens the popover.
     - Optionally turns on Do Not Disturb during focus (see note below).
-    - The popover points at the icon, so it stays in place when the time appears or disappears.
+    - The popover hangs from an invisible window over the icon, so it stays in place when the time appears or disappears. Hanging from the icon itself, it moved along with the button on macOS 15.
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
   - **Sounds** when checking off: a short tick, and a rising chord instead of it when that fills the progress bar. On by default.

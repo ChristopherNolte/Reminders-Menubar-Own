@@ -191,6 +191,8 @@ final class PomodoroTests: XCTestCase {
             model: RemindersViewModel(dataSource: MockRemindersStore()), themeSettings: ThemeSettings(defaults: try makeDefaults()),
             pomodoro: pomodoro, updater: Updater()
         )
+        // macOS needs a moment to give the new icon its place.
+        try await Task.sleep(for: .milliseconds(600))
         controller.showPopover()
         defer { controller.popover.close() }
         try await Task.sleep(for: .seconds(1))
