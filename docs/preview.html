@@ -1822,6 +1822,7 @@
     });
 
     function ensureValidActiveTab() {
+      ensureVisibleList();
       const vis = visibleLists();
       const validIds = state.showAllTab ? ["all", ...vis.map(l => l.id)] : vis.map(l => l.id);
       if (!validIds.includes(state.activeTab)) {
@@ -1830,6 +1831,24 @@
       if (!availableLists().some(l => l.id === state.defaultListId)) {
         state.defaultListId = "home";
       }
+    }
+
+    // Settings refuses to hide the last visible list, but turning off the overflow
+    // lists can still leave none. Bring the default list back so reminders have a home.
+    function ensureVisibleList() {
+      if (visibleLists().length > 0) return;
+      const lists = availableLists();
+      const restored = lists.find(l => l.id === state.defaultListId) || lists[0];
+      state.hiddenListIds.delete(restored.id);
+      showToast(`${restored.name} is visible again: keep at least one list visible`);
+    }
+
+    // Where quick-add saves: the open list tab, else the default list, else the first
+    // visible list. The saved default is left alone, so it applies again once unhidden.
+    function quickAddTargetId() {
+      if (state.activeTab !== "all") return state.activeTab;
+      const vis = visibleLists();
+      return (vis.find(l => l.id === state.defaultListId) || vis[0]).id;
     }
 
     function updateTabScrollFades() {
@@ -1904,7 +1923,7 @@
       }
 
       if (state.activeTab === "all") {
-        const target = getListById(state.defaultListId);
+        const target = getListById(quickAddTargetId());
         quickAddInput.placeholder = `Add a reminder to ${target.name}...`;
       } else {
         const target = getListById(state.activeTab);
@@ -1945,9 +1964,9 @@
     tablist.addEventListener("scroll", updateTabScrollFades, { passive: true });
     window.addEventListener("resize", updateTabScrollFades);
 
-    function populateListSelect(selectEl, selectedId) {
+    function populateListSelect(selectEl, selectedId, lists = availableLists()) {
       selectEl.innerHTML = "";
-      availableLists().forEach(list => {
+      lists.forEach(list => {
         const opt = document.createElement("option");
         opt.value = list.id;
         opt.textContent = list.name;
@@ -1956,9 +1975,16 @@
       });
     }
 
+    // Quick-add only offers visible lists, keeping the current choice while it is one.
+    function populateAddList(preferredId) {
+      const vis = visibleLists();
+      const selectedId = vis.some(l => l.id === preferredId) ? preferredId : quickAddTargetId();
+      populateListSelect(addList, selectedId, vis);
+    }
+
     function openAddDrawer() {
       if (state.addDrawerOpen) {
-        populateListSelect(addList, addList.value || (state.activeTab === "all" ? state.defaultListId : state.activeTab));
+        populateAddList(addList.value);
         return;
       }
       state.addDrawerOpen = true;
@@ -1966,14 +1992,13 @@
         state.editingId = null;
         renderReminders();
       }
-      const defaultTarget = state.activeTab === "all" ? state.defaultListId : state.activeTab;
       addDate.value = state.activeCategory === "scheduled" ? offsetISO(1) : offsetISO(0);
       addTime.value = "";
       addAlert.value = "none";
       addPriority.value = "none";
       addFlagged.checked = state.activeCategory === "flagged";
       addNotes.value = "";
-      populateListSelect(addList, defaultTarget);
+      populateAddList(quickAddTargetId());
 
       addDrawer.hidden = false;
       quickAddInput.setAttribute("aria-expanded", "true");
@@ -2723,8 +2748,7 @@
       e.preventDefault();
       const raw = quickAddInput.value.trim();
       if (!raw) return;
-      const defaultTarget = state.activeTab === "all" ? state.defaultListId : state.activeTab;
-      const targetListId = state.addDrawerOpen && addList.value ? addList.value : defaultTarget;
+      const targetListId = state.addDrawerOpen && addList.value ? addList.value : quickAddTargetId();
       const dueDate = state.addDrawerOpen ? addDate.value : (state.activeCategory === "scheduled" ? offsetISO(1) : offsetISO(0));
       const dueTime = state.addDrawerOpen ? addTime.value : "";
       const alertVal = state.addDrawerOpen ? addAlert.value : "none";
@@ -2791,7 +2815,7 @@
       renderTabs();
       renderReminders();
       if (state.settingsOpen) renderSettings();
-      if (state.addDrawerOpen) populateListSelect(addList, addList.value || state.defaultListId);
+      if (state.addDrawerOpen) populateAddList(addList.value);
       if (state.manyLists) showToast("Scroll the list tab bar horizontally");
     });
 
