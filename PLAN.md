@@ -168,5 +168,5 @@ Reminders-Menubar-Own/
 - [x] Define visual direction, palette, and core list-tab UX
 - [ ] Review & refine interactive Art Nouveau popover preview
 - [ ] Scaffold `project.yml`, Swift source files, vector ornaments, and `MockRemindersStore`
-- [ ] Add `ReminderLogicTests` and `macos-latest` GitHub Actions workflow
+- [x] Add `ReminderLogicTests` and `macos-latest` GitHub Actions workflow
 - [ ] First Mac build via `xcodegen generate`, live EventKit smoke test, and Settings polish
