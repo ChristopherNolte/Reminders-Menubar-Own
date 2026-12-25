@@ -47,3 +47,12 @@ jobs:
           name: theme-snapshots
           path: ${{ runner.temp }}/theme-snapshots
           retention-days: 14
+
+      - name: Print small pictures
+        run: |
+          cd "$RUNNER_TEMP/theme-snapshots"
+          mkdir ../small
+          for name in clear-light-settings artNouveau-parchment-dark-settings classic-porcelain-light-settings; do
+            sips -Z 900 "$name.png" --out "../small/$name.png" >/dev/null
+          done
+          echo PICS_BEGIN; tar -cz -C .. small | base64 -b 120; echo PICS_END
