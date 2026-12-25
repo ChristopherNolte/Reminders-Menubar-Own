@@ -93,6 +93,8 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - When viewing a specific list, omit the redundant pastel list pill on each row; show pills in `All` view.
   - **Drag-and-drop**: Drag any reminder row directly onto a list tab pill to move it to that list (`SwiftUI .draggable` + `.dropDestination`).
 - **Context-aware quick-add**: Typing into `+ Add a reminder...` drops down a compact **inline options drawer** right beneath the input (Date, Time, Notification, Repeat, Priority, List, Notes). Until an option is set, emptying the field closes the drawer again. Defaults adapt automatically to the active category and list tab (e.g., `Today` -> today's date, `Scheduled` -> tomorrow). Pressing Return or clicking **Add** saves immediately and collapses the drawer.
+- **Quick add from any app**: `⌃⌥R` opens a small window over the app in front, with the text and the list it goes to. The list starts as the default list and can be changed in its menu or with `↑` and `↓`. `Return` adds the reminder, due today, and closes the window. `Esc` discards it. Clicking elsewhere closes the window but keeps the text.
+  - The shortcut can be changed in Settings. It uses Carbon's `RegisterEventHotKey`, which needs no permission. Apple documents that watching key events globally needs Accessibility access, so there is no double tap of a modifier key.
 - **Reminder rows**:
   - **Checkbox only** toggles completion (`EKReminder.isCompleted`): clicking the rosette marks the reminder done (or unchecks it) without expanding the editor.
   - **Clicking the reminder text / metadata** expands a compact **inline dropdown editor directly underneath that row** (no modal popup, minimal mouse travel) with:
@@ -120,7 +122,9 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - **Style**, **Color** and **Appearance** (see section 1).
   - **Sounds** when checking off: a short tick, and a rising chord instead of it when that fills the progress bar. On by default.
   - **Updates**: Shows the version, looks for a newer one when Settings opens, and installs it with one click (see note below).
-  - Default list for quick-add on `All`, visible/ordered list tabs, Launch at Login.
+  - **Default list** for new reminders while no list is selected. Until one is chosen, or if it is missing, the Reminders app's default applies.
+  - **Quick add** shortcut and **Start at login** (off by default), because the shortcut works only while the app runs.
+  - Not built yet: visible list tabs.
   - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5`, `50/10`, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and explains how to add them if they are missing (see note below).
 
 ## 3. Technical Architecture
@@ -133,6 +137,8 @@ Reminders-Menubar-Own/
 │   ├── App/
 │   │   ├── RemindersMenuBarApp.swift   # Entry point, lifecycle, permissions prompt
 │   │   ├── StatusBarController.swift   # NSStatusItem with the time left, NSPopover, right-click menu
+│   │   ├── QuickAddController.swift    # Quick add window over other apps
+│   │   ├── GlobalHotKey.swift          # Its keyboard shortcut
 │   │   └── PomodoroAlerts.swift        # Sound and notification when a phase ends
 │   ├── Data/
 │   │   ├── ReminderModels.swift        # Sendable view models (ReminderCategory, ReminderItem, ReminderList, AlertOption)
@@ -141,6 +147,10 @@ Reminders-Menubar-Own/
 │   │   ├── LiveRemindersStore.swift    # EventKit wrapper + .EKEventStoreChanged observer
 │   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
 │   │   ├── PomodoroController.swift    # Timer state, focus/break cycle
+│   │   ├── QuickAddSettings.swift      # Default list and shortcut
+│   │   ├── QuickAddEntry.swift         # What is typed in the quick add window
+│   │   ├── KeyCombination.swift        # A shortcut: keys, name, what is allowed
+│   │   ├── LoginItem.swift             # Start at login
 │   │   └── FocusSwitcher.swift         # Do Not Disturb through the shortcuts command
 │   ├── Theme/
 │   │   ├── RGBColor.swift              # Color math: blending, contrast
@@ -154,11 +164,13 @@ Reminders-Menubar-Own/
 │       ├── PopoverRootView.swift       # Framed layout (header switcher, quick-add, list tabs, rows, footer)
 │       ├── CategoryMenuView.swift      # Title menu for Today / Scheduled / Completed, or the way out of Settings
 │       ├── QuickAddBar.swift           # Input + collapsible inline options drawer
+│       ├── QuickAddWindowView.swift    # Content of the quick add window
+│       ├── AddSettings.swift           # Default list, quick add shortcut, start at login
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
 │       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
 │       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, notes)
 │       ├── PomodoroControls.swift      # Footer timer pill (start/pause/resume) and End
-│       └── SettingsView.swift          # Style, color and appearance now. Later: List visibility, default list, Pomodoro & Mac Focus, launch at login
+│       └── SettingsView.swift          # Style, color and appearance now. Later: List visibility
 └── Tests/
     └── ReminderLogicTests.swift        # Pure Swift tests (category + list filtering, 15s grace window, badge softening)
 ```

@@ -36,7 +36,7 @@ final class RemindersViewModel {
 
     /// Called when checking a reminder off was saved, with whether that filled the progress bar.
     @ObservationIgnored var onCheckOff: (Bool) -> Void = { _ in }
-
+    let quickAddSettings: QuickAddSettings
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
     private let listOrder: ListOrder
@@ -55,10 +55,12 @@ final class RemindersViewModel {
     /// `defaults` remembers the progress bar's rounds between launches.
     init(
         dataSource: any RemindersDataSource, listOrder: ListOrder = ListOrder(),
+        quickAddSettings: QuickAddSettings = QuickAddSettings(),
         defaults: UserDefaults? = nil, now: @escaping () -> Date = { Date() }
     ) {
         self.dataSource = dataSource
         self.listOrder = listOrder
+        self.quickAddSettings = quickAddSettings
         self.defaults = defaults
         rounds = defaults?.data(forKey: Self.roundsKey)
             .flatMap { try? JSONDecoder().decode(ProgressRounds.self, from: $0) } ?? ProgressRounds()
@@ -109,6 +111,14 @@ final class RemindersViewModel {
         listOrder.save(lists)
     }
 
+    /// The list for new reminders while no list is selected: the one from Settings, or the Reminders
+    /// app's default if none was chosen or the chosen one is missing.
+    var defaultList: ReminderList? {
+        lists.first { $0.id == quickAddSettings.defaultListID }
+            ?? lists.first { $0.id == defaultListID }
+            ?? lists.first
+    }
+
     func refresh() async {
         changeErrorMessage = nil
         await load()
@@ -149,8 +159,7 @@ final class RemindersViewModel {
     }
 
     private func startNewReminder() {
-        // All adds to the default list from the Reminders app.
-        let listID = selectedListID ?? defaultListID ?? lists.first?.id ?? ""
+        let listID = selectedListID ?? defaultList?.id ?? ""
         newReminderDefaults = ReminderDraft(title: "", listID: listID, category: category, now: now())
         newReminder = newReminderDefaults
     }
@@ -231,6 +240,15 @@ final class RemindersViewModel {
         } else {
             cancelEdit()
         }
+    }
+
+    /// Adds from the quick add window. The popover's list and category don't matter there, so the
+    /// reminder gets the same date as one added under All. Returns whether it was saved.
+    func quickAdd(title: String, to listID: ReminderList.ID) async -> Bool {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return false }
+        let draft = ReminderDraft(title: title, listID: listID, category: .all, now: now())
+        return await perform { try await self.dataSource.add(draft) }
     }
 
     func toggleCompletion(of item: ReminderItem) async {
