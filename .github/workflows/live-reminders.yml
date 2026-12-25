@@ -18,10 +18,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Generate the Xcode project
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: 1
-          HOMEBREW_NO_INSTALL_CLEANUP: 1
-        run: brew install xcodegen && xcodegen generate
+        run: .github/generate-project.sh
 
       - name: Build the app that asks for permission
         run: >
