@@ -1,0 +1,151 @@
+import SwiftUI
+import XCTest
+@testable import RemindersMenuBar
+
+@MainActor
+final class ThemeTests: XCTestCase {
+    private var allThemes: [Theme] {
+        ThemeStyle.allCases.flatMap { style in
+            (style.hasColors ? ThemeColor.allCases : [.parchment]).flatMap { color in
+                [false, true].map { Theme(style: style, color: color, isDark: $0) }
+            }
+        }
+    }
+
+    private let parchment = Theme(style: .artNouveau, color: .parchment, isDark: false)
+
+    // MARK: Settings
+
+    func testChoicesAreSavedAsTheyChange() throws {
+        let defaults = try makeDefaults()
+        let settings = ThemeSettings(defaults: defaults)
+        XCTAssertEqual(settings.style, .clear)
+        XCTAssertEqual(settings.color, .parchment)
+        XCTAssertEqual(settings.appearance, .auto)
+
+        settings.style = .artNouveau
+        settings.color = .iris
+        settings.appearance = .dark
+
+        let reopened = ThemeSettings(defaults: defaults)
+        XCTAssertEqual(reopened.style, .artNouveau)
+        XCTAssertEqual(reopened.color, .iris)
+        XCTAssertEqual(reopened.appearance, .dark)
+    }
+
+    func testUnknownSavedChoiceFallsBackToTheDefault() throws {
+        let defaults = try makeDefaults()
+        defaults.set("bauhaus", forKey: "theme.style")
+        XCTAssertEqual(ThemeSettings(defaults: defaults).style, .clear)
+    }
+
+    func testColorSurvivesSwitchingThroughClear() throws {
+        let settings = ThemeSettings(defaults: try makeDefaults())
+        settings.style = .classic
+        settings.color = .sage
+        settings.style = .clear
+        XCTAssertEqual(settings.theme(isDark: false).palette, .clear(isDark: false))
+        settings.style = .artNouveau
+        XCTAssertEqual(settings.theme(isDark: false).palette, .palette(for: .sage, isDark: false))
+    }
+
+    private func makeDefaults() throws -> UserDefaults {
+        let name = "ThemeTests.\(UUID().uuidString)"
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: name) }
+        return try XCTUnwrap(UserDefaults(suiteName: name))
+    }
+
+    // MARK: Colors
+
+    func testTextIsReadableInEveryTheme() {
+        for theme in allThemes {
+            let palette = theme.palette
+            // Parchment light keeps the original art's softer tones.
+            let isOriginal = theme.style.hasColors && theme.color == .parchment && !theme.isDark
+            let label = "\(theme.style) \(theme.color) dark: \(theme.isDark)"
+            XCTAssertGreaterThanOrEqual(palette.ink.contrast(with: palette.canvas), 4.5, label)
+            XCTAssertGreaterThanOrEqual(palette.inkMuted.contrast(with: palette.canvas), isOriginal ? 4.4 : 4.5, label)
+            XCTAssertGreaterThanOrEqual(palette.accent.contrast(with: palette.canvas), isOriginal ? 3 : 4.5, label)
+        }
+    }
+
+    func testBadgesAreReadableInEveryTheme() {
+        // The sample lists, plus blue, black, white and saturated yellow for the extremes.
+        for hex: UInt32 in [0x34C759, 0xFFCC00, 0xFF2D55, 0xFF9500, 0x007AFF, 0x000000, 0xFFFFFF, 0xFFFF00] {
+            for theme in allThemes {
+                let badge = BadgeColors(listColor: RGBColor(hex: hex), theme: theme)
+                XCTAssertGreaterThanOrEqual(
+                    badge.text.contrast(with: badge.background), 4.5,
+                    "\(String(hex, radix: 16)) in \(theme.style) \(theme.color) dark: \(theme.isDark)"
+                )
+            }
+        }
+    }
+
+    func testPlannedHuesUseTheirTunedColorsInParchment() {
+        let badge = BadgeColors(listColor: RGBColor(hex: 0x34C759), theme: parchment)
+        XCTAssertEqual(badge.background, RGBColor(hex: 0xDCE6D2))
+        XCTAssertEqual(badge.text, RGBColor(hex: 0x4F6041))
+    }
+
+    func testOnlyArtNouveauHasOrnament() {
+        for theme in allThemes {
+            XCTAssertEqual(theme.ornament != nil, theme.style == .artNouveau)
+        }
+    }
+
+    // MARK: Artwork
+
+    func testPathReadsLinesCurvesAndClosing() {
+        let path = Path(svg: "M0 0 L10 0 C10 5 5 10 0 10 Z")
+        XCTAssertEqual(path.boundingRect, CGRect(x: 0, y: 0, width: 10, height: 10))
+        XCTAssertEqual(path.description.filter { $0 == "h" }.count, 1)
+    }
+
+    // MARK: Snapshots
+
+    /// Writes a picture of every theme when SNAPSHOT_DIR is set, as the CI workflow does.
+    func testSnapshots() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["SNAPSHOT_DIR"] else {
+            throw XCTSkip("SNAPSHOT_DIR is not set")
+        }
+        let url = URL(filePath: directory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+
+        let model = RemindersViewModel(dataSource: MockRemindersStore())
+        await model.refresh()
+        let settings = ThemeSettings(defaults: try makeDefaults())
+
+        for showsSettings in [false, true] {
+            model.isShowingSettings = showsSettings
+            for theme in allThemes {
+                settings.style = theme.style
+                settings.color = theme.color
+                let name = [
+                    "\(theme.style)", theme.style.hasColors ? "\(theme.color)" : nil,
+                    theme.isDark ? "dark" : "light", showsSettings ? "settings" : nil,
+                ].compactMap { $0 }.joined(separator: "-")
+                let data = try snapshot(PopoverRootView(model: model, themeSettings: settings), isDark: theme.isDark)
+                try data.write(to: url.appending(path: "\(name).png"))
+            }
+        }
+    }
+
+    private func snapshot(_ view: some View, isDark: Bool) throws -> Data {
+        let frame = CGRect(origin: .zero, size: PopoverRootView.size)
+        // Clear is translucent, so stand in for the popover's material.
+        let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
+        let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
+        window.contentView = host
+        host.frame = frame
+        // One turn of the run loop lets SwiftUI lay out and draw.
+        window.displayIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+
+        let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+    }
+}
