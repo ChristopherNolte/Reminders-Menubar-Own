@@ -45,7 +45,11 @@ private struct PopoverContent: View {
                         .foregroundStyle(theme.palette.danger.color)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                reminderList
+                VStack(spacing: 8) {
+                    reminderList
+                    UndoBar(model: model)
+                }
+                .animation(.easeOut(duration: 0.16), value: model.undoableDelete?.id)
                 FocusWarning(pomodoro: pomodoro) { model.isShowingSettings = true }
             }
             PopoverFooter(model: model, pomodoro: pomodoro)

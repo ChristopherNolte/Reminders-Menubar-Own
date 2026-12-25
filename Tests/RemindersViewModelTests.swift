@@ -226,12 +226,68 @@ final class RemindersViewModelTests: XCTestCase {
         XCTAssertNotNil(model.changeErrorMessage)
     }
 
-    func testDeleting() async {
+    func testDeleting() async throws {
         let model = await makeModel(items: twoItems)
         model.toggleEdit(of: model.items[0])
-        await model.deleteEditedReminder()
-        XCTAssertEqual(model.items.map(\.id), ["b"])
+        model.deleteEditedReminder()
         XCTAssertNil(model.edit)
+        XCTAssertEqual(model.visibleItems.map(\.id), ["b"])
+        XCTAssertEqual(model.count(for: .all), 1)
+        XCTAssertEqual(model.progress.total, 1)
+        let stored = try await store.reminders()
+        XCTAssertEqual(stored.count, 2, "It can still be undone")
+
+        await model.finishDelete()
+        XCTAssertFalse(model.hasUnfinishedDelete)
+        XCTAssertEqual(model.items.map(\.id), ["b"])
+    }
+
+    func testUndoingADelete() async {
+        let model = await makeModel(items: twoItems)
+        model.toggleEdit(of: model.items[0])
+        model.deleteEditedReminder()
+        await model.refresh()
+        XCTAssertEqual(model.undoableDelete?.title, "A")
+        XCTAssertEqual(model.visibleItems.map(\.id), ["b"])
+
+        model.undoDelete()
+        await model.finishDelete()
+        await model.refresh()
+        XCTAssertEqual(model.visibleItems.map(\.id), ["a", "b"])
+    }
+
+    func testDeletingAnotherReminderFinishesTheFirstDelete() async {
+        let model = await makeModel(items: twoItems)
+        for id in ["a", "b"] {
+            model.toggleEdit(of: model.items.first { $0.id == id }!)
+            model.deleteEditedReminder()
+        }
+        XCTAssertEqual(model.undoableDelete?.id, "b")
+        XCTAssertEqual(model.visibleItems, [])
+        model.undoDelete()
+        await model.finishDelete()
+        XCTAssertEqual(model.items.map(\.id), ["b"])
+    }
+
+    func testDeleteHappensByItselfAfterAMoment() async throws {
+        store = MockRemindersStore(items: twoItems)
+        let model = RemindersViewModel(dataSource: store, undoTime: .milliseconds(50))
+        await model.refresh()
+        model.toggleEdit(of: model.items[0])
+        model.deleteEditedReminder()
+        for _ in 0..<100 where model.items.count == 2 { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNil(model.undoableDelete)
+        XCTAssertEqual(model.items.map(\.id), ["b"])
+    }
+
+    func testFailedDeleteBringsTheReminderBack() async {
+        let model = await makeModel(items: twoItems)
+        model.toggleEdit(of: model.items[0])
+        model.deleteEditedReminder()
+        store.error = RemindersDataSourceError.listNotFound
+        await model.finishDelete()
+        XCTAssertEqual(model.visibleItems.map(\.id), ["a", "b"])
+        XCTAssertNotNil(model.changeErrorMessage)
     }
 
     func testAllTabClearsTheListAndTheCategory() async {

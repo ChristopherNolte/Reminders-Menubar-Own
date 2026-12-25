@@ -23,6 +23,12 @@ final class RemindersViewModel {
     /// Set when the user tries to leave an edit that has unsaved changes.
     private(set) var asksToFinishEdit = false
 
+    /// The reminder that was just deleted, while Undo shows. Apps can't bring a reminder back, so it
+    /// stays in Apple Reminders until then.
+    private(set) var undoableDelete: ReminderItem?
+    /// Being deleted in Apple Reminders right now.
+    private var deletingIDs: Set<ReminderItem.ID> = []
+
     private(set) var lists: [ReminderList] = []
     private(set) var items: [ReminderItem] = []
     /// False until the first load, which waits while macOS asks for permission.
@@ -52,6 +58,9 @@ final class RemindersViewModel {
     private var keptPhrase: String?
     /// Keeps a second Return or click from saving twice.
     @ObservationIgnored private var isSaving = false
+    private let undoTime: Duration
+    @ObservationIgnored private var undoTask: Task<Void, Never>?
+    @ObservationIgnored private var deleteTask: Task<Void, Never>?
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var latestLoad = 0
@@ -60,12 +69,13 @@ final class RemindersViewModel {
     init(
         dataSource: any RemindersDataSource, listOrder: ListOrder = ListOrder(),
         quickAddSettings: QuickAddSettings = QuickAddSettings(),
-        defaults: UserDefaults? = nil, now: @escaping () -> Date = { Date() }
+        defaults: UserDefaults? = nil, undoTime: Duration = .seconds(6), now: @escaping () -> Date = { Date() }
     ) {
         self.dataSource = dataSource
         self.listOrder = listOrder
         self.quickAddSettings = quickAddSettings
         self.defaults = defaults
+        self.undoTime = undoTime
         rounds = defaults?.data(forKey: Self.roundsKey)
             .flatMap { try? JSONDecoder().decode(ProgressRounds.self, from: $0) } ?? ProgressRounds()
         self.now = now
@@ -78,9 +88,14 @@ final class RemindersViewModel {
         if case RemindersDataSourceError.accessDenied? = loadError { true } else { false }
     }
 
-    var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: items, editing: edit?.id) }
+    /// Leaves out what the user deleted, even before Apple Reminders knows.
+    private var remainingItems: [ReminderItem] {
+        items.filter { $0.id != undoableDelete?.id && !deletingIDs.contains($0.id) }
+    }
 
-    var progress: (completed: Int, total: Int) { filter(for: category).progress(in: items, rounds: rounds) }
+    var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: remainingItems, editing: edit?.id) }
+
+    var progress: (completed: Int, total: Int) { filter(for: category).progress(in: remainingItems, rounds: rounds) }
 
     private var isBarFull: Bool { progress.total > 0 && progress.completed == progress.total }
 
@@ -100,7 +115,7 @@ final class RemindersViewModel {
 
     /// Counts cover every list, whichever tab is open, as in docs/preview.html.
     func count(for category: ReminderCategory) -> Int {
-        ReminderFilter(category: category, listID: nil, now: currentDate).count(in: items)
+        ReminderFilter(category: category, listID: nil, now: currentDate).count(in: remainingItems)
     }
 
     func list(for item: ReminderItem) -> ReminderList? {
@@ -249,11 +264,50 @@ final class RemindersViewModel {
         if isSaved, edit == submitted { cancelEdit() }
     }
 
-    func deleteEditedReminder() async {
-        guard let id = edit?.id, !isSaving else { return }
-        isSaving = true
-        defer { isSaving = false }
-        if await perform({ try await self.dataSource.delete(id) }), edit?.id == id { cancelEdit() }
+    // MARK: Deleting
+
+    /// Hides the reminder at once, and deletes it when the time for Undo is up.
+    func deleteEditedReminder() {
+        guard let item = items.first(where: { $0.id == edit?.id }), !isSaving else { return }
+        // Only the last delete can be undone.
+        endUndo()
+        undoableDelete = item
+        cancelEdit()
+        undoTask = Task { [weak self, undoTime] in
+            try? await Task.sleep(for: undoTime)
+            guard !Task.isCancelled else { return }
+            self?.endUndo()
+        }
+    }
+
+    func undoDelete() {
+        undoTask?.cancel()
+        undoableDelete = nil
+    }
+
+    var hasUnfinishedDelete: Bool { undoableDelete != nil || !deletingIDs.isEmpty }
+
+    /// Call before quitting, or a reminder deleted a moment ago would come back.
+    func finishDelete() async {
+        endUndo()
+        await deleteTask?.value
+    }
+
+    private func endUndo() {
+        undoTask?.cancel()
+        guard let id = undoableDelete?.id else { return }
+        undoableDelete = nil
+        deletingIDs.insert(id)
+        let previous = deleteTask
+        deleteTask = Task {
+            await previous?.value
+            // It may have been deleted on another device meanwhile.
+            if items.contains(where: { $0.id == id }) {
+                await perform { try await self.dataSource.delete(id) }
+            }
+            // If that failed, the reminder shows again beside the error message.
+            deletingIDs.remove(id)
+        }
     }
 
     private func filterChanged() {

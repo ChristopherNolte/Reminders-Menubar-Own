@@ -106,7 +106,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - Notification / alert (`EKAlarm(relativeOffset:)`: None, at time, 5/15/30 min before, 1 hr before, 1 day before)
     - Repeat (`EKRecurrenceRule`: Never, Daily, Weekdays, Weekends, Weekly, Every 2 weeks, Monthly, Every 3 or 6 months, Yearly). It needs a date, as in Apple Reminders.
     - Priority (`EKReminder.priority`: None, Low, Medium, High)
-    - Delete, Cancel, and Save actions. Delete works with one click, without asking.
+    - Delete, Cancel, and Save actions. Delete works with one click, without asking, and shows **Undo** above the footer for 6 seconds. EventKit can't restore a reminder, so the app hides it at once and deletes it in Apple Reminders when Undo goes away, another reminder is deleted, or the app quits.
   - Only one inline editor is open at a time; pressing `Esc` collapses it. Clicking empty space closes it too and drops unsaved changes, but while the calendar or a menu is open it closes only that. With unsaved changes, opening another reminder, tab, or category asks to save or cancel first.
   - Clicking empty space also leaves the add field and folds its details. The text and details stay, and come back with the next click on the field.
   - Not done yet: on macOS 26, clicking empty space does nothing while a text field is being edited, because SwiftUI doesn't report that click there. It works on macOS 15.
@@ -177,6 +177,7 @@ Reminders-Menubar-Own/
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
 │       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
 │       ├── EmptySpaceClicks.swift # Tells empty space from controls, open menus and the calendar
+│       ├── UndoBar.swift         # Undo for a few seconds after a delete
 │       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, notes)
 │       ├── PomodoroControls.swift      # Footer timer pill (start/pause/resume) and End
 │       └── SettingsView.swift          # Style, color and appearance now. Later: List visibility

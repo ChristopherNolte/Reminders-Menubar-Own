@@ -14,6 +14,7 @@ struct RemindersMenuBarApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var model: RemindersViewModel?
     private var statusBarController: StatusBarController?
     private var quickAddController: QuickAddController?
     private let pomodoro = PomodoroController(focus: FocusSwitcher())
@@ -23,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = RemindersViewModel(dataSource: Self.makeDataSource(), defaults: .standard)
+        self.model = model
         let themeSettings = ThemeSettings()
         statusBarController = StatusBarController(
             model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater
@@ -40,10 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         pomodoro.end()
-        guard pomodoro.focus.isOn else { return .terminateNow }
-        // Wait until Do Not Disturb is off, or it would stay on after quitting.
+        guard pomodoro.focus.isOn || model?.hasUnfinishedDelete == true else { return .terminateNow }
         Task {
-            await pomodoro.focus.turn(on: false).value
+            await model?.finishDelete()
+            // Wait until Do Not Disturb is off, or it would stay on after quitting.
+            if pomodoro.focus.isOn { await pomodoro.focus.turn(on: false).value }
             sender.reply(toApplicationShouldTerminate: true)
         }
         return .terminateLater
