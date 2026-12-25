@@ -176,7 +176,7 @@ final class LiveRemindersStoreTests: XCTestCase {
     ]
 
     /// Like the Reminders app, which sets an alarm for the time a reminder is due.
-    private static func schedule(_ reminder: EKReminder, in seconds: TimeInterval) {
+    private nonisolated static func schedule(_ reminder: EKReminder, in seconds: TimeInterval) {
         let due = Date().addingTimeInterval(seconds)
         reminder.dueDateComponents = ReminderDue(date: due, hasTime: true).components()
         reminder.addAlarm(EKAlarm(absoluteDate: due))
