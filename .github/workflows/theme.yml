@@ -47,8 +47,3 @@ jobs:
           name: theme-snapshots
           path: ${{ runner.temp }}/theme-snapshots
           retention-days: 14
-
-      - name: Print small pictures
-        run: |
-          cd "$RUNNER_TEMP/theme-snapshots"
-          tar -cz clear-light.png classic-porcelain-dark.png artNouveau-parchment-light.png clear-light-edit.png clear-light-timer.png clear-light-settings.png artNouveau-parchment-light-settings.png | base64 -b 120 | sed 's/^/PIC:/'

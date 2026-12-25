@@ -59,6 +59,13 @@ jobs:
           -destination 'platform=macOS'
           -derivedDataPath build
           -skip-testing:RemindersMenuBarTests/ThemeTests/testCelebrationShowsAndThenClears
+        env:
+          TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
+
+      - name: Print small pictures
+        run: |
+          cd "$RUNNER_TEMP/theme-snapshots"
+          tar -cz clear-light.png classic-porcelain-dark.png artNouveau-parchment-light.png clear-light-edit.png clear-light-timer.png clear-light-settings.png | base64 -b 120 | sed 's/^/PIC:/'
 
       - name: Note which files were tested
         if: steps.files.outputs.tested != 'true'
@@ -101,16 +108,6 @@ jobs:
           codesign --display --requirements - "$app" 2>/dev/null | grep -F "$(cat signing.requirements)"
           # The app compares this number to find out whether an update is newer.
           test "$(defaults read "$PWD/$app/Contents/Info" CFBundleVersion)" = "$GITHUB_RUN_NUMBER"
-          plutil -p "$app/Contents/Info.plist"; find "$app/Contents" -name "*.strings"
-          cat > "$RUNNER_TEMP/name.sh" <<'E'
-          osascript -l JavaScript -e 'ObjC.import("Foundation"); function run(a) { return $.NSFileManager.defaultManager.displayNameAtPath(a[0]).js }' "$1"
-          E
-          ditto "$app" "/Applications/RemindersMenuBar.app"
-          echo "NAME en: $(sh "$RUNNER_TEMP/name.sh" /Applications/RemindersMenuBar.app)"
-          defaults write -g AppleLanguages -array de-DE; defaults write -g AppleLocale de_DE
-          echo "NAME de: $(sh "$RUNNER_TEMP/name.sh" /Applications/RemindersMenuBar.app)"
-          echo "NAME Calendar de: $(sh "$RUNNER_TEMP/name.sh" /System/Applications/Calendar.app)"
-          rm -rf /Applications/RemindersMenuBar.app
           # An Intel Mac can only start the Intel half.
           "$app/Contents/MacOS/RemindersMenuBar" & pid=$!
           sleep 5
