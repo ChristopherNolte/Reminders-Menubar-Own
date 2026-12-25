@@ -27,13 +27,21 @@ struct ReminderFilter {
         }
     }
 
-    /// Finished and total reminders, including finished ones that are already hidden.
+    /// Finished and total reminders in the active list and category.
     ///
-    /// Guess: the plan scopes this to the active list. docs/preview.html also scopes it
-    /// to the active category, so this does too.
+    /// Of the finished ones, only those checked off today count, so the bar starts fresh each day.
+    /// Completed shows the whole history, so there the bar covers all of it.
     func progress(in items: [ReminderItem]) -> (completed: Int, total: Int) {
-        let scoped = items.filter { isInList($0) && (category == .completed || matchesCategory($0)) }
+        let scoped = items.filter { item in
+            guard isInList(item) else { return false }
+            if category == .completed { return item.isCompleted }
+            return matchesCategory(item) && (!item.isCompleted || wasCompletedToday(item))
+        }
         return (scoped.count(where: \.isCompleted), scoped.count)
+    }
+
+    private func wasCompletedToday(_ item: ReminderItem) -> Bool {
+        item.completionDate.map { calendar.isDate($0, inSameDayAs: now) } ?? false
     }
 
     private func isInList(_ item: ReminderItem) -> Bool {
