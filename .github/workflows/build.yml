@@ -44,12 +44,6 @@ jobs:
           path: ${{ runner.temp }}/theme-snapshots
           retention-days: 14
 
-      - name: Print the tab pictures (temporary)
-        run: |
-          cd "$RUNNER_TEMP/theme-snapshots"
-          ls
-          echo PICS_BEGIN; tar cz tabs*.png clear-light.png artNouveau-parchment-dark.png | base64 -b 200; echo PICS_END
-
       # Release leaves out the mock store, so it can break while Debug still builds.
       - name: Build (Release)
         run: >
