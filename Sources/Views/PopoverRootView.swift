@@ -8,11 +8,14 @@ struct PopoverRootView: View {
     let themeSettings: ThemeSettings
     let pomodoro: PomodoroController
     let updater: Updater
+    @State var drag = ReminderDrag()
 
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        PopoverContent(model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater)
+        PopoverContent(
+            model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater, drag: drag
+        )
             .environment(\.theme, themeSettings.theme(isDark: colorScheme == .dark))
     }
 }
@@ -22,7 +25,12 @@ private struct PopoverContent: View {
     let themeSettings: ThemeSettings
     let pomodoro: PomodoroController
     let updater: Updater
+    let drag: ReminderDrag
 
+    @State private var scroller = Scroller()
+    @State private var isOverDetails = false
+    /// Also resets when macOS cancels the drag, which `onEnded` would miss.
+    @GestureState private var isDragging = false
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -38,7 +46,7 @@ private struct PopoverContent: View {
                     if model.isShowingNewDetails { NewReminderDetails(model: model) }
                 }
                 .animation(.easeOut(duration: 0.16), value: model.isShowingNewDetails)
-                ListTabBar(model: model)
+                ListTabBar(model: model, reminderDrag: drag)
                 if let message = model.changeErrorMessage, model.loadError == nil {
                     Text("Not saved. \(message)")
                         .font(.system(size: 12))
@@ -56,6 +64,11 @@ private struct PopoverContent: View {
         }
         .padding(theme.style == .artNouveau ? 28 : 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topLeading) { DraggedReminder(drag: drag) }
+        .coordinateSpace(.named(ReminderDrag.space))
+        .onChange(of: isDragging) {
+            if !isDragging { drag.end() }
+        }
         .onEmptySpaceClick { if !model.isShowingSettings { model.closeDetails() } }
         .foregroundStyle(theme.palette.ink.color)
         .tint(theme.tint.color)
@@ -97,26 +110,100 @@ private struct PopoverContent: View {
     private var rows: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(model.visibleItems) { item in
-                    VStack(spacing: 0) {
-                        ReminderRowView(
-                            item: item,
-                            list: model.list(for: item),
-                            showsList: model.selectedListID == nil,
-                            now: model.currentDate,
-                            isEditing: model.edit?.id == item.id,
-                            onToggle: { Task { await model.toggleCompletion(of: item) } },
-                            onEdit: { model.toggleEdit(of: item) }
-                        )
-                        if model.edit?.id == item.id {
-                            ReminderEditor(model: model).padding(.bottom, 8)
-                        }
-                        Rectangle().fill(theme.palette.divider.color).frame(height: 1).padding(.leading, 38)
-                    }
-                }
+                ForEach(model.visibleItems) { row(for: $0) }
             }
+            // On all rows together, because a row that scrolls out of view would end its own gesture.
+            // Dragging in the open details is left to their controls.
+            .highPriorityGesture(dragGesture, including: model.edit != nil && isOverDetails ? .subviews : .all)
+            .background { ScrollerAnchor(scroller: scroller) }
             .animation(.easeOut(duration: 0.28), value: model.visibleItems)
             .animation(.easeOut(duration: 0.16), value: model.edit?.id)
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
+            drag.listFrame = $0
+        }
+        .task(id: drag.item?.id) { await scrollAtEdges() }
+    }
+
+    private func row(for item: ReminderItem) -> some View {
+        VStack(spacing: 0) {
+            ReminderRowView(
+                item: item,
+                list: model.list(for: item),
+                showsList: model.selectedListID == nil,
+                now: model.currentDate,
+                isEditing: model.edit?.id == item.id,
+                onToggle: { Task { await model.toggleCompletion(of: item) } },
+                onEdit: { model.toggleEdit(of: item) },
+                onMove: { model.moveReminder(item.id, up: $0) }
+            )
+            .opacity(drag.item?.id == item.id ? 0.35 : 1)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
+                drag.gripFrames[item.id] = $0
+            }
+            if model.edit?.id == item.id {
+                ReminderEditor(model: model).padding(.bottom, 8)
+                    .onHover { isOverDetails = $0 }
+            }
+            Rectangle().fill(theme.palette.divider.color).frame(height: 1).padding(.leading, 38)
+        }
+        .overlay(alignment: .top) {
+            if drag.target == .place(.before(item.id)) { dropLine }
+        }
+        .overlay(alignment: .bottom) {
+            if drag.target == .place(.after(item.id)) { dropLine }
+        }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
+            drag.rowFrames[item.id] = $0
+        }
+        .onDisappear {
+            drag.gripFrames[item.id] = nil
+            drag.rowFrames[item.id] = nil
+        }
+    }
+
+    /// Where the dragged reminder will land.
+    private var dropLine: some View {
+        Capsule().fill(theme.tint.color).frame(height: 3)
+    }
+
+    /// Starts after a few points, so that a click still opens the details.
+    private var dragGesture: some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(ReminderDrag.space))
+            .updating($isDragging) { _, isDragging, _ in isDragging = true }
+            .onChanged { value in
+                if drag.item == nil { drag.begin(at: value.startLocation, in: model) }
+                drag.move(to: value.location, in: model)
+            }
+            .onEnded { value in
+                drag.move(to: value.location, in: model)
+                drop()
+            }
+    }
+
+    private func drop() {
+        guard let item = drag.item else { return }
+        let target = drag.target
+        drag.end()
+        switch target {
+        case .place(let place): model.moveReminder(item.id, to: place)
+        case .list(let listID): Task { await model.moveReminder(item.id, toList: listID) }
+        case nil: break
+        }
+    }
+
+    /// Scrolls while a reminder is held at the top or bottom of the list.
+    private func scrollAtEdges() async {
+        while !Task.isCancelled, drag.item != nil {
+            let frame = drag.listFrame
+            if !drag.isOverTabs, frame.insetBy(dx: -30, dy: -8).contains(drag.pointer) {
+                let step = Scroller.edgeStep(at: drag.pointer.y - frame.minY, length: frame.height)
+                if step != 0 {
+                    scroller.scroll(by: step, along: .vertical)
+                    drag.updateTarget(in: model)
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(16))
         }
     }
 
