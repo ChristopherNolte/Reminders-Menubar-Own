@@ -63,7 +63,120 @@ final class LiveRemindersStoreTests: XCTestCase {
         try await live.setCompleted(true, for: first.id)
         try await Task.sleep(for: .seconds(2))
         let items = try await items(in: live)
-        XCTAssertTrue(items.contains { !$0.isCompleted && $0.due != first.due })
+        let next = try XCTUnwrap(items.first { !$0.isCompleted })
+        XCTAssertNotEqual(next.due, first.due)
+        XCTAssertTrue(next.isRepeating)
+        XCTAssertTrue(items.contains { $0.isCompleted && $0.title == first.title }, "\(items)")
+
+        let model = RemindersViewModel(dataSource: live)
+        await model.refresh()
+        model.selectedListID = list.calendarIdentifier
+        XCTAssertEqual([model.progress.completed, model.progress.total], [1, 1], "\(items)")
+    }
+
+    func testFinishedListStartsANewBarForNewAndMovedReminders() async throws {
+        let other = EKCalendar(for: .reminder, eventStore: eventStore)
+        other.title = "RemindersMenuBar other test"
+        other.source = list.source
+        try eventStore.saveCalendar(other, commit: true)
+        defer { try? eventStore.removeCalendar(other, commit: true) }
+        let moving = EKReminder(eventStore: eventStore)
+        moving.title = "Moves in"
+        moving.calendar = other
+        try eventStore.save(moving, commit: true)
+
+        let model = RemindersViewModel(dataSource: LiveRemindersStore())
+        await model.refresh()
+        model.selectedListID = list.calendarIdentifier
+        func bar() -> [Int] { [model.progress.completed, model.progress.total] }
+        func finish(_ title: String) async throws {
+            try await Task.sleep(for: .seconds(1.5))
+            await model.toggleCompletion(of: try XCTUnwrap(model.items.first { $0.title == title }))
+            try await Task.sleep(for: .seconds(1.5))
+        }
+
+        await model.add(title: "First")
+        try await finish("First")
+        XCTAssertEqual(bar(), [1, 1])
+        await model.add(title: "Second")
+        XCTAssertEqual(bar(), [0, 1])
+        try await finish("Second")
+        XCTAssertEqual(bar(), [1, 1])
+
+        moving.calendar = list
+        try eventStore.save(moving, commit: true)
+        try await Task.sleep(for: .seconds(2))
+        await model.refresh()
+        XCTAssertEqual(bar(), [0, 1])
+    }
+
+    func testEveryDetailIsSavedAndReadBack() async throws {
+        let live = LiveRemindersStore()
+        var draft = ReminderDraft(title: "Buy ink", listID: list.calendarIdentifier, category: .all, now: Date())
+        draft.setHasTime(true, now: Date())
+        draft.notes = "Black\nand blue"
+        draft.priority = .medium
+        for (alert, repeats) in zip(
+            [AlertOption.none, .atTime, .fiveMinutes, .fifteenMinutes, .thirtyMinutes, .oneHour, .oneDay, .atTime, .atTime, .atTime],
+            RepeatOption.allCases.filter { $0 != .custom }
+        ) {
+            draft.alert = alert
+            draft.repeats = repeats
+            try await live.add(draft)
+            let item = try await onlyItem(in: live)
+            XCTAssertEqual(ReminderDraft(item), draft)
+            try await live.delete(item.id)
+        }
+        let left = try await items(in: live)
+        XCTAssertEqual(left, [])
+    }
+
+    func testEditingKeepsWhatTheAppDoesNotShow() async throws {
+        let live = LiveRemindersStore()
+        let due = ReminderDue(date: Date(timeIntervalSince1970: 1_900_000_800), hasTime: true)
+        let reminder = EKReminder(eventStore: eventStore)
+        reminder.title = "Water the ferns"
+        reminder.calendar = list
+        reminder.dueDateComponents = due.components()
+        reminder.addAlarm(EKAlarm(absoluteDate: due.date))
+        reminder.addAlarm(EKAlarm(absoluteDate: due.date.addingTimeInterval(-7200)))
+        reminder.addRecurrenceRule(EKRecurrenceRule(
+            recurrenceWith: .daily, interval: 4, end: EKRecurrenceEnd(occurrenceCount: 9)
+        ))
+        try eventStore.save(reminder, commit: true)
+
+        let item = try await onlyItem(in: live)
+        XCTAssertEqual(item.repeats, .custom)
+        let original = ReminderDraft(item)
+        var draft = original
+        draft.title = "Water the ferns and the monstera"
+        draft.setDue(ReminderDue(date: due.date.addingTimeInterval(86_400), hasTime: true))
+        try await live.update(item.id, from: original, to: draft)
+
+        // A reminder can't be read once its store is gone, so keep the store.
+        let reader = EKEventStore()
+        defer { withExtendedLifetime(reader) {} }
+        let saved = try XCTUnwrap(reader.calendarItem(withIdentifier: item.id) as? EKReminder)
+        XCTAssertEqual(saved.title, draft.title)
+        XCTAssertEqual(
+            Set((saved.alarms ?? []).compactMap(\.absoluteDate)),
+            [due.date.addingTimeInterval(86_400), due.date.addingTimeInterval(86_400 - 7200)]
+        )
+        XCTAssertEqual(saved.recurrenceRules?.first?.interval, 4)
+        XCTAssertEqual(saved.recurrenceRules?.first?.recurrenceEnd?.occurrenceCount, 9)
+    }
+
+    func testRemovingTheDateOfARepeatingReminder() async throws {
+        let live = LiveRemindersStore()
+        var draft = ReminderDraft(title: "Buy ink", listID: list.calendarIdentifier, category: .all, now: Date())
+        draft.setHasTime(true, now: Date())
+        draft.repeats = .weekly
+        try await live.add(draft)
+        let item = try await onlyItem(in: live)
+        draft.setDue(nil)
+        try await live.update(item.id, from: ReminderDraft(item), to: draft)
+        let saved = try await onlyItem(in: live)
+        XCTAssertEqual(ReminderDraft(saved), draft)
     }
 
     func testReportsChangesMadeElsewhere() async throws {
@@ -96,6 +209,55 @@ final class LiveRemindersStoreTests: XCTestCase {
         print("Loaded \(count) reminders in \(elapsed)")
         XCTAssertEqual(count, 500)
         XCTAssertLessThan(elapsed, .seconds(3))
+    }
+
+    func testCompletesAndReopensEveryKindOfReminder() async throws {
+        for (name, configure) in Self.kinds {
+            let id = try makeReminder(configure)
+            let live = LiveRemindersStore()
+            for isCompleted in [true, false, true] {
+                _ = try await live.reminders()
+                try await live.setCompleted(isCompleted, for: id)
+                let item = try await items(in: live).first { $0.id == id }
+                // A repeating reminder moves on to its next date instead.
+                if item?.isRepeating != true { XCTAssertEqual(item?.isCompleted, isCompleted, name) }
+            }
+        }
+    }
+
+    private static let kinds: [(String, (EKReminder) -> Void)] = [
+        ("due an hour ago", { schedule($0, in: -3600) }),
+        ("due in an hour", { schedule($0, in: 3600) }),
+        ("repeating since three days ago", {
+            schedule($0, in: -3 * 86400)
+            $0.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil))
+        }),
+        ("two alarms", {
+            schedule($0, in: 3600)
+            $0.addAlarm(EKAlarm(relativeOffset: -900))
+        }),
+        ("alarm that goes off right away", { schedule($0, in: 1) }),
+        ("notes, link and priority", {
+            $0.notes = "300gsm cold press"
+            $0.url = URL(string: "https://example.com")
+            $0.priority = 1
+        }),
+    ]
+
+    /// Like the Reminders app, which sets an alarm for the time a reminder is due.
+    private nonisolated static func schedule(_ reminder: EKReminder, in seconds: TimeInterval) {
+        let due = Date().addingTimeInterval(seconds)
+        reminder.dueDateComponents = ReminderDue(date: due, hasTime: true).components()
+        reminder.addAlarm(EKAlarm(absoluteDate: due))
+    }
+
+    private func makeReminder(_ configure: (EKReminder) -> Void) throws -> String {
+        let reminder = EKReminder(eventStore: eventStore)
+        reminder.title = "Kind"
+        reminder.calendar = list
+        configure(reminder)
+        try eventStore.save(reminder, commit: true)
+        return reminder.calendarItemIdentifier
     }
 
     private func items(in live: LiveRemindersStore) async throws -> [ReminderItem] {

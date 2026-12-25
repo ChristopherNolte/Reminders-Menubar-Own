@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Observation
 
 /// The theme choices. Each one is saved as soon as it changes.
@@ -39,5 +39,18 @@ final class ThemeSettings {
         static let style = "theme.style"
         static let color = "theme.color"
         static let appearance = "theme.appearance"
+    }
+}
+
+extension ThemeAppearance {
+    /// What a window has to be set to. Auto resolves to what macOS uses now.
+    @MainActor
+    var appKitAppearance: NSAppearance? {
+        let name: NSAppearance.Name = switch self {
+        case .light: .aqua
+        case .dark: .darkAqua
+        case .auto: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) ?? .aqua
+        }
+        return NSAppearance(named: name)
     }
 }

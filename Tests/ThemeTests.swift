@@ -144,6 +144,8 @@ final class ThemeTests: XCTestCase {
         let model = RemindersViewModel(dataSource: MockRemindersStore())
         await model.refresh()
         let settings = ThemeSettings(defaults: try makeDefaults())
+        let entry = QuickAddEntry(model: model)
+        entry.title = "Buy frames for the prints"
 
         let clock = TestClock()
         let pomodoro = PomodoroController(
@@ -157,10 +159,12 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        for screen in ["", "settings", "timer"] {
+        for screen in ["", "settings", "timer", "new", "edit"] {
             model.isShowingSettings = screen == "settings"
             let updater = Updater(build: 1, releases: releases)
             await updater.check()
+            model.newTitle = screen == "new" ? "Buy archival ink" : ""
+            if screen == "edit" { model.toggleEdit(of: model.items[0]) }
             if screen == "timer" {
                 pomodoro.startOrPause()
                 clock.now += 9 * 60 + 18
@@ -178,12 +182,18 @@ final class ThemeTests: XCTestCase {
                     isDark: theme.isDark
                 )
                 try data.write(to: url.appending(path: "\(name).png"))
+                guard screen.isEmpty else { continue }
+                let quickAdd = try snapshot(
+                    QuickAddWindowView(entry: entry, themeSettings: settings, onSubmit: {}),
+                    size: QuickAddWindowView.size(for: theme.style), isDark: theme.isDark
+                )
+                try quickAdd.write(to: url.appending(path: "\(name)-quick-add.png"))
             }
         }
     }
 
-    private func snapshot(_ view: some View, isDark: Bool) throws -> Data {
-        let frame = CGRect(origin: .zero, size: PopoverRootView.size)
+    private func snapshot(_ view: some View, size: CGSize = PopoverRootView.size, isDark: Bool) throws -> Data {
+        let frame = CGRect(origin: .zero, size: size)
         // Clear is translucent, so stand in for the popover's material.
         let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)

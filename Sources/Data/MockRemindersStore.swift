@@ -38,18 +38,57 @@ final class MockRemindersStore: RemindersDataSource {
         items.append(ReminderItem(
             id: UUID().uuidString,
             title: draft.title,
+            notes: draft.notes,
             listID: draft.listID,
-            due: draft.due
+            due: draft.due,
+            alert: draft.alert,
+            repeats: draft.repeats,
+            priority: draft.priority,
+            isRepeating: draft.repeats != .never,
+            creationDate: now()
         ))
+    }
+
+    func update(_ id: ReminderItem.ID, from original: ReminderDraft, to draft: ReminderDraft) async throws {
+        try failIfNeeded()
+        let index = try index(of: id)
+        if draft.title != original.title { items[index].title = draft.title }
+        if draft.notes != original.notes { items[index].notes = draft.notes }
+        if draft.listID != original.listID { items[index].listID = draft.listID }
+        if draft.due != original.due { items[index].due = draft.due }
+        if draft.alert != original.alert { items[index].alert = draft.alert }
+        if draft.repeats != original.repeats {
+            items[index].repeats = draft.repeats
+            items[index].isRepeating = draft.repeats != .never
+        }
+        if draft.priority != original.priority { items[index].priority = draft.priority }
+        items[index].modificationDate = now()
+    }
+
+    func delete(_ id: ReminderItem.ID) async throws {
+        try failIfNeeded()
+        items.remove(at: try index(of: id))
+    }
+
+    /// Stands in for a move made in the Reminders app.
+    func move(_ id: ReminderItem.ID, to listID: ReminderList.ID) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index].listID = listID
+        items[index].modificationDate = now()
     }
 
     func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws {
         try failIfNeeded()
+        let index = try index(of: id)
+        items[index].isCompleted = isCompleted
+        items[index].completionDate = isCompleted ? now() : nil
+    }
+
+    private func index(of id: ReminderItem.ID) throws -> Int {
         guard let index = items.firstIndex(where: { $0.id == id }) else {
             throw RemindersDataSourceError.reminderNotFound
         }
-        items[index].isCompleted = isCompleted
-        items[index].completionDate = isCompleted ? now() : nil
+        return index
     }
 
     private func failIfNeeded() throws {
@@ -94,7 +133,7 @@ final class MockRemindersStore: RemindersDataSource {
             ),
             ReminderItem(
                 id: "walk", title: "Evening walk & journal review",
-                listID: "personal", due: due(inDays: 0, at: 19, 15)
+                listID: "personal", due: due(inDays: 0, at: 19, 15), repeats: .weekdays, isRepeating: true
             ),
             ReminderItem(
                 id: "tickets", title: "Pick up exhibition tickets",

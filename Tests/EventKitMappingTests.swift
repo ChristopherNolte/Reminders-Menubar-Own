@@ -44,6 +44,17 @@ final class EventKitMappingTests: XCTestCase {
         XCTAssertEqual(AlertOption([EKAlarm(absoluteDate: due.date)], due: nil), .custom)
     }
 
+    func testRepeatRulesSurviveARoundTrip() {
+        for option in RepeatOption.allCases where option != .custom {
+            XCTAssertEqual(RepeatOption([option.rule].compactMap { $0 }), option)
+        }
+        let ending = EKRecurrenceRule(
+            recurrenceWith: .daily, interval: 1, end: EKRecurrenceEnd(occurrenceCount: 3)
+        )
+        XCTAssertEqual(RepeatOption([ending]), .custom)
+        XCTAssertEqual(RepeatOption([EKRecurrenceRule(recurrenceWith: .daily, interval: 4, end: nil)]), .custom)
+    }
+
     func testListColors() {
         XCTAssertEqual(RGBColor(CGColor(srgbRed: 1, green: 0.5, blue: 0, alpha: 1)), RGBColor(red: 1, green: 0.5, blue: 0))
         XCTAssertEqual(RGBColor(nil), RGBColor(hex: 0x8E8E93))

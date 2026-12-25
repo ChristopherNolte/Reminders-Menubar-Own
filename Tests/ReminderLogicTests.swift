@@ -119,11 +119,11 @@ final class ReminderLogicTests: XCTestCase {
             item("yesterday", completedSecondsAgo: 13 * 3600),
             item("other-list", list: "studio", completedSecondsAgo: 60),
         ]
-        let progress = filter(.all, list: "home").progress(in: items)
+        let progress = filter(.all, list: "home").progress(in: items, rounds: ProgressRounds())
         XCTAssertEqual(progress.completed, 2)
         XCTAssertEqual(progress.total, 3)
 
-        let history = filter(.completed, list: "home").progress(in: items)
+        let history = filter(.completed, list: "home").progress(in: items, rounds: ProgressRounds())
         XCTAssertEqual(history.completed, 3)
         XCTAssertEqual(history.total, 3)
     }
@@ -136,6 +136,34 @@ final class ReminderLogicTests: XCTestCase {
         }
         XCTAssertEqual(draft(.today).due, due(day: 10))
         XCTAssertEqual(draft(.scheduled).due, due(day: 11))
+    }
+
+    func testDetailsThatNeedADateOrTimeFollowIt() {
+        var draft = ReminderDraft(title: "New", listID: "home", category: .today, now: now, calendar: calendar)
+        draft.setHasTime(true, now: now, calendar: calendar)
+        XCTAssertEqual(draft.alert, .atTime)
+        draft.alert = .oneHour
+        draft.repeats = .daily
+        draft.setDue(due(day: 12, hour: 8))
+        XCTAssertEqual(draft.alert, .oneHour)
+
+        draft.setHasTime(false, now: now, calendar: calendar)
+        XCTAssertEqual(draft.due, due(day: 12))
+        XCTAssertEqual(draft.alert, .none)
+        XCTAssertEqual(draft.repeats, .daily)
+
+        draft.setHasDate(false, now: now, calendar: calendar)
+        XCTAssertNil(draft.due)
+        XCTAssertEqual(draft.repeats, .never)
+    }
+
+    func testCustomAlertSurvivesRemovingTheDate() {
+        var item = self.item("a")
+        item.due = due(day: 10, hour: 9)
+        item.alert = .custom
+        var draft = ReminderDraft(item)
+        draft.setDue(nil)
+        XCTAssertEqual(draft.alert, .custom)
     }
 
     func testDueLabels() {

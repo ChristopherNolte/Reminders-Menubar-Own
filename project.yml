@@ -30,7 +30,7 @@ targets:
         # Without these, XcodeGen writes its own fixed version. CI sets the build number.
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add or check off.
+        NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add, change or check off.
     settings:
       base:
         INFOPLIST_KEY_CFBundleDisplayName: Reminders Menu Bar

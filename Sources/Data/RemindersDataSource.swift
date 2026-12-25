@@ -11,6 +11,9 @@ protocol RemindersDataSource: AnyObject {
     func defaultListID() async throws -> ReminderList.ID?
     func reminders() async throws -> [ReminderItem]
     func add(_ draft: ReminderDraft) async throws
+    /// Saves only the details that differ between the two drafts.
+    func update(_ id: ReminderItem.ID, from original: ReminderDraft, to draft: ReminderDraft) async throws
+    func delete(_ id: ReminderItem.ID) async throws
     func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws
 }
 

@@ -29,11 +29,15 @@ private struct PopoverContent: View {
         VStack(spacing: 12) {
             CategoryMenuView(model: model)
             if model.isShowingSettings {
-                SettingsView(settings: themeSettings, pomodoro: pomodoro, updater: updater) {
+                SettingsView(settings: themeSettings, model: model, pomodoro: pomodoro, updater: updater) {
                     model.isShowingSettings = false
                 }
             } else {
-                QuickAddBar(model: model)
+                VStack(spacing: 6) {
+                    QuickAddBar(model: model)
+                    if model.isShowingNewDetails { NewReminderDetails(model: model) }
+                }
+                .animation(.easeOut(duration: 0.16), value: model.isShowingNewDetails)
                 ListTabBar(model: model)
                 if let message = model.changeErrorMessage, model.loadError == nil {
                     Text("Not saved. \(message)")
@@ -74,22 +78,39 @@ private struct PopoverContent: View {
                 ? "No completed reminders here yet."
                 : "All clear. Add a reminder above.")
         } else {
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    ForEach(model.visibleItems) { item in
+            ScrollViewReader { scroller in
+                rows.onChange(of: model.edit?.id) { _, id in
+                    guard let id else { return }
+                    // Once the details have their size, bring all of them into view.
+                    Task { withAnimation { scroller.scrollTo(id) } }
+                }
+            }
+        }
+    }
+
+    private var rows: some View {
+        ScrollView {
+            LazyVStack(spacing: 0) {
+                ForEach(model.visibleItems) { item in
+                    VStack(spacing: 0) {
                         ReminderRowView(
                             item: item,
                             list: model.list(for: item),
                             showsList: model.selectedListID == nil,
-                            now: model.currentDate
-                        ) {
-                            Task { await model.toggleCompletion(of: item) }
+                            now: model.currentDate,
+                            isEditing: model.edit?.id == item.id,
+                            onToggle: { Task { await model.toggleCompletion(of: item) } },
+                            onEdit: { model.toggleEdit(of: item) }
+                        )
+                        if model.edit?.id == item.id {
+                            ReminderEditor(model: model).padding(.bottom, 8)
                         }
                         Rectangle().fill(theme.palette.divider.color).frame(height: 1).padding(.leading, 38)
                     }
                 }
-                .animation(.easeOut(duration: 0.28), value: model.visibleItems)
             }
+            .animation(.easeOut(duration: 0.28), value: model.visibleItems)
+            .animation(.easeOut(duration: 0.16), value: model.edit?.id)
         }
     }
 

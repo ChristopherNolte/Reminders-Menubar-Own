@@ -1,13 +1,15 @@
 import SwiftUI
 
-/// Theme and timer choices, and updates. Each change applies and saves at once, so Done only leads back.
+/// Theme, timer and adding choices, and updates. Each change applies and saves at once, so Done only leads back.
 struct SettingsView: View {
     @Bindable var settings: ThemeSettings
+    let model: RemindersViewModel
     @Bindable var pomodoro: PomodoroController
     let updater: Updater
     let onDone: () -> Void
 
     @Environment(\.theme) private var theme
+    @AppStorage(CheckOffSounds.isEnabledKey) private var playsSounds = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -25,6 +27,14 @@ struct SettingsView: View {
             }
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 
+            // Help texts and the access key can need more room than there is.
+            ScrollView { choices }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 8) {
             row("Style") {
                 SegmentedChoice(title: "Style", choices: ThemeStyle.allCases, name: \.name, selection: $settings.style)
             }
@@ -38,6 +48,12 @@ struct SettingsView: View {
                 SegmentedChoice(
                     title: "Appearance", choices: ThemeAppearance.allCases, name: \.name, selection: $settings.appearance
                 )
+            }
+            row("Sounds", detail: "when checking off") {
+                Toggle("Sounds when checking off", isOn: $playsSounds)
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .labelsHidden()
             }
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 
@@ -65,8 +81,10 @@ struct SettingsView: View {
             }
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 
+            AddSettings(model: model)
+            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
+
             UpdateSettings(updater: updater)
-            Spacer(minLength: 0)
         }
     }
 

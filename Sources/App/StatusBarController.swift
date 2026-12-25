@@ -56,14 +56,9 @@ final class StatusBarController: NSObject {
     }
 
     private func applyAppearance() {
-        let name: NSAppearance.Name = switch themeSettings.appearance {
-        case .light: .aqua
-        case .dark: .darkAqua
         // Left alone, the popover would copy the menu bar, whose appearance depends on the
         // wallpaper rather than on the system setting.
-        case .auto: NSApp.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) ?? .aqua
-        }
-        popover.appearance = NSAppearance(named: name)
+        popover.appearance = themeSettings.appearance.appKitAppearance
     }
 
     /// Built each time it opens, because the timer's items change.
