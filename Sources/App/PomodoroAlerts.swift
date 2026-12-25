@@ -22,7 +22,7 @@ final class PomodoroAlerts: NSObject, UNUserNotificationCenterDelegate {
 
     func announceEnd(of phase: PomodoroPhase, breakMinutes: Int) {
         // Played by the app rather than the notification, so it doesn't depend on the permission.
-        NSSound(named: "Glass")?.play()
+        SoundPlayer().play(.timerEnd)
 
         let content = UNMutableNotificationContent()
         switch phase {

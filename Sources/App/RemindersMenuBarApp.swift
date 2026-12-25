@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let pomodoro = PomodoroController(focus: FocusSwitcher())
     private let alerts = PomodoroAlerts()
     private let updater = Updater()
-    private let sounds = CheckOffSounds()
+    private let sounds = SoundPlayer()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = RemindersViewModel(dataSource: Self.makeDataSource(), defaults: .standard)
@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusBarController = StatusBarController(
             model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater
         )
-        model.onCheckOff = { [sounds] in sounds.play(fillsBar: $0) }
+        model.onCheckOff = { [sounds] in sounds.play($0 ? .barFull : .checkOff) }
         quickAddController = QuickAddController(model: model, themeSettings: themeSettings)
         quickAddController?.startListening()
         updater.onInstalled = { AppRelauncher.relaunch() }
