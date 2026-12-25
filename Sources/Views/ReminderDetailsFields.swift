@@ -57,9 +57,7 @@ struct ReminderEditor: View {
                         .foregroundStyle(theme.palette.danger.color)
                 }
                 HStack(spacing: 8) {
-                    DetailsButton(title: "Delete", role: .destructive) {
-                        Task { await model.deleteEditedReminder() }
-                    }
+                    DetailsButton(title: "Delete", role: .destructive, action: model.deleteEditedReminder)
                     Spacer()
                     DetailsButton(title: "Cancel", role: .plain, action: model.cancelEdit)
                         .keyboardShortcut(.cancelAction)
