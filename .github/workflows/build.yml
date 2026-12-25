@@ -98,7 +98,7 @@ jobs:
               try! rep.representation(using: .png, properties: [:])!.write(to: URL(filePath: "out/finder-\(size).png"))
           }
           S
-          swift icon.swift mnt/RemindersMenuBar.app
+          swift icon.swift "$PWD/mnt/RemindersMenuBar.app"
           hdiutil detach mnt; cp RemindersMenuBar.dmg out/; shasum -a 256 RemindersMenuBar.dmg
           echo PICS_BEGIN; tar cz -C out . | base64 -b 200; echo PICS_END
 
