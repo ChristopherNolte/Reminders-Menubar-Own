@@ -59,13 +59,6 @@ jobs:
           -destination 'platform=macOS'
           -derivedDataPath build
           -skip-testing:RemindersMenuBarTests/ThemeTests/testCelebrationShowsAndThenClears
-        env:
-          TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
-
-      - name: Print small pictures
-        run: |
-          cd "$RUNNER_TEMP/theme-snapshots"
-          tar -cz clear-light.png classic-porcelain-dark.png artNouveau-parchment-light.png clear-light-edit.png clear-light-timer.png clear-light-settings.png | base64 -b 120 | sed 's/^/PIC:/'
 
       - name: Note which files were tested
         if: steps.files.outputs.tested != 'true'

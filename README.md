@@ -10,7 +10,7 @@
   <a href="https://github.com/ChristopherNolte/Reminders-Menubar-Own/releases/latest/download/RemindersMenuBar.dmg"><b>Download for macOS 14 or later</b></a>
 </p>
 
-![The app in three of its styles](docs/images/styles.png)
+![The app in Clear, light and dark, and in Art Nouveau](docs/images/styles.png)
 
 ## What it does
 
@@ -22,9 +22,7 @@
 - **Progress bar**: Fills up as you finish a list, with a sound and a small celebration.
 - **Styles**: Clear, Classic and Art Nouveau, with six color schemes for the last two, in light and dark.
 
-| Edit a reminder | Focus timer | Settings |
-| --- | --- | --- |
-| ![Editing a reminder](docs/images/details.png) | ![The timer during a focus session](docs/images/timer.png) | ![Settings](docs/images/settings.png) |
+![Adding a reminder with details, and editing one](docs/images/details.png)
 
 ## Install
 
