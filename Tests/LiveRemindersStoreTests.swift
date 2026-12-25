@@ -109,7 +109,10 @@ final class LiveRemindersStoreTests: XCTestCase {
         draft.setDue(ReminderDue(date: due.date.addingTimeInterval(86_400), hasTime: true))
         try await live.update(item.id, from: original, to: draft)
 
-        let saved = try XCTUnwrap(EKEventStore().calendarItem(withIdentifier: item.id) as? EKReminder)
+        // A reminder can't be read once its store is gone, so keep the store.
+        let reader = EKEventStore()
+        defer { withExtendedLifetime(reader) {} }
+        let saved = try XCTUnwrap(reader.calendarItem(withIdentifier: item.id) as? EKReminder)
         XCTAssertEqual(saved.title, draft.title)
         XCTAssertEqual(
             Set((saved.alarms ?? []).compactMap(\.absoluteDate)),

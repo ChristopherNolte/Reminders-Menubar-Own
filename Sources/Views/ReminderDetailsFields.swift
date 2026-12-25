@@ -130,6 +130,7 @@ private struct ReminderDetailsFields: View {
             if draft.due != nil {
                 Spacer(minLength: 0)
                 PlainDatePicker(label: "Date", date: dueDate, elements: .yearMonthDay, color: theme.palette.ink)
+                    .frame(height: 15).offset(y: 1)
                 ClearButton(label: "Remove date") { draft.setHasDate(false, now: now) }
             } else {
                 AddButton(label: "Add date") { draft.setHasDate(true, now: now) }
@@ -142,6 +143,7 @@ private struct ReminderDetailsFields: View {
             if draft.due?.hasTime == true {
                 Spacer(minLength: 0)
                 PlainDatePicker(label: "Time", date: dueDate, elements: .hourMinute, color: theme.palette.ink)
+                    .frame(height: 15).offset(y: 1)
                 ClearButton(label: "Remove time") { draft.setHasTime(false, now: now) }
             } else {
                 AddButton(label: "Add time") { draft.setHasTime(true, now: now) }
