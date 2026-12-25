@@ -44,7 +44,7 @@ final class LiveRemindersStore: RemindersDataSource {
             reminder.title = draft.title
             reminder.calendar = list
             reminder.dueDateComponents = draft.due?.components()
-            return reminder
+            try store.save(reminder, commit: true)
         }
     }
 
@@ -54,22 +54,21 @@ final class LiveRemindersStore: RemindersDataSource {
             guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
                 throw RemindersDataSourceError.reminderNotFound
             }
-            guard reminder.isCompleted != isCompleted else { return nil }
+            guard reminder.isCompleted != isCompleted else { return }
             // Also sets or clears the completion date.
             reminder.isCompleted = isCompleted
-            return reminder
+            try store.save(reminder, commit: true)
         }
     }
 
-    /// Saves the reminder that `change` returns, through a store that hasn't read anything yet.
+    /// Runs `change`, which also saves, with a store that hasn't read anything yet.
     ///
     /// Saving through the store that showed the reminders crashed inside EventKit on macOS 15.8.5,
     /// while it converted objects attached to the reminder, such as its alarms. A new store has
     /// none of them loaded. If saving fails, it also takes the unsaved change with it.
-    private func write(_ change: (EKEventStore) throws -> EKReminder?) throws {
+    private func write(_ change: (EKEventStore) throws -> Void) throws {
         let writer = EKEventStore()
-        guard let reminder = try change(writer) else { return }
-        try writer.save(reminder, commit: true)
+        try change(writer)
         // Another store may not see the change for a moment.
         use(writer)
     }
@@ -145,10 +144,13 @@ final class LiveRemindersStore: RemindersDataSource {
                 return
             }
             // EventKit promises no order, so show the oldest first.
-            let items = reminders
-                .map { (created: $0.creationDate ?? .distantPast, item: ReminderItem($0)) }
-                .sorted { ($0.created, $0.item.id) < ($1.created, $1.item.id) }
-                .map(\.item)
+            // They can only be read while their store exists, and a save may replace it meanwhile.
+            let items = withExtendedLifetime(store) {
+                reminders
+                    .map { (created: $0.creationDate ?? .distantPast, item: ReminderItem($0)) }
+                    .sorted { ($0.created, $0.item.id) < ($1.created, $1.item.id) }
+                    .map(\.item)
+            }
             continuation.resume(returning: items)
         }
     }

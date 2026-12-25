@@ -142,63 +142,90 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertLessThan(elapsed, .seconds(3))
     }
 
-    // PROBES
-    /// Old way of saving: read everything through one store, then save through it.
-    private func oldWay(_ configure: (EKReminder) -> Void, wait: Double, external: Bool = false) async throws {
-        let r = EKReminder(eventStore: eventStore)
-        r.title = "Probe"; r.calendar = list
-        configure(r)
-        try eventStore.save(r, commit: true)
-        try await Task.sleep(for: .seconds(1))
-        let live = EKEventStore()
-        func read() async -> [EKReminder] {
-            let all: [EKReminder] = await withCheckedContinuation { c in
-                nonisolated(unsafe) let c = c
-                live.fetchReminders(matching: live.predicateForReminders(in: nil)) { nonisolated(unsafe) let r = $0 ?? []; c.resume(returning: r) }
+    func testCompletesAndReopensEveryKindOfReminder() async throws {
+        for (name, configure) in Self.kinds {
+            let id = try makeReminder(configure)
+            let live = LiveRemindersStore()
+            for isCompleted in [true, false, true] {
+                _ = try await live.reminders()
+                try await live.setCompleted(isCompleted, for: id)
+                let item = try await items(in: live).first { $0.id == id }
+                // A repeating reminder moves on to its next date instead.
+                if item?.isRepeating != true { XCTAssertEqual(item?.isCompleted, isCompleted, name) }
             }
-            _ = all.map { ReminderItem($0) }
-            return all
         }
-        let held = await read()
-        if external { r.title = "Changed"; r.addAlarm(EKAlarm(relativeOffset: -60)); try eventStore.save(r, commit: true) }
-        try await Task.sleep(for: .seconds(wait))
-        let id = held.first { $0.calendar.calendarIdentifier == list.calendarIdentifier }!.calendarItemIdentifier
+    }
+
+    private static let kinds: [(String, (EKReminder) -> Void)] = [
+        ("due an hour ago", { schedule($0, in: -3600) }),
+        ("due in an hour", { schedule($0, in: 3600) }),
+        ("repeating since three days ago", {
+            schedule($0, in: -3 * 86400)
+            $0.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil))
+        }),
+        ("two alarms", {
+            schedule($0, in: 3600)
+            $0.addAlarm(EKAlarm(relativeOffset: -900))
+        }),
+        ("alarm that goes off right away", { schedule($0, in: 1) }),
+        ("notes, link and priority", {
+            $0.notes = "300gsm cold press"
+            $0.url = URL(string: "https://example.com")
+            $0.priority = 1
+        }),
+    ]
+
+    /// Like the Reminders app, which sets an alarm for the time a reminder is due.
+    private static func schedule(_ reminder: EKReminder, in seconds: TimeInterval) {
+        let due = Date().addingTimeInterval(seconds)
+        reminder.dueDateComponents = ReminderDue(date: due, hasTime: true).components()
+        reminder.addAlarm(EKAlarm(absoluteDate: due))
+    }
+
+    private func makeReminder(_ configure: (EKReminder) -> Void) throws -> String {
+        let reminder = EKReminder(eventStore: eventStore)
+        reminder.title = "Kind"
+        reminder.calendar = list
+        configure(reminder)
+        try eventStore.save(reminder, commit: true)
+        return reminder.calendarItemIdentifier
+    }
+
+    // PROBES
+    private nonisolated static func readAll(_ store: EKEventStore, _ c: CheckedContinuation<Int, Never>) {
+        store.fetchReminders(matching: store.predicateForReminders(in: nil)) { r in c.resume(returning: (r ?? []).map { ReminderItem($0) }.count) }
+    }
+    private func old(_ index: Int, wait: Double) async throws {
+        let id = try makeReminder(Self.kinds[index].1)
+        let store = EKEventStore()
         for done in [true, false, true] {
-            let again = live.calendarItem(withIdentifier: id) as! EKReminder
-            again.isCompleted = done
-            try live.save(again, commit: true)
-            _ = await read()
+            _ = await withCheckedContinuation { Self.readAll(store, $0) }
+            try await Task.sleep(for: .seconds(wait))
+            let r = try XCTUnwrap(store.calendarItem(withIdentifier: id) as? EKReminder)
+            r.isCompleted = done
+            try store.save(r, commit: true)
         }
-        print("PROBE ok", held.count)
+        print("PROBE old way ok:", Self.kinds[index].0)
     }
-    private func soon(_ s: Double) -> Date { Date().addingTimeInterval(s) }
-    func testProbeFiredRelative() async throws {
-        let due = soon(4)
-        try await oldWay({ $0.dueDateComponents = Calendar.gregorianCurrent.dateComponents([.year, .month, .day, .hour, .minute, .second, .timeZone], from: due); $0.addAlarm(EKAlarm(relativeOffset: 0)) }, wait: 12)
-    }
-    func testProbeFiredAbsolute() async throws {
-        let due = soon(4)
-        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 12)
-    }
-    func testProbePastDue() async throws {
-        let due = soon(-86400 * 3)
-        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 1)
-    }
-    func testProbePastRepeating() async throws {
-        let due = soon(-86400 * 3)
-        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)); $0.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil)) }, wait: 1)
-    }
-    func testProbeTwoAlarms() async throws {
-        let due = soon(3600)
-        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)); $0.addAlarm(EKAlarm(relativeOffset: -900)) }, wait: 1)
-    }
-    func testProbeAlarmWithoutDue() async throws {
-        let due = soon(3600)
-        try await oldWay({ $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 1)
-    }
-    func testProbeChangedOutside() async throws {
-        let due = soon(3600)
-        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 3, external: true)
+    func testOld0() async throws { try await old(0, wait: 1) }
+    func testOld1() async throws { try await old(1, wait: 1) }
+    func testOld2() async throws { try await old(2, wait: 1) }
+    func testOld3() async throws { try await old(3, wait: 1) }
+    func testOld4() async throws { try await old(4, wait: 6) }
+    func testOld5() async throws { try await old(5, wait: 1) }
+    /// The same loads running while a save happens.
+    func testOldBusy() async throws {
+        let ids = try (0..<40).map { _ in try makeReminder(Self.kinds[3].1) }
+        let store = EKEventStore()
+        for id in ids {
+            let load = Task { await withCheckedContinuation { Self.readAll(store, $0) } }
+            await Task.yield()
+            let r = try XCTUnwrap(store.calendarItem(withIdentifier: id) as? EKReminder)
+            r.isCompleted = true
+            try store.save(r, commit: true)
+            _ = await load.value
+        }
+        print("PROBE old way ok: busy")
     }
 
     private func items(in live: LiveRemindersStore) async throws -> [ReminderItem] {
