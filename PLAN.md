@@ -73,7 +73,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
 3. Subtle corner twig accents on the quick-add input and active list pill
 4. Plain hairline dividers between reminder rows, with no ornament
 5. Hollow gold rosette checkbox (incomplete) / muted sage check circle (completed)
-6. Custom botanical bell-with-leaves `NSStatusItem` icon
+6. A plain to-do list icon in the menu bar (`checklist`), the same in every style
 
 ## 2. Core Features (v1)
 
@@ -115,7 +115,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - **Per-list progress bar**: Tracks `completed / total` for the active list and category. Of the completed reminders, only those checked off today count (including items that already auto-hid after 15 seconds), so the bar starts fresh each day. Each list has rounds: once everything in it is checked off, the next reminder created in or moved to that list starts a new bar at zero. `All` adds up the lists' current rounds. In `Completed` it covers the whole history. Completing a reminder launches a **luminous light-spirit wisp** from the rosette checkbox that arcs down to the progress bar tip and dissolves in a soft golden shimmer as the bar advances.
   - **Pomodoro timer** (sits between the progress bar and Settings): One pill, `▶ Focus 25:00`, that starts, pauses and resumes in the same spot and fills up as time passes. **End** appears to its left while a session or break is under way, and resets the timer.
     - The break starts by itself after each focus session. After the break the timer waits for a click.
-    - The time left also shows beside the menu bar icon, which turns into a cup during breaks and a pause sign while paused. The right-click menu has the same controls.
+    - The time left also shows to the left of the menu bar icon, which turns into a cup during breaks and a pause sign while paused. The right-click menu has the same controls.
     - A sound and a notification mark the end of each phase. Clicking the notification opens the popover.
     - Optionally turns on Do Not Disturb during focus (see note below).
 - **Settings**:
@@ -193,7 +193,7 @@ Reminders-Menubar-Own/
   - Turn Focus off when the timer is paused, reset or finished, and before the end-of-session alert, so the alert is not silenced.
   - Save a marker when the app turns Focus on. If the marker is still there at the next launch, turn Focus off.
   - Not done yet: if a Focus was already on when the timer started, leave it alone for that session. `INFocusStatusCenter` reports only whether one is on, and needs the user's permission. Until then, the timer turns that Focus off too.
-- **Shared Vector Assets**: Botanical flourishes, scroll dividers, rosette checkboxes, and the menu bar bell are designed as reusable SVG paths first in the interactive preview so they transfer cleanly to macOS vector assets / SwiftUI `Path`s.
+- **Shared Vector Assets**: Botanical flourishes, scroll dividers and rosette checkboxes are designed as reusable SVG paths first in the interactive preview so they transfer cleanly to macOS vector assets / SwiftUI `Path`s.
 
 ## 4. Development & Testing Workflow
 
