@@ -68,7 +68,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
 1. Outer double-line antique-gold border + four corner botanical flourishes
 2. Symmetrical scroll flourishes flanking `REMINDERS`
 3. Subtle corner twig accents on the quick-add input and active list pill
-4. Slim vines with small sage leaves twining around the right end of the row dividers, every other one flipped
+4. Plain hairline dividers between reminder rows, with no ornament
 5. Hollow gold rosette checkbox (incomplete) / muted sage check circle (completed)
 6. Custom botanical bell-with-leaves `NSStatusItem` icon
 
