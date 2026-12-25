@@ -19,6 +19,9 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Generate the Xcode project
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: 1
+          HOMEBREW_NO_INSTALL_CLEANUP: 1
         run: brew install xcodegen && xcodegen generate
 
       - name: Build the app that asks for permission
@@ -39,7 +42,45 @@ jobs:
           end tell
           SCRIPT
           sleep 5
-          pkill -x RemindersMenuBar
+          # PROBE: a reminder made by the Reminders app, checked off by clicking in this app
+          cat > make.scpt <<'SCRIPT'
+          with timeout of 60 seconds
+            tell application "Reminders"
+              set d to (current date) - 3600
+              make new reminder with properties {name:"FromApp alarm", body:"note", remind me date:d, due date:d, priority:1}
+              make new reminder with properties {name:"FromApp flagged", flagged:true}
+              make new reminder with properties {name:"FromApp day", allday due date:(current date)}
+              return name of reminders
+            end tell
+          end timeout
+          SCRIPT
+          (sleep 15; osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "Allow" of window 1' -e 'delay 1'; osascript -e 'tell application "System Events" to tell process "UserNotificationCenter" to click button "OK" of window 1') & 
+          osascript make.scpt || true
+          sleep 5
+          cat > click.scpt <<'SCRIPT'
+          tell application "System Events" to tell process "RemindersMenuBar"
+            click menu bar item 1 of menu bar 2
+            delay 4
+            set out to {}
+            repeat with t in {"FromApp alarm", "FromApp flagged", "FromApp day"}
+              repeat with e in (entire contents of window 1)
+                try
+                  if description of e is ("Complete: " & t) or name of e is ("Complete: " & t) then
+                    click e
+                    set end of out to t as text
+                    delay 3
+                    exit repeat
+                  end if
+                end try
+              end repeat
+            end repeat
+            return out
+          end tell
+          SCRIPT
+          echo "PROBE clicked: $(osascript click.scpt 2>&1)"
+          pgrep -x RemindersMenuBar && echo "PROBE app still runs" || echo "PROBE app is gone"
+          osascript -e 'tell application "Reminders" to return {name, completed} of reminders' | sed 's/^/PROBE state /' || true
+          pkill -x RemindersMenuBar || true
 
       # The Debug build differs from the one that was allowed, so this also checks that the
       # permission survives an update.

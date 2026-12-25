@@ -36,35 +36,47 @@ final class LiveRemindersStore: RemindersDataSource {
 
     func add(_ draft: ReminderDraft) async throws {
         try await ensureAccess()
-        guard let list = store.calendar(withIdentifier: draft.listID) else {
-            throw RemindersDataSourceError.listNotFound
+        try write { store in
+            guard let list = store.calendar(withIdentifier: draft.listID) else {
+                throw RemindersDataSourceError.listNotFound
+            }
+            let reminder = EKReminder(eventStore: store)
+            reminder.title = draft.title
+            reminder.calendar = list
+            reminder.dueDateComponents = draft.due?.components()
+            return reminder
         }
-        let reminder = EKReminder(eventStore: store)
-        reminder.title = draft.title
-        reminder.calendar = list
-        reminder.dueDateComponents = draft.due?.components()
-        try save(reminder)
     }
 
     func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws {
         try await ensureAccess()
-        guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
-            throw RemindersDataSourceError.reminderNotFound
+        try write { store in
+            guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
+                throw RemindersDataSourceError.reminderNotFound
+            }
+            guard reminder.isCompleted != isCompleted else { return nil }
+            // Also sets or clears the completion date.
+            reminder.isCompleted = isCompleted
+            return reminder
         }
-        guard reminder.isCompleted != isCompleted else { return }
-        // Also sets or clears the completion date.
-        reminder.isCompleted = isCompleted
-        try save(reminder)
     }
 
-    private func save(_ reminder: EKReminder) throws {
-        do {
-            try store.save(reminder, commit: true)
-        } catch {
-            // Otherwise the store keeps the unsaved change and shows it as if it were saved.
-            store.reset()
-            throw error
-        }
+    /// Saves the reminder that `change` returns, through a store that hasn't read anything yet.
+    ///
+    /// Saving through the store that showed the reminders crashed inside EventKit on macOS 15.8.5,
+    /// while it converted objects attached to the reminder, such as its alarms. A new store has
+    /// none of them loaded. If saving fails, it also takes the unsaved change with it.
+    private func write(_ change: (EKEventStore) throws -> EKReminder?) throws {
+        let writer = EKEventStore()
+        guard let reminder = try change(writer) else { return }
+        try writer.save(reminder, commit: true)
+        // Another store may not see the change for a moment.
+        use(writer)
+    }
+
+    private func use(_ newStore: EKEventStore) {
+        store = newStore
+        observeChanges()
     }
 
     // MARK: Access
@@ -94,8 +106,7 @@ final class LiveRemindersStore: RemindersDataSource {
         let isGranted = try await request.value
         if isGranted {
             // A store made before the user agreed can stay empty.
-            store = EKEventStore()
-            observeChanges()
+            use(EKEventStore())
         }
         return isGranted
     }

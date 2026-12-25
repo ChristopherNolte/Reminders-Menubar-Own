@@ -1,4 +1,3 @@
-import CoreLocation
 import EventKit
 import XCTest
 @testable import RemindersMenuBar
@@ -144,40 +143,63 @@ final class LiveRemindersStoreTests: XCTestCase {
     }
 
     // PROBES
-    private func probe(_ fresh: Bool, _ configure: (EKReminder, Date) -> Void) async throws {
-        let due = Date().addingTimeInterval(3600)
+    /// Old way of saving: read everything through one store, then save through it.
+    private func oldWay(_ configure: (EKReminder) -> Void, wait: Double, external: Bool = false) async throws {
         let r = EKReminder(eventStore: eventStore)
         r.title = "Probe"; r.calendar = list
-        r.dueDateComponents = ReminderDue(date: due, hasTime: true).components()
-        configure(r, due)
+        configure(r)
         try eventStore.save(r, commit: true)
-        let live = LiveRemindersStore()
-        let id = try await items(in: live)[0].id
-        print("PROBE alert", try await items(in: live)[0].alert)
-        for done in [true, false] {
-            if fresh {
-                let store = EKEventStore()
-                let again = store.calendarItem(withIdentifier: id) as! EKReminder
-                again.isCompleted = done
-                try store.save(again, commit: true)
-            } else { try await live.setCompleted(done, for: id) }
-            _ = try await items(in: live)
-            try await Task.sleep(for: .seconds(1))
+        try await Task.sleep(for: .seconds(1))
+        let live = EKEventStore()
+        func read() async -> [EKReminder] {
+            let all: [EKReminder] = await withCheckedContinuation { c in
+                nonisolated(unsafe) let c = c
+                live.fetchReminders(matching: live.predicateForReminders(in: nil)) { nonisolated(unsafe) let r = $0 ?? []; c.resume(returning: r) }
+            }
+            _ = all.map { ReminderItem($0) }
+            return all
         }
-        print("PROBE ok", fresh)
+        let held = await read()
+        if external { r.title = "Changed"; r.addAlarm(EKAlarm(relativeOffset: -60)); try eventStore.save(r, commit: true) }
+        try await Task.sleep(for: .seconds(wait))
+        let id = held.first { $0.calendar.calendarIdentifier == list.calendarIdentifier }!.calendarItemIdentifier
+        for done in [true, false, true] {
+            let again = live.calendarItem(withIdentifier: id) as! EKReminder
+            again.isCompleted = done
+            try live.save(again, commit: true)
+            _ = await read()
+        }
+        print("PROBE ok", held.count)
     }
-    func testProbePlainShared() async throws { try await probe(false) { r, due in  } }
-    func testProbePlainFresh() async throws { try await probe(true) { r, due in  } }
-    func testProbeRelativeAlarmShared() async throws { try await probe(false) { r, due in r.addAlarm(EKAlarm(relativeOffset: -900)) } }
-    func testProbeRelativeAlarmFresh() async throws { try await probe(true) { r, due in r.addAlarm(EKAlarm(relativeOffset: -900)) } }
-    func testProbeAbsoluteAlarmShared() async throws { try await probe(false) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)) } }
-    func testProbeAbsoluteAlarmFresh() async throws { try await probe(true) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)) } }
-    func testProbeLocationAlarmShared() async throws { try await probe(false) { r, due in let a = EKAlarm(); let l = EKStructuredLocation(title: "Office"); l.geoLocation = CLLocation(latitude: 52, longitude: 13); l.radius = 100; a.structuredLocation = l; a.proximity = .enter; r.addAlarm(a) } }
-    func testProbeLocationAlarmFresh() async throws { try await probe(true) { r, due in let a = EKAlarm(); let l = EKStructuredLocation(title: "Office"); l.geoLocation = CLLocation(latitude: 52, longitude: 13); l.radius = 100; a.structuredLocation = l; a.proximity = .enter; r.addAlarm(a) } }
-    func testProbeRecurringAlarmShared() async throws { try await probe(false) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)); r.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)) } }
-    func testProbeRecurringAlarmFresh() async throws { try await probe(true) { r, due in r.addAlarm(EKAlarm(absoluteDate: due)); r.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .daily, interval: 1, end: nil)) } }
-    func testProbeNotesURLShared() async throws { try await probe(false) { r, due in r.notes = "n"; r.url = URL(string: "https://example.com"); r.priority = 1 } }
-    func testProbeNotesURLFresh() async throws { try await probe(true) { r, due in r.notes = "n"; r.url = URL(string: "https://example.com"); r.priority = 1 } }
+    private func soon(_ s: Double) -> Date { Date().addingTimeInterval(s) }
+    func testProbeFiredRelative() async throws {
+        let due = soon(4)
+        try await oldWay({ $0.dueDateComponents = Calendar.gregorianCurrent.dateComponents([.year, .month, .day, .hour, .minute, .second, .timeZone], from: due); $0.addAlarm(EKAlarm(relativeOffset: 0)) }, wait: 12)
+    }
+    func testProbeFiredAbsolute() async throws {
+        let due = soon(4)
+        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 12)
+    }
+    func testProbePastDue() async throws {
+        let due = soon(-86400 * 3)
+        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 1)
+    }
+    func testProbePastRepeating() async throws {
+        let due = soon(-86400 * 3)
+        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)); $0.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil)) }, wait: 1)
+    }
+    func testProbeTwoAlarms() async throws {
+        let due = soon(3600)
+        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)); $0.addAlarm(EKAlarm(relativeOffset: -900)) }, wait: 1)
+    }
+    func testProbeAlarmWithoutDue() async throws {
+        let due = soon(3600)
+        try await oldWay({ $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 1)
+    }
+    func testProbeChangedOutside() async throws {
+        let due = soon(3600)
+        try await oldWay({ $0.dueDateComponents = ReminderDue(date: due, hasTime: true).components(); $0.addAlarm(EKAlarm(absoluteDate: due)) }, wait: 3, external: true)
+    }
 
     private func items(in live: LiveRemindersStore) async throws -> [ReminderItem] {
         try await live.reminders().filter { $0.listID == list.calendarIdentifier }
