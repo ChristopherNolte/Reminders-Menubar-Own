@@ -17,10 +17,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
     private let pomodoro = PomodoroController(focus: FocusSwitcher())
     private let alerts = PomodoroAlerts()
+    private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = RemindersViewModel(dataSource: Self.makeDataSource())
-        statusBarController = StatusBarController(model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro)
+        statusBarController = StatusBarController(
+            model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro, updater: updater
+        )
+        updater.onInstalled = { AppRelauncher.relaunch() }
         connectAlerts()
         // Still on only if the app crashed during a session.
         pomodoro.focus.turn(on: false)

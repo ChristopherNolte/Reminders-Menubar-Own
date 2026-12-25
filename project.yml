@@ -27,6 +27,9 @@ targets:
       # and without it macOS refuses access to Reminders and never asks.
       path: Info.plist
       properties:
+        # Without these, XcodeGen writes its own fixed version. CI sets the build number.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add or check off.
     settings:
       base:

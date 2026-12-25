@@ -115,6 +115,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - Optionally turns on Do Not Disturb during focus (see note below).
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
+  - **Updates**: Shows the version, looks for a newer one when Settings opens, and installs it with one click (see note below).
   - Default list for quick-add on `All`, visible/ordered list tabs, Launch at Login.
   - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5`, `50/10`, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and explains how to add them if they are missing (see note below).
 
@@ -163,6 +164,10 @@ Reminders-Menubar-Own/
 - **No Dock Icon**: `LSUIElement = true` in `Info.plist`.
 - **Which reminders a build shows**: Release uses Apple Reminders. Debug, which also hosts the tests, uses the sample data.
 - **Distribution**: Direct download without the App Sandbox. For now the app is signed ad hoc, with the fixed requirement in `signing.requirements`, so that macOS keeps the Reminders permission across updates. The requirement names only the bundle identifier, so another program on the same Mac could claim that identifier and reuse the permission. Before sharing the app with others, turn on the Hardened Runtime, sign with Developer ID and notarize. The Mac App Store would require the sandbox and is not a v1 target.
+- **Updates**: Every push to `main` publishes a GitHub release named `build-<run number>`, and the app compares that number with its own.
+  - The project is private, so the app needs a fine-grained GitHub access key with read access to this repository's contents. The user pastes it into Settings once, and it is kept in the login keychain.
+  - The ad hoc app signature doesn't prove where an update comes from. CI therefore signs each archive with the key in the `UPDATE_SIGNING_KEY` repository secret, and the app checks it against `Sources/Resources/update-public-key.pem` before unpacking. If that key is lost or replaced, the next version has to be installed by hand.
+  - The app also refuses an update that is not newer, or that doesn't meet its own signing requirement, because it would lose the Reminders permission.
 - **Flagged is not in v1**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. The AppleScript route took about 11 seconds per read on macOS 15.8.5 with 478 reminders, even for a single flag. Do not store flags only in the app, because they would disagree with Reminders. Revisit if a fast supported route appears.
 - **macOS Focus**: No public API for switching Focus was found, so the app runs shortcuts with `/usr/bin/shortcuts run "<name>"` (exit code 0 on success, 1 on error). Switching both ways worked from Terminal on macOS 15.8.5; repeat the check from the signed app.
   - The shortcuts are named `Focus On` and `Focus Off`. Not done yet: ship them ready-made, one that turns Do Not Disturb on and one that turns it off, never a toggle. Create and export them on a Mac. The switch in Settings would then open each one in Shortcuts, where the user clicks **Add Shortcut**.

@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Theme and timer choices. Each change applies and saves at once, so Done only leads back.
+/// Theme and timer choices, and updates. Each change applies and saves at once, so Done only leads back.
 struct SettingsView: View {
     @Bindable var settings: ThemeSettings
     @Bindable var pomodoro: PomodoroController
+    let updater: Updater
     let onDone: () -> Void
 
     @Environment(\.theme) private var theme
@@ -62,6 +63,9 @@ struct SettingsView: View {
             if let problem = pomodoro.focus.problem {
                 focusHelp(problem)
             }
+            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
+
+            UpdateSettings(updater: updater)
             Spacer(minLength: 0)
         }
     }

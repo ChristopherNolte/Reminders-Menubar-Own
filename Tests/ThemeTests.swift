@@ -151,8 +151,16 @@ final class ThemeTests: XCTestCase {
             defaults: try makeDefaults(), now: { clock.now }
         )
 
-        for screen in ["", "settings", "timer"] {
-            model.isShowingSettings = screen == "settings"
+        let latest = #"{"tag_name": "build-2", "assets": [{"id": 1, "name": "RemindersMenuBar.zip"}, "#
+            + #"{"id": 2, "name": "RemindersMenuBar.zip.sig"}]}"#
+        let releases = GitHubReleases { request in
+            (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+
+        for screen in ["", "settings", "settings-key", "timer"] {
+            model.isShowingSettings = screen.hasPrefix("settings")
+            let updater = Updater(build: 1, releases: releases, readKey: { screen == "settings-key" ? nil : "key" })
+            await updater.check()
             if screen == "timer" {
                 pomodoro.startOrPause()
                 clock.now += 9 * 60 + 18
@@ -166,7 +174,8 @@ final class ThemeTests: XCTestCase {
                     theme.isDark ? "dark" : "light", screen.isEmpty ? nil : screen,
                 ].compactMap { $0 }.joined(separator: "-")
                 let data = try snapshot(
-                    PopoverRootView(model: model, themeSettings: settings, pomodoro: pomodoro), isDark: theme.isDark
+                    PopoverRootView(model: model, themeSettings: settings, pomodoro: pomodoro, updater: updater),
+                    isDark: theme.isDark
                 )
                 try data.write(to: url.appending(path: "\(name).png"))
             }
