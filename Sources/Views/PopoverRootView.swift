@@ -29,6 +29,7 @@ private struct PopoverContent: View {
 
     @State private var scroller = Scroller()
     @State private var isOverDetails = false
+    @State private var isOverTitle = false
     /// Also resets when macOS cancels the drag, which `onEnded` would miss.
     @GestureState private var isDragging = false
     @Environment(\.theme) private var theme
@@ -113,8 +114,8 @@ private struct PopoverContent: View {
                 ForEach(model.visibleItems) { row(for: $0) }
             }
             // On all rows together, because a row that scrolls out of view would end its own gesture.
-            // Dragging in the open details is left to their controls.
-            .highPriorityGesture(dragGesture, including: model.edit != nil && isOverDetails ? .subviews : .all)
+            // Dragging in the open details or the title above them is left to their controls.
+            .highPriorityGesture(dragGesture, including: model.edit != nil && (isOverDetails || isOverTitle) ? .subviews : .all)
             .background { ScrollerAnchor(scroller: scroller) }
             .animation(.easeOut(duration: 0.28), value: model.visibleItems)
             .animation(.easeOut(duration: 0.16), value: model.edit?.id)
@@ -132,9 +133,11 @@ private struct PopoverContent: View {
                 list: model.list(for: item),
                 showsList: model.selectedListID == nil,
                 now: model.currentDate,
-                isEditing: model.edit?.id == item.id,
+                editedTitle: editedTitle(of: item),
                 onToggle: { Task { await model.toggleCompletion(of: item) } },
                 onEdit: { model.toggleEdit(of: item) },
+                onSave: { Task { await model.saveEdit() } },
+                onHoverTitle: { isOverTitle = $0 },
                 onMove: { model.moveReminder(item.id, up: $0) }
             )
             .opacity(drag.item?.id == item.id ? 0.35 : 1)
@@ -160,6 +163,15 @@ private struct PopoverContent: View {
             drag.gripFrames[item.id] = nil
             drag.rowFrames[item.id] = nil
         }
+    }
+
+    private func editedTitle(of item: ReminderItem) -> Binding<String>? {
+        guard model.edit?.id == item.id else { return nil }
+        // Still works while the details close, when the model no longer holds the edit.
+        return Binding(
+            get: { model.edit.flatMap { $0.id == item.id ? $0.draft.title : nil } ?? item.title },
+            set: { if model.edit?.id == item.id { model.edit?.draft.title = $0 } }
+        )
     }
 
     /// Where the dragged reminder will land.

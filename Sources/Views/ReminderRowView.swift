@@ -6,14 +6,21 @@ struct ReminderRowView: View {
     /// True while every list is showing, so rows say which one they belong to.
     let showsList: Bool
     let now: Date
-    let isEditing: Bool
+    /// The title being edited, or nil while the details are closed.
+    let editedTitle: Binding<String>?
     let onToggle: () -> Void
+    /// Opens the details, or closes them again.
     let onEdit: () -> Void
+    let onSave: () -> Void
+    /// Dragging in the title selects text instead of moving the row.
+    let onHoverTitle: (Bool) -> Void
     /// Moves the row up or down by one, for VoiceOver.
     let onMove: (_ up: Bool) -> Void
 
     @Environment(\.theme) private var theme
     @State private var isHovering = false
+
+    private var isEditing: Bool { editedTitle != nil }
 
     var body: some View {
         HStack(spacing: 2) {
@@ -25,13 +32,18 @@ struct ReminderRowView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("\(item.isCompleted ? "Mark incomplete" : "Complete"): \(item.title)")
 
-            Button(action: onEdit) { text }
-                .buttonStyle(.plain)
-                .onHover { isHovering = $0 }
-                .accessibilityLabel(accessibilityText)
-                .accessibilityHint(isEditing ? "Closes the details" : "Opens the details")
-                .accessibilityAction(named: "Move Up") { onMove(true) }
-                .accessibilityAction(named: "Move Down") { onMove(false) }
+            if isEditing {
+                // Not a button, because the title is a text field now.
+                text.onTapGesture(perform: onEdit)
+            } else {
+                Button(action: onEdit) { text }
+                    .buttonStyle(.plain)
+                    .onHover { isHovering = $0 }
+                    .accessibilityLabel(accessibilityText)
+                    .accessibilityHint("Opens the details")
+                    .accessibilityAction(named: "Move Up") { onMove(true) }
+                    .accessibilityAction(named: "Move Down") { onMove(false) }
+            }
         }
         .padding(.vertical, 4)
     }
@@ -44,19 +56,26 @@ struct ReminderRowView: View {
         ].compactMap { $0 }.joined(separator: ", ")
     }
 
-    /// Everything right of the checkbox. A click opens the details.
+    /// Everything right of the checkbox.
     private var text: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
                     if item.priority != .none {
                         Text(item.priority.marks)
                             .fontWeight(.bold)
                             .foregroundStyle((item.isCompleted ? theme.palette.inkFaint : theme.palette.danger).color)
                     }
-                    Text(item.title)
-                        .strikethrough(item.isCompleted)
-                        .foregroundStyle((item.isCompleted ? theme.palette.inkFaint : theme.palette.ink).color)
+                    if let editedTitle {
+                        TitleField(title: editedTitle)
+                            .foregroundStyle(theme.palette.ink.color)
+                            .onSubmit(onSave)
+                            .onHover(perform: onHoverTitle)
+                    } else {
+                        Text(item.title)
+                            .strikethrough(item.isCompleted)
+                            .foregroundStyle((item.isCompleted ? theme.palette.inkFaint : theme.palette.ink).color)
+                    }
                 }
                 .font(.system(size: 13.5))
                 metadata
@@ -90,6 +109,32 @@ struct ReminderRowView: View {
         }
         .font(.system(size: 11))
         .foregroundStyle((item.isCompleted ? theme.palette.inkFaint : theme.palette.inkMuted).color)
+    }
+}
+
+/// The title while the details are open. It takes the keyboard at once, with the cursor at the end.
+private struct TitleField: View {
+    @Binding var title: String
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        TextField("Title", text: $title, axis: .vertical)
+            .textFieldStyle(.plain)
+            .focused($isFocused)
+            .task {
+                isFocused = true
+                await moveCursorToEnd()
+            }
+    }
+
+    /// macOS selects the whole text, so the first key pressed would replace the title.
+    private func moveCursorToEnd() async {
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(10))
+            guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView, editor.string == title else { continue }
+            editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+            return
+        }
     }
 }
 

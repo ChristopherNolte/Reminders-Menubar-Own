@@ -99,7 +99,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
 - **Reminder rows**:
   - **Checkbox only** toggles completion (`EKReminder.isCompleted`): clicking the rosette marks the reminder done (or unchecks it) without expanding the editor.
   - **Clicking the reminder text / metadata** expands a compact **inline dropdown editor directly underneath that row** (no modal popup, minimal mouse travel) with:
-    - Title (`EKReminder.title`)
+    - Title (`EKReminder.title`), edited in the row itself. Opening the details puts the cursor at its end.
     - Notes (`EKReminder.notes`)
     - List selector (`EKReminder.calendar`)
     - Due date & optional due time (`EKReminder.dueDateComponents`)
