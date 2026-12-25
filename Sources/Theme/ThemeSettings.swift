@@ -31,7 +31,8 @@ final class ThemeSettings {
 
     /// Nil when nothing was saved, or when it no longer names a choice.
     private static func saved<Choice: RawRepresentable<String>>(_ key: String, in defaults: UserDefaults) -> Choice? {
-        defaults.string(forKey: key).flatMap(Choice.init(rawValue:))
+        guard let value = defaults.string(forKey: key) else { return nil }
+        return Choice(rawValue: value)
     }
 
     private enum Key {
