@@ -117,10 +117,10 @@ final class LiveRemindersStoreTests: XCTestCase {
         try eventStore.saveCalendar(other, commit: true)
         defer { try? eventStore.removeCalendar(other, commit: true) }
 
+        let live = LiveRemindersStore()
+        let model = RemindersViewModel(dataSource: live)
         for (name, configure) in Self.kinds {
             let id = try makeReminder(configure)
-            let live = LiveRemindersStore()
-            let model = RemindersViewModel(dataSource: live)
             await model.refresh()
             let before = try XCTUnwrap(model.items.first { $0.id == id }, name)
             await model.moveReminder(id, toList: other.calendarIdentifier)
@@ -205,6 +205,18 @@ final class LiveRemindersStoreTests: XCTestCase {
         try await live.update(item.id, from: ReminderDraft(item), to: draft)
         let saved = try await onlyItem(in: live)
         XCTAssertEqual(ReminderDraft(saved), draft)
+    }
+
+    /// Every save uses a new store, and macOS limits how many one app can have open.
+    func testKeepsSavingAfterManyChanges() async throws {
+        let id = try makeReminder { _ in }
+        let model = RemindersViewModel(dataSource: LiveRemindersStore())
+        await model.refresh()
+        for number in 1...150 {
+            let item = try XCTUnwrap(model.items.first { $0.id == id }, "Change \(number)")
+            await model.toggleCompletion(of: item)
+            if let message = model.changeErrorMessage { return XCTFail("Change \(number): \(message)") }
+        }
     }
 
     func testReportsChangesMadeElsewhere() async throws {
