@@ -6,7 +6,7 @@ import XCTest
 /// Only the Live Reminders check in GitHub Actions turns it on, on a throwaway Mac.
 @MainActor
 final class LiveRemindersStoreTests: XCTestCase {
-    private let eventStore = EKEventStore()
+    private var eventStore: EKEventStore!
     private var list: EKCalendar!
 
     override func setUp() async throws {
@@ -14,6 +14,7 @@ final class LiveRemindersStoreTests: XCTestCase {
             throw XCTSkip("LIVE_REMINDERS is not set")
         }
         XCTAssertEqual(EKEventStore.authorizationStatus(for: .reminder), .fullAccess)
+        eventStore = EKEventStore()
         list = EKCalendar(for: .reminder, eventStore: eventStore)
         list.title = "RemindersMenuBar test"
         list.source = try XCTUnwrap(
@@ -24,6 +25,8 @@ final class LiveRemindersStoreTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        // XCTest keeps every test until the end, and macOS limits how many stores can be open.
+        defer { (list, eventStore) = (nil, nil) }
         if let list { try eventStore.removeCalendar(list, commit: true) }
     }
 
@@ -244,11 +247,17 @@ final class LiveRemindersStoreTests: XCTestCase {
         try eventStore.commit()
         let live = LiveRemindersStore()
         let start = ContinuousClock.now
-        let count = try await items(in: live).count
+        let items = try await items(in: live)
+        let count = items.count
         let elapsed = ContinuousClock.now - start
         print("Loaded \(count) reminders in \(elapsed)")
         XCTAssertEqual(count, 500)
         XCTAssertLessThan(elapsed, .seconds(3))
+
+        // Loading many must not keep the app from saving.
+        for item in items.prefix(5) { try await live.setCompleted(true, for: item.id) }
+        let completed = try await self.items(in: live).count(where: \.isCompleted)
+        XCTAssertEqual(completed, 5)
     }
 
     func testCompletesAndReopensEveryKindOfReminder() async throws {
