@@ -161,6 +161,8 @@ final class ThemeTests: XCTestCase {
 
         for screen in ["", "settings", "timer", "new", "edit"] {
             model.isShowingSettings = screen == "settings"
+            // The widest times, to show whether they fit.
+            pomodoro.length = screen == "settings" ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
             let updater = Updater(build: 1, releases: releases)
             await updater.check()
             model.newTitle = screen == "new" ? "Buy archival ink in 1h 30m" : ""
