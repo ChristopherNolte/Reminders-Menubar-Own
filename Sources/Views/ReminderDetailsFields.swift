@@ -44,7 +44,7 @@ struct ReminderEditor: View {
                 set: { if model.edit?.id == open.id { model.edit?.draft = $0 } }
             )
             DetailsPanel {
-                DetailField(label: "Title") {
+                DetailField(label: "Title", alignment: .firstTextBaseline) {
                     TextField("Title", text: draft.title, axis: .vertical)
                         .lineLimit(1...3)
                 }
@@ -117,7 +117,7 @@ private struct ReminderDetailsFields: View {
                 )
             }
         }
-        DetailField(label: "Notes") {
+        DetailField(label: "Notes", alignment: .firstTextBaseline) {
             TextField("Notes", text: $draft.notes, prompt: Text(""), axis: .vertical)
                 .lineLimit(1...4)
         }
@@ -129,8 +129,7 @@ private struct ReminderDetailsFields: View {
         DetailField(label: "Date") {
             if draft.due != nil {
                 Spacer(minLength: 0)
-                DatePicker("Date", selection: dueDate, displayedComponents: .date)
-                    .modifier(PickerLook())
+                PlainDatePicker(label: "Date", date: dueDate, elements: .yearMonthDay, color: theme.palette.ink)
                 ClearButton(label: "Remove date") { draft.setHasDate(false, now: now) }
             } else {
                 AddButton(label: "Add date") { draft.setHasDate(true, now: now) }
@@ -142,8 +141,7 @@ private struct ReminderDetailsFields: View {
         DetailField(label: "Time") {
             if draft.due?.hasTime == true {
                 Spacer(minLength: 0)
-                DatePicker("Time", selection: dueDate, displayedComponents: .hourAndMinute)
-                    .modifier(PickerLook())
+                PlainDatePicker(label: "Time", date: dueDate, elements: .hourMinute, color: theme.palette.ink)
                 ClearButton(label: "Remove time") { draft.setHasTime(false, now: now) }
             } else {
                 AddButton(label: "Add time") { draft.setHasTime(true, now: now) }
@@ -196,13 +194,15 @@ private struct DetailsPanel<Content: View>: View {
 /// A box with its label on the left and its value or control on the right.
 private struct DetailField<Content: View>: View {
     let label: String
+    /// Text that can wrap keeps the label beside its first line.
+    var alignment: VerticalAlignment = .center
     @ViewBuilder let content: Content
 
     @Environment(\.theme) private var theme
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: alignment, spacing: 8) {
             Text(label)
                 .foregroundStyle(theme.palette.inkMuted.color)
                 .fixedSize()
@@ -255,16 +255,49 @@ private struct ChoiceField<Choice: Hashable>: View {
     }
 }
 
-/// The date and time pickers, small enough for a field.
-private struct PickerLook: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .datePickerStyle(.compact)
-            .labelsHidden()
-            .controlSize(.small)
-            .fixedSize()
-            // Taller than the text beside it, so don't let it stretch the box.
-            .padding(.vertical, -3)
+/// AppKit's date field without its box, which SwiftUI's picker always draws. Clicking the date
+/// also opens a calendar.
+private struct PlainDatePicker: NSViewRepresentable {
+    let label: String
+    @Binding var date: Date
+    let elements: NSDatePicker.ElementFlags
+    let color: RGBColor
+
+    func makeNSView(context: Context) -> NSDatePicker {
+        let picker = NSDatePicker()
+        picker.datePickerStyle = .textField
+        picker.datePickerElements = elements
+        picker.presentsCalendarOverlay = true
+        picker.isBordered = false
+        picker.isBezeled = false
+        picker.drawsBackground = false
+        picker.font = .systemFont(ofSize: 12)
+        picker.setAccessibilityLabel(label)
+        picker.target = context.coordinator
+        picker.action = #selector(Coordinator.dateChanged)
+        return picker
+    }
+
+    func updateNSView(_ picker: NSDatePicker, context: Context) {
+        context.coordinator.date = $date
+        picker.textColor = NSColor(color.color)
+        // Setting the same date again would interrupt typing.
+        if picker.dateValue != date { picker.dateValue = date }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView picker: NSDatePicker, context: Context) -> CGSize? {
+        picker.fittingSize
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(date: $date) }
+
+    @MainActor
+    final class Coordinator: NSObject {
+        var date: Binding<Date>
+
+        init(date: Binding<Date>) { self.date = date }
+
+        @objc func dateChanged(_ picker: NSDatePicker) { date.wrappedValue = picker.dateValue }
     }
 }
 
