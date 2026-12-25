@@ -83,12 +83,7 @@ final class FocusSwitcher {
             for shortcut in try await missingShortcuts() {
                 guard thisSetUp == latestSetUp else { return false }
                 try await openShortcut(shortcut)
-                // Long enough to read the window, and then to stop asking.
-                for _ in 0..<90 where try await missingShortcuts().contains(shortcut) {
-                    try await Task.sleep(for: pollInterval)
-                    guard thisSetUp == latestSetUp else { return false }
-                }
-                guard try await !missingShortcuts().contains(shortcut) else { return false }
+                guard try await isAdded(shortcut, during: thisSetUp) else { return false }
             }
         } catch {
             if thisSetUp == latestSetUp { problem = .setUpFailed(reason: Self.reason(for: error)) }
@@ -96,6 +91,16 @@ final class FocusSwitcher {
         }
         problem = nil
         return true
+    }
+
+    /// Waits until the shortcut exists. Gives up after about three minutes, or when another setup starts.
+    private func isAdded(_ shortcut: String, during thisSetUp: Int) async throws -> Bool {
+        for _ in 0..<90 {
+            try await Task.sleep(for: pollInterval)
+            guard thisSetUp == latestSetUp else { return false }
+            if try await !missingShortcuts().contains(shortcut) { return true }
+        }
+        return false
     }
 
     private func missingShortcuts() async throws -> [String] {

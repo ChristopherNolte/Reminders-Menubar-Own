@@ -33,6 +33,10 @@ enum FocusShortcutFile {
             ],
         ]
         if turnsOn { parameters["Enabled"] = 1 }
+        let action: [String: Any] = [
+            "WFWorkflowActionIdentifier": "is.workflow.actions.dnd.set",
+            "WFWorkflowActionParameters": parameters,
+        ]
         let shortcut: [String: Any] = [
             "WFWorkflowClientVersion": "3036.0.4",
             "WFWorkflowMinimumClientVersion": 900,
@@ -42,12 +46,7 @@ enum FocusShortcutFile {
             "WFWorkflowOutputContentItemClasses": [Any](),
             "WFWorkflowTypes": [Any](),
             "WFWorkflowIcon": ["WFWorkflowIconGlyphNumber": 59446, "WFWorkflowIconStartColor": 1_440_408_063],
-            "WFWorkflowActions": [
-                [
-                    "WFWorkflowActionIdentifier": "is.workflow.actions.dnd.set",
-                    "WFWorkflowActionParameters": parameters,
-                ],
-            ],
+            "WFWorkflowActions": [action],
         ]
         return try PropertyListSerialization.data(fromPropertyList: shortcut, format: .binary, options: 0)
     }
