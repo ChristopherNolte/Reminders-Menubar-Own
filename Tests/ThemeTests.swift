@@ -133,7 +133,8 @@ final class ThemeTests: XCTestCase {
 
     private func snapshot(_ view: some View, isDark: Bool) throws -> Data {
         let frame = CGRect(origin: .zero, size: PopoverRootView.size)
-        let host = NSHostingView(rootView: view)
+        // Clear is translucent, so stand in for the popover's material.
+        let host = NSHostingView(rootView: view.background(Color(nsColor: .windowBackgroundColor)))
         let window = NSWindow(contentRect: frame, styleMask: .borderless, backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
