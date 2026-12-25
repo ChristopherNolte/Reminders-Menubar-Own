@@ -1,0 +1,45 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: Build and test
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Build and test (Debug)
+        run: >
+          xcodebuild test
+          -project RemindersMenuBar.xcodeproj
+          -scheme RemindersMenuBar
+          -destination 'platform=macOS'
+          -derivedDataPath build
+
+      # Release leaves out the mock store, so it can break while Debug still builds.
+      - name: Build (Release)
+        run: >
+          xcodebuild build
+          -project RemindersMenuBar.xcodeproj
+          -scheme RemindersMenuBar
+          -configuration Release
+          -destination 'generic/platform=macOS'
+          -derivedDataPath build
