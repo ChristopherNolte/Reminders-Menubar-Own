@@ -6,11 +6,12 @@ struct PopoverRootView: View {
 
     let model: RemindersViewModel
     let themeSettings: ThemeSettings
+    let pomodoro: PomodoroController
 
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        PopoverContent(model: model, themeSettings: themeSettings)
+        PopoverContent(model: model, themeSettings: themeSettings, pomodoro: pomodoro)
             .environment(\.theme, themeSettings.theme(isDark: colorScheme == .dark))
     }
 }
@@ -18,6 +19,7 @@ struct PopoverRootView: View {
 private struct PopoverContent: View {
     @Bindable var model: RemindersViewModel
     let themeSettings: ThemeSettings
+    let pomodoro: PomodoroController
 
     @Environment(\.theme) private var theme
 
@@ -25,7 +27,7 @@ private struct PopoverContent: View {
         VStack(spacing: 12) {
             CategoryMenuView(model: model)
             if model.isShowingSettings {
-                SettingsView(settings: themeSettings) { model.isShowingSettings = false }
+                SettingsView(settings: themeSettings, pomodoro: pomodoro) { model.isShowingSettings = false }
             } else {
                 QuickAddBar(model: model)
                 ListTabBar(model: model)
@@ -37,7 +39,7 @@ private struct PopoverContent: View {
                 }
                 reminderList
             }
-            PopoverFooter(model: model)
+            PopoverFooter(model: model, pomodoro: pomodoro)
         }
         .padding(theme.style == .artNouveau ? 28 : 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -105,6 +107,7 @@ private struct PopoverContent: View {
 
 private struct PopoverFooter: View {
     @Bindable var model: RemindersViewModel
+    let pomodoro: PomodoroController
     @Environment(\.theme) private var theme
 
     var body: some View {
@@ -118,6 +121,7 @@ private struct PopoverFooter: View {
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(theme.palette.inkMuted.color)
                 .accessibilityHidden(true)
+            PomodoroControls(pomodoro: pomodoro)
             Button { model.isShowingSettings.toggle() } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 14))
@@ -160,7 +164,9 @@ private struct ProgressBar: View {
 #if DEBUG
 #Preview {
     let model = RemindersViewModel(dataSource: MockRemindersStore())
-    PopoverRootView(model: model, themeSettings: ThemeSettings())
+    PopoverRootView(
+        model: model, themeSettings: ThemeSettings(), pomodoro: PomodoroController(focus: FocusSwitcher())
+    )
         .frame(width: PopoverRootView.size.width, height: PopoverRootView.size.height)
         .task { await model.refresh() }
 }

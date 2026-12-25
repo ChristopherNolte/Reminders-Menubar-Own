@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Theme choices for now. Each change applies and saves at once, so Done only leads back.
+/// Theme and timer choices. Each change applies and saves at once, so Done only leads back.
 struct SettingsView: View {
     @Bindable var settings: ThemeSettings
+    @Bindable var pomodoro: PomodoroController
     let onDone: () -> Void
 
     @Environment(\.theme) private var theme
@@ -37,8 +38,54 @@ struct SettingsView: View {
                     title: "Appearance", choices: ThemeAppearance.allCases, name: \.name, selection: $settings.appearance
                 )
             }
+            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
+
+            row("Focus / break", detail: "minutes") {
+                SegmentedChoice(
+                    title: "Focus and break minutes", choices: PomodoroLength.allCases, name: \.name,
+                    selection: $pomodoro.length
+                )
+            }
+            row("Do Not Disturb", detail: "during focus") {
+                if pomodoro.focus.isChecking {
+                    ProgressView().controlSize(.small)
+                }
+                Toggle("Do Not Disturb during focus", isOn: Binding(
+                    get: { pomodoro.focus.isEnabled },
+                    set: { isEnabled in Task { await pomodoro.setFocusEnabled(isEnabled) } }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .labelsHidden()
+                .disabled(pomodoro.focus.isChecking)
+            }
+            if let problem = pomodoro.focus.problem {
+                focusHelp(problem)
+            }
             Spacer(minLength: 0)
         }
+    }
+
+    private func focusHelp(_ problem: FocusSwitcher.Problem) -> some View {
+        let on = FocusSwitcher.onShortcut
+        let off = FocusSwitcher.offShortcut
+        let text = switch problem {
+        case .missingShortcuts:
+            "This needs two shortcuts, named \(on) and \(off). In Shortcuts, create each one with the "
+                + "Set Focus action: one turns Do Not Disturb on, the other off. Then switch this on again."
+        case .failed(let shortcut):
+            "The shortcut \(shortcut) didn't work. Try running it in Shortcuts."
+        case .shortcutsUnavailable:
+            "Couldn't read your shortcuts. Please try again."
+        }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+            Button("Open Shortcuts") {
+                if let url = URL(string: "shortcuts://") { NSWorkspace.shared.open(url) }
+            }
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(theme.palette.inkMuted.color)
     }
 
     private func row(_ title: String, detail: String = "", @ViewBuilder control: () -> some View) -> some View {

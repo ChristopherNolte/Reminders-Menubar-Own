@@ -6,17 +6,18 @@ import SwiftUI
 final class StatusBarController: NSObject {
     private let model: RemindersViewModel
     private let themeSettings: ThemeSettings
-    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private let pomodoro: PomodoroController
+    private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let popover = NSPopover()
     private let contextMenu = NSMenu()
     private var systemAppearanceObservation: NSKeyValueObservation?
 
-    init(model: RemindersViewModel, themeSettings: ThemeSettings) {
+    init(model: RemindersViewModel, themeSettings: ThemeSettings, pomodoro: PomodoroController) {
         self.model = model
+        self.pomodoro = pomodoro
         self.themeSettings = themeSettings
         super.init()
         configurePopover()
-        configureContextMenu()
         configureStatusItem()
         followAppearance()
     }
@@ -25,7 +26,9 @@ final class StatusBarController: NSObject {
         popover.behavior = .transient
         // Lets the theme's background run into the arrow.
         popover.hasFullSizeContent = true
-        let content = NSHostingController(rootView: PopoverRootView(model: model, themeSettings: themeSettings))
+        let content = NSHostingController(
+            rootView: PopoverRootView(model: model, themeSettings: themeSettings, pomodoro: pomodoro)
+        )
         // The size is fixed here, so the content must not resize the popover.
         content.sizingOptions = []
         popover.contentViewController = content
@@ -59,21 +62,51 @@ final class StatusBarController: NSObject {
         popover.appearance = NSAppearance(named: name)
     }
 
-    private func configureContextMenu() {
+    /// Built each time it opens, because the timer's items change.
+    private func updateContextMenu() {
         let refresh = NSMenuItem(title: "Refresh", action: #selector(refresh), keyEquivalent: "r")
         refresh.target = self
         let quit = NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         quit.target = NSApp
-        contextMenu.items = [refresh, .separator(), quit]
+        let phase = pomodoro.phase.name
+        let startOrPause = NSMenuItem(
+            title: pomodoro.isRunning ? "Pause \(phase)" : pomodoro.isPaused ? "Resume \(phase)"
+                : "Start Focus (\(pomodoro.length.focusMinutes) min)",
+            action: #selector(startOrPauseTimer), keyEquivalent: ""
+        )
+        startOrPause.target = self
+        let end = NSMenuItem(title: "End \(phase)", action: #selector(endTimer), keyEquivalent: "")
+        end.target = self
+        contextMenu.items = [startOrPause] + (pomodoro.isActive ? [end] : []) + [.separator(), refresh, .separator(), quit]
     }
 
     private func configureStatusItem() {
         guard let button = statusItem.button else { return }
-        // Stands in for the custom botanical bell.
-        button.image = NSImage(systemSymbolName: "bell", accessibilityDescription: "Reminders")
+        button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
         button.target = self
         button.action = #selector(statusItemClicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        trackTimer()
+    }
+
+    private func trackTimer() {
+        withObservationTracking {
+            showTimer()
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.trackTimer() }
+        }
+    }
+
+    /// Shows the time left beside the icon, because the popover closes as soon as the user works elsewhere.
+    private func showTimer() {
+        guard let button = statusItem.button else { return }
+        // The bell stands in for the custom botanical bell.
+        let symbol = pomodoro.isPaused ? "pause.circle" : pomodoro.phase == .rest ? "cup.and.saucer" : "bell"
+        let description = pomodoro.isPaused ? "Reminders, timer paused"
+            : pomodoro.isActive ? "Reminders, \(pomodoro.phase.name)" : "Reminders"
+        button.image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)
+        button.title = pomodoro.isActive ? " \(pomodoro.clock)" : ""
+        button.imagePosition = pomodoro.isActive ? .imageLeading : .imageOnly
     }
 
     @objc private func statusItemClicked() {
@@ -88,6 +121,7 @@ final class StatusBarController: NSObject {
 
     private func showContextMenu() {
         popover.performClose(nil)
+        updateContextMenu()
         // A permanently assigned menu would also take over left clicks, so attach it
         // only while it is open.
         statusItem.menu = contextMenu
@@ -98,15 +132,23 @@ final class StatusBarController: NSObject {
     private func togglePopover() {
         if popover.isShown {
             popover.performClose(nil)
-            return
+        } else {
+            showPopover()
         }
-        guard let button = statusItem.button else { return }
+    }
+
+    func showPopover() {
+        guard !popover.isShown, let button = statusItem.button else { return }
         refresh()
         // Without activation the popover's text field can't take keyboard focus.
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
+
+    @objc private func startOrPauseTimer() { pomodoro.startOrPause() }
+
+    @objc private func endTimer() { pomodoro.end() }
 
     @objc private func refresh() {
         Task { await model.refresh() }

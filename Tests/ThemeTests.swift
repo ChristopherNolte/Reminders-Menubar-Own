@@ -116,16 +116,29 @@ final class ThemeTests: XCTestCase {
         await model.refresh()
         let settings = ThemeSettings(defaults: try makeDefaults())
 
-        for showsSettings in [false, true] {
-            model.isShowingSettings = showsSettings
+        let clock = TestClock()
+        let pomodoro = PomodoroController(
+            focus: FocusSwitcher(defaults: try makeDefaults(), runShortcuts: { _ in "" }),
+            defaults: try makeDefaults(), now: { clock.now }
+        )
+
+        for screen in ["", "settings", "timer"] {
+            model.isShowingSettings = screen == "settings"
+            if screen == "timer" {
+                pomodoro.startOrPause()
+                clock.now += 9 * 60 + 18
+                pomodoro.advance()
+            }
             for theme in allThemes {
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [
                     "\(theme.style)", theme.style.hasColors ? "\(theme.color)" : nil,
-                    theme.isDark ? "dark" : "light", showsSettings ? "settings" : nil,
+                    theme.isDark ? "dark" : "light", screen.isEmpty ? nil : screen,
                 ].compactMap { $0 }.joined(separator: "-")
-                let data = try snapshot(PopoverRootView(model: model, themeSettings: settings), isDark: theme.isDark)
+                let data = try snapshot(
+                    PopoverRootView(model: model, themeSettings: settings, pomodoro: pomodoro), isDark: theme.isDark
+                )
                 try data.write(to: url.appending(path: "\(name).png"))
             }
         }
