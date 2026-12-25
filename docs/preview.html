@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reminders Menu Bar — Art Nouveau Preview</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
     /* Scoped Art Nouveau tokens (keeps host :root variables untouched) */
     .an-stage {
@@ -1094,6 +1093,194 @@
       transform: scale(1.04);
       box-shadow: 0 0 0 3px rgba(185, 157, 107, 0.24);
       z-index: 2;
+    }
+  </style>
+  <style>
+    /*
+     * Local base styles and utility classes, so this page needs no network access.
+     * Follows Tailwind CSS v3.4.17 (MIT License, https://tailwindcss.com), limited to
+     * the classes used below. A class not listed here has no effect: add it when you use it.
+     * Keep this block after the page's own styles: at equal specificity, utilities win.
+     */
+
+    /* Base */
+    *, ::before, ::after { box-sizing: border-box; border: 0 solid #e5e7eb; }
+    html {
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+      tab-size: 4;
+      font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+      -webkit-tap-highlight-color: transparent;
+    }
+    body { margin: 0; line-height: inherit; }
+    h1, h2, h3 { font-size: inherit; font-weight: inherit; }
+    h1, h2, h3, p { margin: 0; }
+    strong { font-weight: bolder; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size: 1em; }
+    svg { display: block; vertical-align: middle; }
+    button, input, select {
+      font-family: inherit;
+      font-feature-settings: inherit;
+      font-variation-settings: inherit;
+      font-size: 100%;
+      font-weight: inherit;
+      line-height: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      margin: 0;
+      padding: 0;
+    }
+    button, select { text-transform: none; }
+    button { -webkit-appearance: button; background-color: transparent; background-image: none; cursor: pointer; }
+    input::placeholder { opacity: 1; color: #9ca3af; }
+    :-moz-focusring { outline: auto; }
+    :-moz-ui-invalid { box-shadow: none; }
+    :disabled { cursor: default; }
+    [hidden]:where(:not([hidden="until-found"])) { display: none; }
+
+    /* Position */
+    .pointer-events-none { pointer-events: none; }
+    .absolute { position: absolute; }
+    .relative { position: relative; }
+    .-top-2 { top: -0.5rem; }
+    .top-1\/2 { top: 50%; }
+    .right-1\.5 { right: 0.375rem; }
+    .right-2 { right: 0.5rem; }
+    .-bottom-1\.5 { bottom: -0.375rem; }
+    .-bottom-\[7px\] { bottom: -7px; }
+    .left-2 { left: 0.5rem; }
+    .left-3 { left: 0.75rem; }
+    .left-9 { left: 2.25rem; }
+    .z-10 { z-index: 10; }
+    .-translate-y-1\/2 { transform: translateY(-50%); }
+
+    /* Margin */
+    .mx-auto { margin-inline: auto; }
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .mr-auto { margin-right: auto; }
+    .mb-2\.5 { margin-bottom: 0.625rem; }
+    .mb-3\.5 { margin-bottom: 0.875rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; margin-bottom: 0; }
+    .space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; margin-bottom: 0; }
+    .space-y-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.625rem; margin-bottom: 0; }
+    .space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; margin-bottom: 0; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; margin-bottom: 0; }
+    .space-y-5 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; margin-bottom: 0; }
+
+    /* Display and size */
+    .block { display: block; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .inline-flex { display: inline-flex; }
+    .h-6 { height: 1.5rem; }
+    .h-7 { height: 1.75rem; }
+    .h-10 { height: 2.5rem; }
+    .h-\[31px\] { height: 31px; }
+    .min-h-\[210px\] { min-height: 210px; }
+    .min-h-\[275px\] { min-height: 275px; }
+    .min-h-\[470px\] { min-height: 470px; }
+    .min-h-screen { min-height: 100vh; }
+    .w-6 { width: 1.5rem; }
+    .w-9 { width: 2.25rem; }
+    .w-full { width: 100%; }
+    .max-w-3xl { max-width: 48rem; }
+    .min-w-0 { min-width: 0; }
+    .overflow-hidden { overflow: hidden; }
+
+    /* Flex and grid */
+    .shrink-0 { flex-shrink: 0; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-\[1fr_auto\] { grid-template-columns: 1fr auto; }
+    .grid-cols-\[1fr_auto_auto\] { grid-template-columns: 1fr auto auto; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .items-end { align-items: flex-end; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-x-1\.5 { column-gap: 0.375rem; }
+    .gap-y-0\.5 { row-gap: 0.125rem; }
+
+    /* Padding */
+    .p-4 { padding: 1rem; }
+    .px-2 { padding-inline: 0.5rem; }
+    .px-2\.5 { padding-inline: 0.625rem; }
+    .px-4 { padding-inline: 1rem; }
+    .px-5 { padding-inline: 1.25rem; }
+    .py-0\.5 { padding-block: 0.125rem; }
+    .py-1 { padding-block: 0.25rem; }
+    .py-1\.5 { padding-block: 0.375rem; }
+    .py-2 { padding-block: 0.5rem; }
+    .py-14 { padding-block: 3.5rem; }
+    .pt-0\.5 { padding-top: 0.125rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-1\.5 { padding-top: 0.375rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-2\.5 { padding-top: 0.625rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .pb-9 { padding-bottom: 2.25rem; }
+
+    /* Borders, backgrounds and effects */
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-\[7px\] { border-radius: 7px; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border-width: 1px; }
+    .border-t { border-top-width: 1px; }
+    .border-b { border-bottom-width: 1px; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-black\/10 { border-color: rgb(0 0 0 / 10%); }
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%); }
+    .backdrop-blur-md { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    .transition-colors { transition: 150ms cubic-bezier(0.4, 0, 0.2, 1); transition-property: color, background-color, border-color, text-decoration-color, fill, stroke; }
+
+    /* Text */
+    .text-center { text-align: center; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-\[17px\] { font-size: 17px; }
+    .text-\[23px\] { font-size: 23px; }
+    .leading-none { line-height: 1; }
+    .font-normal { font-weight: 400; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .uppercase { text-transform: uppercase; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+
+    /* Interaction */
+    .cursor-pointer { cursor: pointer; }
+    .select-none { -webkit-user-select: none; user-select: none; }
+    .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+
+    /* Wider screens */
+    @media (min-width: 640px) {
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-end { align-items: flex-end; }
+      .sm\:justify-between { justify-content: space-between; }
+      .sm\:p-6 { padding: 1.5rem; }
+    }
+    @media (min-width: 768px) {
+      .md\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     }
   </style>
 </head>
