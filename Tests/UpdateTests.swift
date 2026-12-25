@@ -30,9 +30,9 @@ final class UpdateTests: XCTestCase {
 
     func testFindsAndInstallsANewerVersion() async {
         var installed: [String] = []
-        let updater = Updater(build: 11, releases: releases(), readKey: { "secret" }) { archive, signature in
+        let updater = Updater(build: 11, releases: releases(), readKey: { "secret" }, install: { archive, signature in
             installed = [archive, signature].map { String(decoding: $0, as: UTF8.self) }
-        }
+        })
         var restarts = 0
         updater.onInstalled = { restarts += 1 }
 
@@ -73,9 +73,9 @@ final class UpdateTests: XCTestCase {
     }
 
     func testFailedInstallDoesNotRestart() async {
-        let updater = Updater(build: 1, releases: releases(), readKey: { "secret" }) { _, _ in
+        let updater = Updater(build: 1, releases: releases(), readKey: { "secret" }, install: { _, _ in
             throw UpdateError.notGenuine
-        }
+        })
         updater.onInstalled = { XCTFail("Restarted") }
         await updater.check()
         await updater.installUpdate()
