@@ -7,9 +7,10 @@ import Foundation
 /// after every update.
 struct UpdateAccessKey: Sendable {
     /// Opens GitHub's form with the right settings. Only the project has to be picked there.
+    /// GitHub refuses more than 365 days.
     static let creationPage = URL(
         string: "https://github.com/settings/personal-access-tokens/new"
-            + "?name=Reminders%20Menu%20Bar%20updates&expires_in=366&contents=read"
+            + "?name=Reminders%20Menu%20Bar%20updates&expires_in=360&contents=read"
     )!
 
     var service = "com.christophernolte.RemindersMenuBar.updates"
