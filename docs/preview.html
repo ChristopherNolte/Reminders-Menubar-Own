@@ -1,0 +1,2830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reminders Menu Bar — Art Nouveau Preview</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Scoped Art Nouveau tokens (keeps host :root variables untouched) */
+    .an-stage {
+      --an-backdrop-1: #939278;
+      --an-backdrop-2: #6d6f56;
+      --an-backdrop-3: #8a7e5c;
+      --an-menubar-bg: rgba(242, 239, 231, 0.88);
+      --an-menubar-fg: #2b2924;
+      --an-menubar-active-bg: rgba(185, 157, 107, 0.24);
+      --an-menubar-active-border: rgba(145, 118, 72, 0.35);
+
+      --an-canvas: #f7f3ea;
+      --an-canvas-edge: #efe9dc;
+      --an-elevated: #fcf9f3;
+      --an-track: #eae4d8;
+      --an-border-outer: #b89c6a;
+      --an-border-inner: #cbb387;
+      --an-divider: #e3dac8;
+      --an-tendril: #c9b489;
+
+      --an-sage: #8f9c77;
+      --an-sage-dark: #6f7c58;
+      --an-petal: #e4d1a3;
+      --an-petal-stroke: #a68c5c;
+
+      --an-gold-deep: #9c7f4d;
+      --an-ink: #434139;
+      --an-ink-muted: #766f61;
+      --an-ink-faint: #989082;
+      --an-done-circle: #dfd9cd;
+      --an-done-check: #6e685c;
+
+      --an-focus: #6e5832;
+      --an-shadow: 0 28px 65px rgba(34, 30, 20, 0.36), 0 8px 20px rgba(34, 30, 20, 0.18);
+      --an-pill-shadow: 0 1px 3px rgba(67, 65, 57, 0.08);
+      --an-input-bg: #fdfbf6;
+
+      --an-badge-home-bg: #dce6d2;
+      --an-badge-home-fg: #445638;
+      --an-badge-studio-bg: #f1e1b2;
+      --an-badge-studio-fg: #5f4b1d;
+      --an-badge-personal-bg: #ebd1d2;
+      --an-badge-personal-fg: #663f41;
+      --an-badge-design-bg: #f0cebe;
+      --an-badge-design-fg: #6c412d;
+      --an-badge-garden-bg: #d4e3d7;
+      --an-badge-garden-fg: #3b5542;
+      --an-badge-reading-bg: #dce0ec;
+      --an-badge-reading-fg: #414b68;
+      --an-badge-errands-bg: #e7ddd1;
+      --an-badge-errands-fg: #5a4b3d;
+
+      /* Subtle wallpaper blur reminiscent of macOS desktop */
+      background:
+        radial-gradient(ellipse 65% 55% at 15% 20%, rgba(198, 190, 146, 0.72), transparent 70%),
+        radial-gradient(ellipse 60% 60% at 88% 30%, rgba(154, 134, 80, 0.65), transparent 65%),
+        radial-gradient(ellipse 70% 55% at 55% 92%, rgba(84, 92, 68, 0.85), transparent 70%),
+        linear-gradient(135deg, var(--an-backdrop-1), var(--an-backdrop-2) 60%, var(--an-backdrop-3));
+    }
+
+    .an-stage[data-theme="nocturne"] {
+      --an-backdrop-1: #282c26;
+      --an-backdrop-2: #171a16;
+      --an-backdrop-3: #2a241a;
+      --an-menubar-bg: rgba(34, 33, 29, 0.86);
+      --an-menubar-fg: #ece5d6;
+      --an-menubar-active-bg: rgba(202, 173, 118, 0.24);
+      --an-menubar-active-border: rgba(202, 173, 118, 0.42);
+
+      --an-canvas: #24231e;
+      --an-canvas-edge: #1e1d19;
+      --an-elevated: #2e2c26;
+      --an-track: #1a1915;
+      --an-border-outer: #c4a772;
+      --an-border-inner: #8e7850;
+      --an-divider: #38352d;
+      --an-tendril: #7e6b48;
+
+      --an-sage: #7f9468;
+      --an-sage-dark: #9db287;
+      --an-petal: #b89f6b;
+      --an-petal-stroke: #d6bf8f;
+
+      --an-gold-deep: #d4b982;
+      --an-ink: #efe9dc;
+      --an-ink-muted: #bdb4a2;
+      --an-ink-faint: #8e8677;
+      --an-done-circle: #3b3a32;
+      --an-done-check: #c8bfa9;
+
+      --an-focus: #e2ca98;
+      --an-shadow: 0 30px 70px rgba(0, 0, 0, 0.58), 0 8px 22px rgba(0, 0, 0, 0.36);
+      --an-pill-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+      --an-input-bg: #2a2923;
+
+      --an-badge-home-bg: #323e2c;
+      --an-badge-home-fg: #cbe0ba;
+      --an-badge-studio-bg: #453a20;
+      --an-badge-studio-fg: #f1dca3;
+      --an-badge-personal-bg: #452e31;
+      --an-badge-personal-fg: #efcbcf;
+      --an-badge-design-bg: #463127;
+      --an-badge-design-fg: #f2cab8;
+      --an-badge-garden-bg: #283c30;
+      --an-badge-garden-fg: #bfe0c9;
+      --an-badge-reading-bg: #2d3245;
+      --an-badge-reading-fg: #cbd3ee;
+      --an-badge-errands-bg: #3c352d;
+      --an-badge-errands-fg: #e6d7c4;
+    }
+
+    .an-serif {
+      font-family: "Didot", "Bodoni MT", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+      letter-spacing: 0.14em;
+    }
+
+    .an-sans {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    }
+
+    /* Popover card & native-style arrow */
+    .an-popover-wrap {
+      position: relative;
+      width: min(100%, 440px);
+      filter: drop-shadow(0 22px 34px rgba(24, 20, 12, 0.32));
+      transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: top center;
+    }
+
+    .an-popover-wrap.is-closed {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+      pointer-events: none;
+    }
+
+    .an-arrow {
+      width: 24px;
+      height: 12px;
+      position: relative;
+      margin-inline: auto;
+      margin-bottom: -1px;
+      z-index: 5;
+    }
+
+    .an-card {
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255, 252, 244, 0.42), transparent 55%),
+        var(--an-canvas);
+      border-radius: 18px;
+      padding: 8px;
+      color: var(--an-ink);
+      overflow: hidden;
+    }
+
+    .an-stage[data-theme="nocturne"] .an-card {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(212, 185, 130, 0.08), transparent 55%),
+        var(--an-canvas);
+    }
+
+    /* Double-line antique brass frame */
+    .an-frame-outer {
+      border: 1.25px solid var(--an-border-outer);
+      border-radius: 12px;
+      padding: 3px;
+      position: relative;
+    }
+
+    .an-frame-inner {
+      border: 0.9px solid var(--an-border-inner);
+      border-radius: 9px;
+      padding: 18px 18px 14px;
+      position: relative;
+    }
+
+    .an-stage[data-ornament="minimal"] .an-ornament-rich {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .an-ornament-rich {
+      transition: opacity 180ms ease;
+    }
+
+    /* Corner botanical SVGs */
+    .an-corner {
+      position: absolute;
+      width: 52px;
+      height: 52px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .an-corner-tl { top: 0; left: 0; }
+    .an-corner-tr { top: 0; right: 0; transform: scaleX(-1); }
+    .an-corner-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+    .an-corner-br { bottom: 0; right: 0; transform: scale(-1, -1); }
+
+    /* Quick-add input */
+    .an-quick-add-wrap {
+      position: relative;
+    }
+
+    .an-quick-add {
+      width: 100%;
+      background: var(--an-input-bg);
+      border: 1px solid var(--an-border-outer);
+      border-radius: 9px;
+      padding: 9px 12px 9px 34px;
+      color: var(--an-ink);
+      font-size: 13.5px;
+      line-height: 1.3;
+      outline: none;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .an-quick-add::placeholder {
+      color: var(--an-ink-muted);
+    }
+
+    .an-quick-add:focus-visible {
+      border-color: var(--an-gold-deep);
+      box-shadow: 0 0 0 2.5px rgba(185, 157, 107, 0.25);
+    }
+
+    /* Scrollable list tab bar with smooth edge fades */
+    @property --fade-start {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
+    @property --fade-end {
+      syntax: "<length>";
+      inherits: false;
+      initial-value: 0px;
+    }
+
+    .an-tablist-shell {
+      background: var(--an-track);
+      border-radius: 9px;
+      padding: 3px;
+      position: relative;
+    }
+
+    .an-tablist {
+      display: flex;
+      gap: 2px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-snap-type: inline proximity;
+      scroll-padding-inline: 24px;
+      --fade-size: 26px;
+      mask:
+        linear-gradient(black, black) no-clip subtract,
+        linear-gradient(to right, black, transparent) 0 0 / var(--fade-start) 100% no-repeat no-clip,
+        linear-gradient(to right, transparent, black) 100% 0 / var(--fade-end) 100% no-repeat no-clip;
+      transition: --fade-start 180ms ease, --fade-end 180ms ease;
+    }
+
+    .an-tablist::-webkit-scrollbar {
+      display: none;
+    }
+
+    @supports (animation-timeline: scroll()) {
+      .an-tablist {
+        animation: reveal-fade-start linear both, hide-fade-end linear both;
+        animation-timeline: scroll(self inline);
+        animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+      }
+      @keyframes reveal-fade-start {
+        to { --fade-start: var(--fade-size); }
+      }
+      @keyframes hide-fade-end {
+        from { --fade-end: var(--fade-size); }
+      }
+    }
+
+    .an-tablist.more-start { --fade-start: var(--fade-size); }
+    .an-tablist.more-end { --fade-end: var(--fade-size); }
+
+    .an-tab {
+      position: relative;
+      flex: 1 0 auto;
+      min-width: 72px;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 450;
+      color: var(--an-ink-muted);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      scroll-snap-align: start;
+      transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .an-tab:hover:not([aria-selected="true"]) {
+      color: var(--an-ink);
+    }
+
+    .an-tab[aria-selected="true"] {
+      color: var(--an-ink);
+      font-weight: 550;
+      background: var(--an-elevated);
+      border-color: var(--an-border-outer);
+      box-shadow: var(--an-pill-shadow);
+    }
+
+    /* Non-color underline indicator inside active tab for high clarity / forced colors */
+    .an-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 18px 2px;
+      border-block-end: 1.5px solid var(--an-gold-deep);
+      border-radius: 99px;
+      opacity: 0.65;
+    }
+
+    .an-tab:focus-visible {
+      outline: 2px solid var(--an-focus);
+      outline-offset: -2px;
+    }
+
+    /* Tiny decorative leaf ticks on active tab */
+    .an-tab-leaf {
+      display: none;
+      position: absolute;
+      width: 14px;
+      height: 11px;
+      pointer-events: none;
+    }
+
+    .an-tab[aria-selected="true"] .an-tab-leaf {
+      display: block;
+    }
+    .an-tab-leaf-tl { top: -5px; left: -3px; }
+    .an-tab-leaf-br { bottom: -4px; right: -3px; transform: rotate(180deg); }
+
+    /* Decoupled checkbox hit area (only clicking the box checks off the reminder) */
+    .an-check-hit {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 30px;
+      height: 36px;
+      cursor: pointer;
+    }
+
+    .an-rosette-check {
+      appearance: none;
+      position: relative;
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      margin: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      display: grid;
+      place-content: center;
+      background-color: transparent;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b59763' stroke-width='1.35'%3E%3Ccircle cx='12' cy='12' r='9.8'/%3E%3Ccircle cx='12' cy='12' r='7.4' stroke-opacity='0.65'/%3E%3Cpath d='M12 2.4 C15.2 6.8 17.2 8.8 21.6 12 C17.2 15.2 15.2 17.2 12 21.6 C8.8 17.2 6.8 15.2 2.4 12 C6.8 8.8 8.8 6.8 12 2.4 Z' stroke-opacity='0.82'/%3E%3C/svg%3E");
+      background-size: contain;
+      background-repeat: no-repeat;
+      transition: transform 150ms ease, background-color 150ms ease;
+    }
+
+    .an-stage[data-theme="nocturne"] .an-rosette-check {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4b982' stroke-width='1.35'%3E%3Ccircle cx='12' cy='12' r='9.8'/%3E%3Ccircle cx='12' cy='12' r='7.4' stroke-opacity='0.65'/%3E%3Cpath d='M12 2.4 C15.2 6.8 17.2 8.8 21.6 12 C17.2 15.2 15.2 17.2 12 21.6 C8.8 17.2 6.8 15.2 2.4 12 C6.8 8.8 8.8 6.8 12 2.4 Z' stroke-opacity='0.82'/%3E%3C/svg%3E");
+    }
+
+    .an-rosette-check:hover:not(:checked) {
+      background-color: rgba(185, 157, 107, 0.14);
+      transform: scale(1.06);
+    }
+
+    .an-rosette-check:checked {
+      background-image: none;
+      background-color: var(--an-done-circle);
+      border: 1px solid rgba(110, 104, 92, 0.18);
+    }
+
+    .an-rosette-check::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      background-color: var(--an-done-check);
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='20 6 9 17 4 12'/%3E%3C/svg%3E") no-repeat center / contain;
+      scale: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .an-rosette-check::before {
+        transition: scale 160ms cubic-bezier(0.2, 0.85, 0.3, 1.2);
+      }
+    }
+
+    .an-rosette-check:checked::before {
+      scale: 1;
+    }
+
+    .an-rosette-check:focus-visible {
+      outline: 2px solid var(--an-focus);
+      outline-offset: 2px;
+    }
+
+    .an-row-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 0;
+      transition: opacity 280ms ease, transform 280ms ease;
+    }
+
+    .an-row-item.is-fading-out {
+      opacity: 0;
+      transform: translateY(-4px);
+      pointer-events: none;
+    }
+
+    .an-row-item:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      inset: auto 4px 0 34px;
+      border-bottom: 1px solid var(--an-divider);
+      pointer-events: none;
+    }
+
+    /* Clickable reminder text area -> opens Edit Reminder dialog */
+    .an-row-edit-btn {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-block-size: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      padding: 5px 7px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+
+    .an-row-edit-btn:hover {
+      background: rgba(185, 157, 107, 0.11);
+    }
+
+    .an-row-edit-btn:focus-visible {
+      outline: 2px solid var(--an-focus);
+      outline-offset: -1px;
+    }
+
+    .an-edit-chevron {
+      opacity: 0;
+      color: var(--an-ink-faint);
+      flex: 0 0 auto;
+      transition: opacity 140ms ease;
+    }
+
+    .an-row-edit-btn:hover .an-edit-chevron,
+    .an-row-edit-btn:focus-visible .an-edit-chevron {
+      opacity: 1;
+    }
+
+    .an-row-title {
+      font-size: 13.5px;
+      color: var(--an-ink);
+      transition: color 150ms ease;
+    }
+
+    .an-row-item.is-done .an-row-title {
+      color: var(--an-ink-faint);
+      text-decoration: line-through;
+      text-decoration-color: var(--an-ink-faint);
+    }
+
+    .an-row-meta {
+      font-size: 12px;
+      color: var(--an-ink-muted);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .an-row-item.is-done .an-row-meta {
+      color: var(--an-ink-faint);
+    }
+
+    .an-prio-mark {
+      font-size: 12px;
+      font-weight: 700;
+      color: #a55947;
+      letter-spacing: -0.04em;
+    }
+
+    .an-stage[data-theme="nocturne"] .an-prio-mark {
+      color: #e29b8a;
+    }
+
+    .an-row-item.is-done .an-prio-mark {
+      color: var(--an-ink-faint);
+    }
+
+    .an-dot {
+      color: var(--an-tendril);
+      font-size: 12px;
+    }
+
+    .an-list-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1.5px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+
+    /* 15-second auto-hide countdown label + subtle progress hairline */
+    .an-countdown-label {
+      font-size: 12px;
+      color: var(--an-ink-faint);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .an-countdown-track {
+      position: absolute;
+      left: 34px;
+      right: 6px;
+      bottom: 0;
+      height: 1.5px;
+      background: transparent;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 99px;
+    }
+
+    .an-countdown-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--an-sage);
+      opacity: 0.65;
+      transform-origin: left center;
+      transition: transform 250ms linear;
+    }
+
+    /* Inline dropdown drawer (used below quick-add and beneath expanded rows) */
+    .an-row-wrapper {
+      position: relative;
+    }
+
+    .an-row-wrapper:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      inset: auto 4px 0 34px;
+      border-bottom: 1px solid var(--an-divider);
+      pointer-events: none;
+    }
+
+    .an-row-item:not(:last-child)::after {
+      content: none;
+    }
+
+    .an-row-wrapper.is-expanded .an-row-edit-btn {
+      background: rgba(185, 157, 107, 0.14);
+    }
+
+    .an-row-wrapper.is-expanded .an-edit-chevron {
+      opacity: 1;
+      transform: rotate(90deg);
+    }
+
+    .an-edit-chevron {
+      transition: opacity 140ms ease, transform 150ms ease;
+    }
+
+    .an-inline-drawer {
+      margin: 4px 2px 10px 30px;
+      background: var(--an-elevated);
+      border: 1px solid var(--an-border-outer);
+      border-radius: 10px;
+      padding: 10px 11px 9px;
+      box-shadow: 0 8px 20px rgba(34, 29, 18, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transform-origin: top center;
+    }
+
+    .an-inline-drawer--add {
+      margin: 6px 0 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .an-inline-drawer {
+        animation: an-drawer-drop 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      @keyframes an-drawer-drop {
+        from {
+          opacity: 0;
+          transform: translateY(-4px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    }
+
+    .an-field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--an-ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .an-field {
+      width: 100%;
+      background: var(--an-input-bg);
+      border: 1px solid var(--an-border-inner);
+      border-radius: 7px;
+      padding: 5.5px 8px;
+      font-size: 12.5px;
+      color: var(--an-ink);
+      color-scheme: light;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .an-stage[data-theme="nocturne"] .an-field {
+      color-scheme: dark;
+    }
+
+    .an-field:focus-visible {
+      border-color: var(--an-gold-deep);
+      box-shadow: 0 0 0 2px rgba(185, 157, 107, 0.25);
+    }
+
+    .an-btn-primary {
+      background: var(--an-ink);
+      color: var(--an-canvas);
+      border: 1px solid var(--an-ink);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .an-btn-primary:hover {
+      opacity: 0.9;
+    }
+
+    .an-btn-secondary {
+      background: var(--an-elevated);
+      color: var(--an-ink);
+      border: 1px solid var(--an-border-inner);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .an-btn-secondary:hover {
+      background: rgba(185, 157, 107, 0.14);
+    }
+
+    .an-btn-danger {
+      background: transparent;
+      color: #9e4b40;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .an-stage[data-theme="nocturne"] .an-btn-danger {
+      color: #e29b8a;
+    }
+
+    .an-btn-danger:hover {
+      background: rgba(168, 92, 82, 0.14);
+    }
+
+    .an-btn-primary:focus-visible,
+    .an-btn-secondary:focus-visible,
+    .an-btn-danger:focus-visible {
+      outline: 2px solid var(--an-focus);
+      outline-offset: 2px;
+    }
+
+    .an-icon-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--an-ink-muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .an-icon-btn:hover {
+      color: var(--an-ink);
+      background: rgba(185, 157, 107, 0.15);
+    }
+
+    .an-icon-btn[aria-pressed="true"] {
+      color: var(--an-ink);
+      background: var(--an-elevated);
+      border-color: var(--an-border-inner);
+    }
+
+    .an-icon-btn:focus-visible {
+      outline: 2px solid var(--an-focus);
+      outline-offset: 1px;
+    }
+
+    /* Per-list Art Nouveau progress bar */
+    .an-progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .an-progress-track {
+      position: relative;
+      flex: 1 1 auto;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--an-track);
+      border: 1px solid var(--an-border-inner);
+      box-shadow: inset 0 1px 2px rgba(42, 36, 22, 0.12);
+      overflow: visible;
+    }
+
+    .an-progress-fill {
+      position: relative;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--an-sage) 0%, var(--an-border-outer) 72%, #e8d29c 100%);
+      transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1), filter 280ms ease;
+    }
+
+    .an-stage[data-theme="nocturne"] .an-progress-fill {
+      background: linear-gradient(90deg, #6e8358 0%, #c4a772 72%, #f1dca3 100%);
+    }
+
+    .an-progress-fill.is-pulsing {
+      filter: brightness(1.22) drop-shadow(0 0 6px rgba(228, 198, 128, 0.85));
+    }
+
+    .an-progress-tip {
+      position: absolute;
+      right: -3px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      transform: translateY(-50%) scale(0.85);
+      border-radius: 999px;
+      background: #fff6dc;
+      box-shadow: 0 0 8px 2px rgba(228, 198, 128, 0.75);
+      opacity: 0;
+      transition: opacity 220ms ease, transform 220ms ease;
+      pointer-events: none;
+    }
+
+    .an-progress-fill[data-has-progress="true"] .an-progress-tip {
+      opacity: 0.85;
+    }
+
+    .an-progress-fill.is-pulsing .an-progress-tip {
+      opacity: 1;
+      transform: translateY(-50%) scale(1.35);
+    }
+
+    .an-progress-meta {
+      font-size: 12px;
+      color: var(--an-ink-muted);
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    /* Light-spirit completion wisp overlay */
+    .an-spirit-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 40;
+    }
+
+    .an-spirit-wisp {
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #fffef6 0%, #f7e3a8 42%, rgba(206, 174, 108, 0.45) 75%, transparent 100%);
+      box-shadow:
+        0 0 12px 4px rgba(246, 224, 160, 0.85),
+        0 0 24px 8px rgba(185, 157, 107, 0.45);
+      will-change: transform, opacity;
+    }
+
+    .an-spirit-spark {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #fffbe8 0%, rgba(236, 206, 140, 0.7) 65%, transparent 100%);
+      box-shadow: 0 0 6px 1px rgba(236, 206, 140, 0.55);
+      will-change: transform, opacity;
+    }
+
+    .an-spirit-bloom {
+      position: absolute;
+      width: 26px;
+      height: 26px;
+      margin: -13px 0 0 -13px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(238, 210, 142, 0.9);
+      background: radial-gradient(circle, rgba(255, 248, 218, 0.65) 0%, transparent 70%);
+      animation: an-spirit-bloom 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes an-spirit-bloom {
+      from {
+        opacity: 0.95;
+        transform: scale(0.35);
+      }
+      to {
+        opacity: 0;
+        transform: scale(1.65);
+      }
+    }
+
+    /* Pomodoro timer pill in footer */
+    .an-pomo-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex: 0 0 auto;
+    }
+
+    .an-pomo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--an-border-inner);
+      background: var(--an-elevated);
+      color: var(--an-ink-muted);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .an-pomo-pill:hover {
+      color: var(--an-ink);
+      border-color: var(--an-border-outer);
+    }
+
+    .an-pomo-pill[data-running="true"] {
+      color: var(--an-ink);
+      border-color: var(--an-gold-deep);
+      background: rgba(228, 209, 163, 0.28);
+      box-shadow: 0 0 0 2px rgba(185, 157, 107, 0.16);
+    }
+
+    .an-stage[data-theme="nocturne"] .an-pomo-pill[data-running="true"] {
+      background: rgba(196, 167, 114, 0.18);
+    }
+
+    .an-pomo-pill[data-phase="break"][data-running="true"] {
+      border-color: var(--an-sage-dark);
+      background: rgba(143, 156, 119, 0.22);
+      box-shadow: 0 0 0 2px rgba(143, 156, 119, 0.16);
+    }
+
+    .an-pomo-pill:focus-visible,
+    .an-pomo-reset:focus-visible {
+      outline: 2px solid var(--an-focus);
+      outline-offset: 1px;
+    }
+
+    .an-pomo-focus-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--an-gold-deep);
+      box-shadow: 0 0 5px rgba(185, 157, 107, 0.8);
+      display: none;
+    }
+
+    .an-pomo-pill[data-focus-active="true"] .an-pomo-focus-dot {
+      display: inline-block;
+    }
+
+    .an-pomo-reset {
+      border: none;
+      background: transparent;
+      color: var(--an-ink-faint);
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color 140ms ease, background-color 140ms ease;
+    }
+
+    .an-pomo-reset:hover {
+      color: var(--an-ink);
+      background: rgba(185, 157, 107, 0.14);
+    }
+
+    .an-toast {
+      position: absolute;
+      left: 50%;
+      bottom: 50px;
+      transform: translateX(-50%) translateY(6px);
+      background: var(--an-ink);
+      color: var(--an-canvas);
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 20;
+    }
+
+    .an-toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Clickable REMINDERS header category switcher */
+    .an-header-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px 4px 12px;
+      margin: -4px 0;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--an-ink);
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease;
+    }
+
+    .an-header-trigger:hover {
+      background: rgba(185, 157, 107, 0.14);
+      border-color: rgba(185, 157, 107, 0.35);
+    }
+
+    .an-header-trigger[aria-expanded="true"] {
+      background: var(--an-elevated);
+      border-color: var(--an-border-outer);
+      box-shadow: var(--an-pill-shadow);
+    }
+
+    .an-header-trigger:focus-visible {
+      outline: 2px solid var(--an-focus);
+      outline-offset: 2px;
+    }
+
+    .an-header-chevron {
+      color: var(--an-ink-muted);
+      transition: transform 160ms ease;
+      flex: 0 0 auto;
+    }
+
+    .an-header-trigger[aria-expanded="true"] .an-header-chevron {
+      transform: rotate(180deg);
+    }
+
+    .an-category-menu {
+      position: absolute;
+      top: calc(100% + 7px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 204px;
+      background: var(--an-elevated);
+      border: 1.25px solid var(--an-border-outer);
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 14px 32px rgba(24, 19, 10, 0.24), 0 3px 10px rgba(24, 19, 10, 0.12);
+      z-index: 30;
+    }
+
+    .an-category-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--an-ink);
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 120ms ease, border-color 120ms ease;
+    }
+
+    .an-category-item:hover,
+    .an-category-item:focus-visible {
+      background: rgba(185, 157, 107, 0.16);
+      outline: none;
+    }
+
+    .an-category-item[aria-checked="true"] {
+      background: rgba(185, 157, 107, 0.14);
+      border-color: rgba(185, 157, 107, 0.45);
+      font-weight: 550;
+    }
+
+    .an-category-item-check {
+      width: 13px;
+      height: 13px;
+      color: var(--an-gold-deep);
+      opacity: 0;
+      flex: 0 0 auto;
+    }
+
+    .an-category-item[aria-checked="true"] .an-category-item-check {
+      opacity: 1;
+    }
+
+    .an-flag-icon {
+      color: #a96d3c;
+      flex: 0 0 auto;
+    }
+
+    .an-stage[data-theme="nocturne"] .an-flag-icon {
+      color: #e4b178;
+    }
+
+    .an-row-item.is-done .an-flag-icon {
+      color: var(--an-ink-faint);
+    }
+
+    /* Drag-and-drop rows onto list tabs */
+    .an-row-item[draggable="true"] {
+      cursor: grab;
+    }
+
+    .an-row-item.is-dragging {
+      opacity: 0.45;
+      cursor: grabbing;
+    }
+
+    .an-tablist.is-dragging-item .an-tab[data-list-drop="true"]:not([data-drop-target="true"]) {
+      border-style: dashed;
+      border-color: rgba(185, 157, 107, 0.55);
+    }
+
+    .an-tab[data-drop-target="true"] {
+      background: var(--an-elevated);
+      border: 1.5px solid var(--an-gold-deep);
+      color: var(--an-ink);
+      transform: scale(1.04);
+      box-shadow: 0 0 0 3px rgba(185, 157, 107, 0.24);
+      z-index: 2;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen p-4 sm:p-6">
+  <div class="max-w-3xl mx-auto space-y-5">
+    <!-- Top bar: preview controls -->
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight text-[var(--foreground)]">
+          Reminders Menu Bar — Interactive Art Nouveau Preview
+        </h1>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Click the header to switch categories, click or type in quick-add for an inline dropdown, drag rows onto list tabs, check the rosette box to complete (hides in 15s), or click a reminder's text to expand its inline editor.
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <button id="btn-theme" type="button" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">
+          Theme: Parchment
+        </button>
+        <button id="btn-all-tab" type="button" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">
+          “All” Tab: On
+        </button>
+        <button id="btn-many-lists" type="button" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">
+          Overflow Lists: Off
+        </button>
+        <button id="btn-ornament" type="button" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:opacity-90 cursor-pointer">
+          Ornaments: Classic
+        </button>
+        <button id="btn-reset" type="button" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Mock macOS desktop + menu bar + popover -->
+    <section id="stage" class="an-stage an-sans rounded-2xl overflow-hidden border border-[var(--border)] shadow-lg" data-theme="parchment" data-ornament="classic">
+      <!-- Simulated macOS menu bar -->
+      <div class="flex items-center justify-end gap-4 px-5 h-10 text-xs font-medium backdrop-blur-md border-b border-black/10" style="background: var(--an-menubar-bg); color: var(--an-menubar-fg);">
+        <span id="menubar-focus-pill" hidden class="mr-auto inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs border" style="background: var(--an-menubar-active-bg); border-color: var(--an-menubar-active-border);">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+          <span id="menubar-focus-name">Work</span>
+        </span>
+        <button
+          id="bell-trigger"
+          type="button"
+          aria-expanded="true"
+          aria-label="Toggle Reminders popover"
+          class="flex items-center justify-center w-9 h-7 rounded-md cursor-pointer transition-colors"
+          style="background: var(--an-menubar-active-bg); border: 1px solid var(--an-menubar-active-border);"
+        >
+          <!-- Reusable botanical bell icon SVG -->
+          <svg width="20" height="20" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+            <path d="M14 4.2C14.8 4.2 15.4 4.8 15.4 5.6V6.4C18.5 7.2 20.5 10.1 20.5 13.7V16.8L22.3 19.6H5.7L7.5 16.8V13.7C7.5 10.1 9.5 7.2 12.6 6.4V5.6C12.6 4.8 13.2 4.2 14 4.2Z" fill="#DFC897" stroke="#6E5A38" stroke-width="1.35" stroke-linejoin="round"/>
+            <path d="M11.6 19.8C11.9 21.1 12.8 22 14 22C15.2 22 16.1 21.1 16.4 19.8" stroke="#6E5A38" stroke-width="1.35" stroke-linecap="round"/>
+            <!-- Delicate leaves on left & right -->
+            <path d="M8.1 10.5C6.2 9.4 4.8 7.5 4.8 5.2C6.9 5.9 8.1 7.6 8.3 9.7" stroke="#6E7C56" stroke-width="1.15" fill="#9AA881" fill-opacity="0.7" stroke-linecap="round"/>
+            <path d="M19.8 11.4C21.8 10.2 23.1 8.5 23.4 6.2C21.4 7.0 20.0 8.5 19.6 10.7" stroke="#6E7C56" stroke-width="1.15" fill="#9AA881" fill-opacity="0.7" stroke-linecap="round"/>
+            <path d="M20.3 14.3C22.2 14.2 23.8 13.2 24.7 11.7C22.8 11.8 21.2 12.5 20.2 13.8" stroke="#6E7C56" stroke-width="1.1" fill="#9AA881" fill-opacity="0.55" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <!-- Minimal status bar icons -->
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 16a6 6 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/>
+        </svg>
+        <svg width="20" height="13" viewBox="0 0 26 14" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="21" height="12" rx="3" stroke="currentColor" stroke-width="1.5"/>
+          <rect x="3.5" y="3.5" width="14" height="7" rx="1.2" fill="currentColor"/>
+          <path d="M24 4.5v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="tabular-nums">3:20 PM</span>
+      </div>
+
+      <!-- Popover stage area -->
+      <div class="px-4 pt-1 pb-9 flex flex-col items-center min-h-[470px]">
+        <div id="popover" class="an-popover-wrap" role="dialog" aria-label="Reminders menu bar popover">
+          <!-- Pointed NSPopover arrow -->
+          <div class="an-arrow" aria-hidden="true">
+            <svg width="24" height="12" viewBox="0 0 24 12" fill="none">
+              <path d="M0 12 L12 1 L24 12 Z" style="fill: var(--an-canvas);" />
+            </svg>
+          </div>
+
+          <div class="an-card">
+            <!-- Corner botanical flourishes -->
+            <svg class="an-corner an-corner-tl an-ornament-rich" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M8 56 C8 30 14 14 54 8" stroke="var(--an-border-outer)" stroke-width="1.2"/>
+              <path d="M11 40 C17 31 24 27 32 23" stroke="var(--an-sage-dark)" stroke-width="0.95" stroke-opacity="0.8"/>
+              <path d="M18 19 C11 19 8 12 12 9 C16 6 22 10 21 16 C27 12 31 15 28 21 C24 24 19 22 18 19 Z" fill="var(--an-petal)" stroke="var(--an-petal-stroke)" stroke-width="0.9"/>
+              <path d="M11 32 C6 28 6 22 11 20 C14 23 14 28 11 32 Z" fill="var(--an-sage)" fill-opacity="0.72" stroke="var(--an-sage-dark)" stroke-width="0.8"/>
+              <path d="M31 11 C36 6 42 7 44 12 C40 15 35 15 31 11 Z" fill="var(--an-sage)" fill-opacity="0.65" stroke="var(--an-sage-dark)" stroke-width="0.8"/>
+              <path d="M12 44 C15 41 18 40 21 41" stroke="var(--an-border-outer)" stroke-width="0.9" stroke-linecap="round"/>
+              <circle cx="24" cy="28" r="1.4" fill="var(--an-border-outer)"/>
+            </svg>
+            <svg class="an-corner an-corner-tr an-ornament-rich" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M8 56 C8 30 14 14 54 8" stroke="var(--an-border-outer)" stroke-width="1.2"/>
+              <path d="M11 40 C17 31 24 27 32 23" stroke="var(--an-sage-dark)" stroke-width="0.95" stroke-opacity="0.8"/>
+              <path d="M18 19 C11 19 8 12 12 9 C16 6 22 10 21 16 C27 12 31 15 28 21 C24 24 19 22 18 19 Z" fill="var(--an-petal)" stroke="var(--an-petal-stroke)" stroke-width="0.9"/>
+              <path d="M11 32 C6 28 6 22 11 20 C14 23 14 28 11 32 Z" fill="var(--an-sage)" fill-opacity="0.72" stroke="var(--an-sage-dark)" stroke-width="0.8"/>
+              <path d="M31 11 C36 6 42 7 44 12 C40 15 35 15 31 11 Z" fill="var(--an-sage)" fill-opacity="0.65" stroke="var(--an-sage-dark)" stroke-width="0.8"/>
+              <path d="M12 44 C15 41 18 40 21 41" stroke="var(--an-border-outer)" stroke-width="0.9" stroke-linecap="round"/>
+              <circle cx="24" cy="28" r="1.4" fill="var(--an-border-outer)"/>
+            </svg>
+            <svg class="an-corner an-corner-bl an-ornament-rich" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M8 56 C8 30 14 14 54 8" stroke="var(--an-border-outer)" stroke-width="1.1"/>
+              <path d="M18 18 C13 18 10 13 14 10 C17 8 22 11 20 16 Z" fill="var(--an-sage)" fill-opacity="0.58" stroke="var(--an-sage-dark)" stroke-width="0.8"/>
+              <circle cx="25" cy="14" r="1.3" fill="var(--an-border-outer)"/>
+              <circle cx="14" cy="26" r="1.1" fill="var(--an-border-outer)"/>
+            </svg>
+            <svg class="an-corner an-corner-br an-ornament-rich" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <path d="M8 56 C8 30 14 14 54 8" stroke="var(--an-border-outer)" stroke-width="1.1"/>
+              <path d="M18 18 C13 18 10 13 14 10 C17 8 22 11 20 16 Z" fill="var(--an-sage)" fill-opacity="0.58" stroke="var(--an-sage-dark)" stroke-width="0.8"/>
+              <circle cx="25" cy="14" r="1.3" fill="var(--an-border-outer)"/>
+              <circle cx="14" cy="26" r="1.1" fill="var(--an-border-outer)"/>
+            </svg>
+
+            <div class="an-frame-outer">
+              <div class="an-frame-inner">
+                <!-- Header: scroll flourish + clickable REMINDERS category switcher + scroll flourish -->
+                <div class="relative flex items-center justify-center gap-2.5 mb-4 pt-0.5">
+                  <svg class="an-ornament-rich shrink-0" width="40" height="18" viewBox="0 0 56 22" fill="none" aria-hidden="true">
+                    <path d="M54 11 C40 11 35 4 28 4 C22 4 19 8 22 11 C24 13 28 11 27 8" stroke="var(--an-border-outer)" stroke-width="1.15" stroke-linecap="round"/>
+                    <path d="M52 11 C38 11 30 17 20 17 C13 17 9 13 12 9" stroke="var(--an-border-outer)" stroke-width="0.95" stroke-linecap="round" stroke-opacity="0.82"/>
+                    <path d="M17 11 C12 9 7 9 3 12" stroke="var(--an-tendril)" stroke-width="0.9" stroke-linecap="round"/>
+                  </svg>
+                  <button
+                    id="category-trigger"
+                    type="button"
+                    class="an-header-trigger"
+                    aria-haspopup="menu"
+                    aria-expanded="false"
+                    aria-label="Switch reminder category"
+                  >
+                    <span id="category-heading" class="an-serif text-[23px] leading-none font-normal">REMINDERS</span>
+                    <svg class="an-header-chevron" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                  </button>
+                  <div id="category-menu" class="an-category-menu" role="menu" aria-labelledby="category-trigger" hidden></div>
+                  <svg class="an-ornament-rich shrink-0" width="40" height="18" viewBox="0 0 56 22" fill="none" style="transform: scaleX(-1);" aria-hidden="true">
+                    <path d="M54 11 C40 11 35 4 28 4 C22 4 19 8 22 11 C24 13 28 11 27 8" stroke="var(--an-border-outer)" stroke-width="1.15" stroke-linecap="round"/>
+                    <path d="M52 11 C38 11 30 17 20 17 C13 17 9 13 12 9" stroke="var(--an-border-outer)" stroke-width="0.95" stroke-linecap="round" stroke-opacity="0.82"/>
+                    <path d="M17 11 C12 9 7 9 3 12" stroke="var(--an-tendril)" stroke-width="0.9" stroke-linecap="round"/>
+                  </svg>
+                </div>
+
+                <!-- Main view -->
+                <div id="main-panel">
+                  <!-- Quick-add bar with inline dropdown drawer -->
+                  <form id="quick-add-form" class="an-quick-add-wrap mb-3.5" autocomplete="off">
+                    <div class="relative">
+                      <!-- Subtle twig accents on quick-add box -->
+                      <svg class="an-ornament-rich pointer-events-none absolute -top-2 left-2 z-10" width="38" height="14" viewBox="0 0 40 14" fill="none" aria-hidden="true">
+                        <path d="M2 12 C12 6 24 6 36 8" stroke="var(--an-border-outer)" stroke-width="0.95"/>
+                        <path d="M12 8 C14 3 18 2 21 5 C18 7 15 8 12 8 Z" fill="var(--an-canvas)" stroke="var(--an-border-outer)" stroke-width="0.8"/>
+                        <path d="M22 7 C25 3 29 3 31 6 C28 7 25 8 22 7 Z" fill="var(--an-sage)" fill-opacity="0.5" stroke="var(--an-sage-dark)" stroke-width="0.7"/>
+                      </svg>
+                      <svg class="an-ornament-rich pointer-events-none absolute -bottom-1.5 right-1.5 z-10" width="36" height="14" viewBox="0 0 40 14" fill="none" style="transform: rotate(180deg);" aria-hidden="true">
+                        <path d="M2 12 C12 6 24 6 36 8" stroke="var(--an-border-outer)" stroke-width="0.95"/>
+                        <path d="M14 8 C16 4 20 3 23 6 C20 8 17 8 14 8 Z" fill="var(--an-canvas)" stroke="var(--an-border-outer)" stroke-width="0.8"/>
+                      </svg>
+                      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[17px] leading-none" style="color: var(--an-ink-muted);" aria-hidden="true">+</span>
+                      <input
+                        id="quick-add-input"
+                        type="text"
+                        class="an-quick-add"
+                        placeholder="Add a reminder..."
+                        aria-label="Add a reminder"
+                        aria-expanded="false"
+                        aria-controls="add-drawer"
+                      />
+                    </div>
+
+                    <!-- Inline dropdown drawer for new reminder options -->
+                    <div id="add-drawer" class="an-inline-drawer an-inline-drawer--add space-y-2.5" hidden>
+                      <div class="grid grid-cols-2 gap-2">
+                        <div>
+                          <label for="add-date" class="an-field-label">Due Date</label>
+                          <input id="add-date" type="date" class="an-field" />
+                        </div>
+                        <div>
+                          <label for="add-time" class="an-field-label">Time</label>
+                          <input id="add-time" type="time" class="an-field" />
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <div>
+                          <label for="add-alert" class="an-field-label">Notification</label>
+                          <select id="add-alert" class="an-field">
+                            <option value="none">None</option>
+                            <option value="0">At time of event</option>
+                            <option value="-5">5 min before</option>
+                            <option value="-15">15 min before</option>
+                            <option value="-30">30 min before</option>
+                            <option value="-60">1 hour before</option>
+                            <option value="-1440">1 day before</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label for="add-priority" class="an-field-label">Priority</label>
+                          <select id="add-priority" class="an-field">
+                            <option value="none">None</option>
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="grid grid-cols-[1fr_auto] gap-2 items-end">
+                        <div>
+                          <label for="add-list" class="an-field-label">List</label>
+                          <select id="add-list" class="an-field"></select>
+                        </div>
+                        <label class="flex items-center gap-1.5 h-[31px] px-2.5 rounded-[7px] border cursor-pointer text-xs select-none" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">
+                          <input id="add-flagged" type="checkbox" style="accent-color: var(--an-gold-deep);" />
+                          <span>Flag</span>
+                        </label>
+                      </div>
+                      <div>
+                        <label for="add-notes" class="an-field-label">Notes</label>
+                        <input id="add-notes" type="text" class="an-field" placeholder="Optional note..." />
+                      </div>
+                      <div class="flex items-center justify-end gap-2 pt-1.5 border-t" style="border-color: var(--an-divider);">
+                        <button id="add-cancel-btn" type="button" class="an-btn-secondary">Cancel</button>
+                        <button type="submit" class="an-btn-primary">Add</button>
+                      </div>
+                    </div>
+                  </form>
+
+                  <!-- Dynamic list tab bar -->
+                  <div class="an-tablist-shell mb-2.5">
+                    <div id="tablist" class="an-tablist" role="tablist" aria-label="Reminder lists"></div>
+                  </div>
+
+                  <!-- Reminder list rows -->
+                  <div id="reminders-panel" role="tabpanel" class="min-h-[210px] pt-1">
+                    <div id="reminders-list" aria-live="polite"></div>
+                  </div>
+                </div>
+
+                <!-- Settings sheet (toggled by gear icon) -->
+                <div id="settings-panel" hidden class="min-h-[275px] py-1 space-y-4">
+                  <div class="flex items-center justify-between pb-2 border-b" style="border-color: var(--an-divider);">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider" style="color: var(--an-ink-muted);">
+                      Settings
+                    </h3>
+                    <button id="settings-done" type="button" class="text-xs font-medium px-2 py-1 rounded-md cursor-pointer" style="color: var(--an-gold-deep);">
+                      Done
+                    </button>
+                  </div>
+
+                  <div class="space-y-2">
+                    <label for="default-list-select" class="block text-xs font-medium" style="color: var(--an-ink);">
+                      Default list for quick-add on “All”
+                    </label>
+                    <select id="default-list-select" class="w-full rounded-lg px-2.5 py-2 text-xs border" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);"></select>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="text-xs font-medium" style="color: var(--an-ink);">Visible list tabs</div>
+                    <div id="settings-list-toggles" class="space-y-1.5"></div>
+                  </div>
+
+                  <!-- Pomodoro & macOS Focus settings -->
+                  <div class="pt-2.5 border-t space-y-2.5" style="border-color: var(--an-divider);">
+                    <div class="flex items-center justify-between gap-2">
+                      <label for="pomo-preset-select" class="text-xs font-medium" style="color: var(--an-ink);">
+                        Pomodoro cycle
+                      </label>
+                      <select id="pomo-preset-select" class="rounded-lg px-2 py-1 text-xs border" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">
+                        <option value="25">25m focus / 5m break</option>
+                        <option value="15">15m focus / 5m break</option>
+                        <option value="50">50m focus / 10m break</option>
+                      </select>
+                    </div>
+
+                    <label class="flex items-center justify-between gap-2 text-xs cursor-pointer" style="color: var(--an-ink);">
+                      <span>Set Mac Focus while timer is active</span>
+                      <input id="pomo-focus-toggle" type="checkbox" checked style="accent-color: var(--an-gold-deep);" />
+                    </label>
+
+                    <div id="pomo-focus-row" class="flex items-center justify-between gap-2">
+                      <label for="pomo-focus-mode" class="text-xs" style="color: var(--an-ink-muted);">
+                        Focus mode
+                      </label>
+                      <select id="pomo-focus-mode" class="rounded-lg px-2 py-1 text-xs border" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">
+                        <option value="Work">Work</option>
+                        <option value="Do Not Disturb">Do Not Disturb</option>
+                        <option value="Deep Work">Deep Work</option>
+                        <option value="Personal">Personal</option>
+                        <option value="Reading">Reading</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="pt-2 border-t flex items-center justify-between text-xs" style="border-color: var(--an-divider); color: var(--an-ink-muted);">
+                    <span>Launch at login</span>
+                    <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--an-border-inner); color: var(--an-ink);">macOS setting</span>
+                  </div>
+                </div>
+
+                <!-- Footer: per-list Art Nouveau progress bar · Pomodoro timer · Settings -->
+                <footer class="mt-3 pt-2.5 border-t grid grid-cols-[1fr_auto_auto] items-center gap-2.5" style="border-color: var(--an-divider);">
+                  <div id="progress-wrap" class="an-progress-wrap" title="Completion progress for the active list">
+                    <div
+                      id="progress-track"
+                      class="an-progress-track"
+                      role="progressbar"
+                      aria-label="List completion progress"
+                      aria-valuemin="0"
+                      aria-valuemax="100"
+                      aria-valuenow="0"
+                    >
+                      <div id="progress-fill" class="an-progress-fill" data-has-progress="false">
+                        <span class="an-progress-tip" aria-hidden="true"></span>
+                      </div>
+                    </div>
+                    <span id="progress-meta" class="an-progress-meta tabular-nums">0/0</span>
+                  </div>
+
+                  <!-- Pomodoro timer pill -->
+                  <div class="an-pomo-group">
+                    <button
+                      id="pomo-btn"
+                      type="button"
+                      class="an-pomo-pill"
+                      data-running="false"
+                      data-phase="work"
+                      data-focus-active="false"
+                      aria-label="Start Pomodoro timer"
+                      title="Start Pomodoro timer"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="13" r="8"/>
+                        <polyline points="12 9 12 13 14.5 14.5"/>
+                        <line x1="9" y1="2.5" x2="15" y2="2.5"/>
+                      </svg>
+                      <span id="pomo-display" class="tabular-nums">25:00</span>
+                      <span class="an-pomo-focus-dot" aria-hidden="true"></span>
+                    </button>
+                    <button id="pomo-reset" type="button" class="an-pomo-reset" hidden aria-label="Reset Pomodoro timer" title="Reset timer">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="1 4 1 10 7 10"/>
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                      </svg>
+                    </button>
+                  </div>
+
+                  <div class="flex items-center justify-end">
+                    <button id="btn-settings" type="button" class="an-icon-btn" aria-label="Settings" aria-pressed="false" title="Settings">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                      </svg>
+                    </button>
+                  </div>
+                </footer>
+              </div>
+            </div>
+
+            <div id="toast" class="an-toast" role="status" aria-live="polite"></div>
+            <div id="spirit-layer" class="an-spirit-layer" aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Design tokens strip -->
+    <section class="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+          Design Tokens & Reusable Vector Assets
+        </h2>
+        <span class="text-xs text-[var(--muted-foreground)]">
+          Synced with <code>PLAN.md</code>
+        </span>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-xs">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md border border-[var(--border)] shrink-0" style="background:#F7F3EA"></span>
+          <div><div class="font-medium text-[var(--foreground)]">Canvas</div><div class="font-mono text-[var(--muted-foreground)]">#F7F3EA</div></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md border border-[var(--border)] shrink-0" style="background:#B89C6A"></span>
+          <div><div class="font-medium text-[var(--foreground)]">Brass</div><div class="font-mono text-[var(--muted-foreground)]">#B89C6A</div></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md border border-[var(--border)] shrink-0" style="background:#8F9C77"></span>
+          <div><div class="font-medium text-[var(--foreground)]">Sage</div><div class="font-mono text-[var(--muted-foreground)]">#8F9C77</div></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md border border-[var(--border)] shrink-0" style="background:#E4D1A3"></span>
+          <div><div class="font-medium text-[var(--foreground)]">Petal</div><div class="font-mono text-[var(--muted-foreground)]">#E4D1A3</div></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md border border-[var(--border)] shrink-0" style="background:#434139"></span>
+          <div><div class="font-medium text-[var(--foreground)]">Ink</div><div class="font-mono text-[var(--muted-foreground)]">#434139</div></div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-md border border-[var(--border)] shrink-0" style="background:#24231E"></span>
+          <div><div class="font-medium text-[var(--foreground)]">Nocturne</div><div class="font-mono text-[var(--muted-foreground)]">#24231E</div></div>
+        </div>
+      </div>
+      <p class="text-xs text-[var(--muted-foreground)]">
+        Notice how viewing a single list tab hides the redundant pastel list pill next to each reminder, while the <strong>All</strong> tab restores color-coded pills and quick-add routes new items straight into the active list.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const AUTO_HIDE_MS = 15000;
+
+    const BASE_LISTS = [
+      { id: "home", name: "Home", bgVar: "--an-badge-home-bg", fgVar: "--an-badge-home-fg" },
+      { id: "studio", name: "Studio", bgVar: "--an-badge-studio-bg", fgVar: "--an-badge-studio-fg" },
+      { id: "personal", name: "Personal", bgVar: "--an-badge-personal-bg", fgVar: "--an-badge-personal-fg" },
+      { id: "design", name: "Design", bgVar: "--an-badge-design-bg", fgVar: "--an-badge-design-fg" }
+    ];
+
+    const EXTRA_LISTS = [
+      { id: "garden", name: "Garden", bgVar: "--an-badge-garden-bg", fgVar: "--an-badge-garden-fg" },
+      { id: "reading", name: "Reading", bgVar: "--an-badge-reading-bg", fgVar: "--an-badge-reading-fg" },
+      { id: "errands", name: "Errands", bgVar: "--an-badge-errands-bg", fgVar: "--an-badge-errands-fg" }
+    ];
+
+    function offsetISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDue(dueDate, dueTime) {
+      if (!dueDate && !dueTime) return "";
+      let dateLabel = "";
+      const today = offsetISO(0);
+      const tomorrow = offsetISO(1);
+      if (dueDate) {
+        if (dueDate === today) {
+          dateLabel = dueTime ? "" : "Today";
+        } else if (dueDate === tomorrow) {
+          dateLabel = "Tomorrow";
+        } else {
+          const [y, m, d] = dueDate.split("-").map(Number);
+          const dt = new Date(y, m - 1, d);
+          dateLabel = dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+        }
+      }
+      let timeLabel = "";
+      if (dueTime) {
+        const [h, min] = dueTime.split(":").map(Number);
+        const dt = new Date();
+        dt.setHours(h, min, 0, 0);
+        timeLabel = dt.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+      }
+      if (dateLabel && timeLabel) return `${dateLabel}, ${timeLabel}`;
+      return dateLabel || timeLabel;
+    }
+
+    const CATEGORIES = [
+      { id: "today", label: "Today", heading: "TODAY" },
+      { id: "all", label: "All", heading: "REMINDERS" },
+      { id: "scheduled", label: "Scheduled", heading: "SCHEDULED" },
+      { id: "flagged", label: "Flagged", heading: "FLAGGED" },
+      { id: "completed", label: "Completed", heading: "COMPLETED" }
+    ];
+
+    function initialReminders() {
+      const today = offsetISO(0);
+      const tomorrow = offsetISO(1);
+      const inThreeDays = offsetISO(3);
+      return [
+        { id: 1, title: "Water the ferns & monstera", notes: "Mist the leaves too.", dueDate: today, dueTime: "09:30", alert: "-15", priority: "none", flagged: false, listId: "home", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 2, title: "Review architectural sketches", notes: "", dueDate: today, dueTime: "11:15", alert: "0", priority: "medium", flagged: true, listId: "studio", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 3, title: "Coffee with Elodie at Cafe Nouveau", notes: "Corner table near the conservatory window.", dueDate: today, dueTime: "14:45", alert: "-30", priority: "none", flagged: false, listId: "personal", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 4, title: "Finalize typography layout guidelines", notes: "", dueDate: today, dueTime: "16:30", alert: "none", priority: "high", flagged: true, listId: "design", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 5, title: "Evening walk & journal review", notes: "", dueDate: today, dueTime: "19:15", alert: "none", priority: "none", flagged: false, listId: "personal", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 6, title: "Pick up exhibition tickets", notes: "Reserved under Christopher.", dueDate: today, dueTime: "", alert: "none", priority: "none", flagged: false, listId: "personal", done: true, completedAt: Date.now(), hiddenAfterComplete: false },
+        { id: 10, title: "Book framing appointment", notes: "Warm oak frame for poster.", dueDate: inThreeDays, dueTime: "10:00", alert: "-1440", priority: "none", flagged: true, listId: "design", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 11, title: "Order archival sketchbook paper", notes: "300gsm cold press.", dueDate: offsetISO(-1), dueTime: "", alert: "none", priority: "none", flagged: false, listId: "studio", done: true, completedAt: Date.now() - 3600000, hiddenAfterComplete: true },
+        { id: 7, title: "Prune lavender on balcony", notes: "", dueDate: today, dueTime: "17:00", alert: "none", priority: "none", flagged: false, listId: "garden", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 8, title: "Finish Mucha monograph chapter", notes: "", dueDate: "", dueTime: "", alert: "none", priority: "low", flagged: false, listId: "reading", done: false, completedAt: null, hiddenAfterComplete: false },
+        { id: 9, title: "Buy brass hinges & beeswax", notes: "", dueDate: tomorrow, dueTime: "", alert: "none", priority: "none", flagged: false, listId: "errands", done: false, completedAt: null, hiddenAfterComplete: false }
+      ];
+    }
+
+    const state = {
+      theme: "parchment",
+      showAllTab: true,
+      manyLists: false,
+      ornament: "classic",
+      activeCategory: "all",
+      activeTab: "all",
+      defaultListId: "home",
+      hiddenListIds: new Set(),
+      settingsOpen: false,
+      popoverOpen: true,
+      addDrawerOpen: false,
+      editingId: null,
+      nextId: 100,
+      reminders: initialReminders(),
+      pomodoro: {
+        workMinutes: 25,
+        breakMinutes: 5,
+        phase: "work",
+        secondsLeft: 25 * 60,
+        running: false,
+        focusEnabled: true,
+        focusMode: "Work"
+      }
+    };
+
+    const fadingIds = new Set();
+    let draggedId = null;
+    let pomoInterval = null;
+
+    const stage = document.getElementById("stage");
+    const popover = document.getElementById("popover");
+    const bellTrigger = document.getElementById("bell-trigger");
+    const menubarFocusPill = document.getElementById("menubar-focus-pill");
+    const menubarFocusName = document.getElementById("menubar-focus-name");
+    const categoryTrigger = document.getElementById("category-trigger");
+    const categoryHeading = document.getElementById("category-heading");
+    const categoryMenu = document.getElementById("category-menu");
+    const tablist = document.getElementById("tablist");
+    const remindersPanel = document.getElementById("reminders-panel");
+    const remindersList = document.getElementById("reminders-list");
+    const progressWrap = document.getElementById("progress-wrap");
+    const progressTrack = document.getElementById("progress-track");
+    const progressFill = document.getElementById("progress-fill");
+    const progressMeta = document.getElementById("progress-meta");
+    const spiritLayer = document.getElementById("spirit-layer");
+    const pomoBtn = document.getElementById("pomo-btn");
+    const pomoDisplay = document.getElementById("pomo-display");
+    const pomoResetBtn = document.getElementById("pomo-reset");
+    const pomoPresetSelect = document.getElementById("pomo-preset-select");
+    const pomoFocusToggle = document.getElementById("pomo-focus-toggle");
+    const pomoFocusRow = document.getElementById("pomo-focus-row");
+    const pomoFocusModeSelect = document.getElementById("pomo-focus-mode");
+    const quickAddForm = document.getElementById("quick-add-form");
+    const quickAddInput = document.getElementById("quick-add-input");
+    const addDrawer = document.getElementById("add-drawer");
+    const addDate = document.getElementById("add-date");
+    const addTime = document.getElementById("add-time");
+    const addAlert = document.getElementById("add-alert");
+    const addPriority = document.getElementById("add-priority");
+    const addList = document.getElementById("add-list");
+    const addFlagged = document.getElementById("add-flagged");
+    const addNotes = document.getElementById("add-notes");
+    const addCancelBtn = document.getElementById("add-cancel-btn");
+    const mainPanel = document.getElementById("main-panel");
+    const settingsPanel = document.getElementById("settings-panel");
+    const btnSettings = document.getElementById("btn-settings");
+    const settingsDone = document.getElementById("settings-done");
+    const defaultListSelect = document.getElementById("default-list-select");
+    const settingsListToggles = document.getElementById("settings-list-toggles");
+    const toast = document.getElementById("toast");
+
+    let toastTimer;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("is-visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 1900);
+    }
+
+    function availableLists() {
+      return state.manyLists ? [...BASE_LISTS, ...EXTRA_LISTS] : BASE_LISTS;
+    }
+
+    function visibleLists() {
+      return availableLists().filter(l => !state.hiddenListIds.has(l.id));
+    }
+
+    function getListById(id) {
+      return [...BASE_LISTS, ...EXTRA_LISTS].find(l => l.id === id) || BASE_LISTS[0];
+    }
+
+    function leafSvg(cls) {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", `an-tab-leaf ${cls} an-ornament-rich`);
+      svg.setAttribute("viewBox", "0 0 18 14");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = `<path d="M1 12 C4 5 10 3 16 4 C13 8 8 11 1 12 Z" fill="var(--an-petal)" fill-opacity="0.7" stroke="var(--an-border-outer)" stroke-width="0.9"/>`;
+      return svg;
+    }
+
+    function tendrilSvg(alignRight) {
+      const wrap = document.createElement("div");
+      wrap.className = "an-ornament-rich pointer-events-none absolute -bottom-[7px] z-10 " + (alignRight ? "right-2" : "left-9");
+      wrap.innerHTML = `<svg width="34" height="12" viewBox="0 0 36 12" fill="none" ${alignRight ? 'style="transform: scaleX(-1);"' : ""} aria-hidden="true">
+        <path d="M1 6 C9 6 13 2 20 3 C25 4 29 8 34 6" stroke="var(--an-tendril)" stroke-width="0.85" stroke-linecap="round"/>
+        <path d="M14 4 C16 1 20 1 21 4 C19 5 16 5 14 4 Z" fill="var(--an-canvas)" stroke="var(--an-tendril)" stroke-width="0.7"/>
+      </svg>`;
+      return wrap;
+    }
+
+    function matchesCategory(item, categoryId) {
+      const today = offsetISO(0);
+      if (categoryId === "completed") return item.done;
+      if (item.done && item.hiddenAfterComplete) return false;
+      if (categoryId === "today") return Boolean(item.dueDate && item.dueDate <= today);
+      if (categoryId === "scheduled") return Boolean(item.dueDate);
+      if (categoryId === "flagged") return Boolean(item.flagged);
+      return true; // "all"
+    }
+
+    function countForCategory(categoryId) {
+      const visIds = new Set(visibleLists().map(l => l.id));
+      return state.reminders.filter(item => {
+        if (!visIds.has(item.listId)) return false;
+        if (categoryId === "completed") return item.done;
+        if (item.done) return false;
+        return matchesCategory(item, categoryId);
+      }).length;
+    }
+
+    function renderCategoryHeader() {
+      const current = CATEGORIES.find(c => c.id === state.activeCategory) || CATEGORIES[1];
+      categoryHeading.textContent = current.heading;
+    }
+
+    function renderCategoryMenu() {
+      categoryMenu.innerHTML = "";
+      CATEGORIES.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "an-category-item";
+        btn.setAttribute("role", "menuitemradio");
+        btn.setAttribute("aria-checked", String(cat.id === state.activeCategory));
+
+        const left = document.createElement("span");
+        left.className = "flex items-center gap-2";
+        const check = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        check.setAttribute("class", "an-category-item-check");
+        check.setAttribute("viewBox", "0 0 24 24");
+        check.setAttribute("fill", "none");
+        check.setAttribute("stroke", "currentColor");
+        check.setAttribute("stroke-width", "2.6");
+        check.setAttribute("stroke-linecap", "round");
+        check.setAttribute("stroke-linejoin", "round");
+        check.setAttribute("aria-hidden", "true");
+        check.innerHTML = `<polyline points="20 6 9 17 4 12"/>`;
+        left.append(check, document.createTextNode(cat.label));
+
+        const count = document.createElement("span");
+        count.className = "text-xs tabular-nums";
+        count.style.color = "var(--an-ink-muted)";
+        count.textContent = String(countForCategory(cat.id));
+
+        btn.append(left, count);
+        btn.addEventListener("click", () => {
+          state.activeCategory = cat.id;
+          closeCategoryMenu(false);
+          toggleSettings(false);
+          renderCategoryHeader();
+          renderTabs();
+          renderReminders();
+        });
+        categoryMenu.append(btn);
+      });
+    }
+
+    function openCategoryMenu(focusFirst) {
+      renderCategoryMenu();
+      categoryMenu.hidden = false;
+      categoryTrigger.setAttribute("aria-expanded", "true");
+      if (focusFirst) {
+        const first = categoryMenu.querySelector('[aria-checked="true"]') || categoryMenu.querySelector('[role="menuitemradio"]');
+        if (first) first.focus();
+      }
+    }
+
+    function closeCategoryMenu(restoreFocus) {
+      if (categoryMenu.hidden) return;
+      categoryMenu.hidden = true;
+      categoryTrigger.setAttribute("aria-expanded", "false");
+      if (restoreFocus) categoryTrigger.focus();
+    }
+
+    categoryTrigger.addEventListener("click", () => {
+      if (categoryMenu.hidden) openCategoryMenu(false);
+      else closeCategoryMenu(false);
+    });
+
+    categoryTrigger.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openCategoryMenu(true);
+      } else if (e.key === "Escape") {
+        closeCategoryMenu(false);
+      }
+    });
+
+    categoryMenu.addEventListener("keydown", e => {
+      const items = [...categoryMenu.querySelectorAll('[role="menuitemradio"]')];
+      const idx = items.indexOf(document.activeElement);
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeCategoryMenu(true);
+      } else if (e.key === "Tab") {
+        closeCategoryMenu(false);
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        items[(idx + 1) % items.length]?.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        items[(idx - 1 + items.length) % items.length]?.focus();
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        items[0]?.focus();
+      } else if (e.key === "End") {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
+      }
+    });
+
+    document.addEventListener("pointerdown", e => {
+      if (!categoryMenu.hidden && !categoryMenu.contains(e.target) && !categoryTrigger.contains(e.target)) {
+        closeCategoryMenu(false);
+      }
+    });
+
+    function ensureValidActiveTab() {
+      const vis = visibleLists();
+      const validIds = state.showAllTab ? ["all", ...vis.map(l => l.id)] : vis.map(l => l.id);
+      if (!validIds.includes(state.activeTab)) {
+        state.activeTab = validIds[0] || "all";
+      }
+      if (!availableLists().some(l => l.id === state.defaultListId)) {
+        state.defaultListId = "home";
+      }
+    }
+
+    function updateTabScrollFades() {
+      if (CSS.supports("animation-timeline", "scroll()")) return;
+      const maxScroll = tablist.scrollWidth - tablist.clientWidth;
+      tablist.classList.toggle("more-start", tablist.scrollLeft > 4);
+      tablist.classList.toggle("more-end", maxScroll - tablist.scrollLeft > 4);
+    }
+
+    function clearDragVisuals() {
+      draggedId = null;
+      tablist.classList.remove("is-dragging-item");
+      tablist.querySelectorAll("[data-drop-target]").forEach(el => delete el.dataset.dropTarget);
+      remindersList.querySelectorAll(".is-dragging").forEach(el => el.classList.remove("is-dragging"));
+    }
+
+    function renderTabs() {
+      ensureValidActiveTab();
+      const vis = visibleLists();
+      const tabs = [];
+      if (state.showAllTab) tabs.push({ id: "all", name: "All" });
+      for (const list of vis) tabs.push(list);
+
+      tablist.innerHTML = "";
+      tabs.forEach(tab => {
+        const btn = document.createElement("button");
+        const isActive = tab.id === state.activeTab;
+        btn.type = "button";
+        btn.id = `tab-${tab.id}`;
+        btn.className = "an-tab";
+        btn.setAttribute("role", "tab");
+        btn.setAttribute("aria-selected", String(isActive));
+        btn.tabIndex = isActive ? 0 : -1;
+        btn.append(document.createTextNode(tab.name));
+        btn.append(leafSvg("an-tab-leaf-tl"));
+        btn.append(leafSvg("an-tab-leaf-br"));
+        btn.addEventListener("click", () => selectTab(tab.id, btn));
+
+        // Real list tabs accept dragged reminder rows
+        if (tab.id !== "all") {
+          btn.dataset.listDrop = "true";
+          btn.addEventListener("dragover", e => {
+            if (draggedId == null) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            btn.dataset.dropTarget = "true";
+          });
+          btn.addEventListener("dragleave", e => {
+            if (!btn.contains(e.relatedTarget)) {
+              delete btn.dataset.dropTarget;
+            }
+          });
+          btn.addEventListener("drop", e => {
+            e.preventDefault();
+            delete btn.dataset.dropTarget;
+            const rawId = Number(e.dataTransfer.getData("text/plain")) || draggedId;
+            const item = state.reminders.find(r => r.id === rawId);
+            clearDragVisuals();
+            if (!item || item.listId === tab.id) return;
+            item.listId = tab.id;
+            renderReminders();
+            showToast(`Moved to ${tab.name}`);
+          });
+        }
+
+        tablist.append(btn);
+      });
+
+      const activeBtn = tablist.querySelector('[aria-selected="true"]');
+      if (activeBtn) {
+        remindersPanel.setAttribute("aria-labelledby", activeBtn.id);
+      }
+
+      if (state.activeTab === "all") {
+        const target = getListById(state.defaultListId);
+        quickAddInput.placeholder = `Add a reminder to ${target.name}...`;
+      } else {
+        const target = getListById(state.activeTab);
+        quickAddInput.placeholder = `Add to ${target.name}...`;
+      }
+
+      requestAnimationFrame(updateTabScrollFades);
+    }
+
+    function selectTab(id, focusEl) {
+      state.activeTab = id;
+      renderTabs();
+      renderReminders();
+      const btn = tablist.querySelector(`#tab-${id}`);
+      if (btn) {
+        btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+        if (focusEl) btn.focus();
+      }
+    }
+
+    tablist.addEventListener("keydown", e => {
+      const buttons = [...tablist.querySelectorAll('[role="tab"]')];
+      const idx = buttons.indexOf(document.activeElement);
+      if (idx === -1) return;
+      let next = -1;
+      if (e.key === "ArrowRight") next = (idx + 1) % buttons.length;
+      else if (e.key === "ArrowLeft") next = (idx - 1 + buttons.length) % buttons.length;
+      else if (e.key === "Home") next = 0;
+      else if (e.key === "End") next = buttons.length - 1;
+      if (next !== -1) {
+        e.preventDefault();
+        const nextBtn = buttons[next];
+        const nextId = nextBtn.id.replace("tab-", "");
+        selectTab(nextId, nextBtn);
+      }
+    });
+
+    tablist.addEventListener("scroll", updateTabScrollFades, { passive: true });
+    window.addEventListener("resize", updateTabScrollFades);
+
+    function populateListSelect(selectEl, selectedId) {
+      selectEl.innerHTML = "";
+      availableLists().forEach(list => {
+        const opt = document.createElement("option");
+        opt.value = list.id;
+        opt.textContent = list.name;
+        opt.selected = list.id === selectedId;
+        selectEl.append(opt);
+      });
+    }
+
+    function openAddDrawer() {
+      if (state.addDrawerOpen) {
+        populateListSelect(addList, addList.value || (state.activeTab === "all" ? state.defaultListId : state.activeTab));
+        return;
+      }
+      state.addDrawerOpen = true;
+      if (state.editingId !== null) {
+        state.editingId = null;
+        renderReminders();
+      }
+      const defaultTarget = state.activeTab === "all" ? state.defaultListId : state.activeTab;
+      addDate.value = state.activeCategory === "scheduled" ? offsetISO(1) : offsetISO(0);
+      addTime.value = "";
+      addAlert.value = "none";
+      addPriority.value = "none";
+      addFlagged.checked = state.activeCategory === "flagged";
+      addNotes.value = "";
+      populateListSelect(addList, defaultTarget);
+
+      addDrawer.hidden = false;
+      quickAddInput.setAttribute("aria-expanded", "true");
+    }
+
+    function closeAddDrawer(clearTitle) {
+      state.addDrawerOpen = false;
+      addDrawer.hidden = true;
+      quickAddInput.setAttribute("aria-expanded", "false");
+      if (clearTitle) quickAddInput.value = "";
+    }
+
+    quickAddInput.addEventListener("focus", () => openAddDrawer());
+    quickAddInput.addEventListener("click", () => openAddDrawer());
+    addCancelBtn.addEventListener("click", () => {
+      closeAddDrawer(true);
+      quickAddInput.blur();
+    });
+
+    quickAddForm.addEventListener("keydown", e => {
+      if (e.key === "Escape" && state.addDrawerOpen) {
+        e.preventDefault();
+        closeAddDrawer(false);
+        quickAddInput.blur();
+      }
+    });
+
+    function toggleRowEditor(itemId) {
+      if (state.addDrawerOpen) closeAddDrawer(false);
+      state.editingId = state.editingId === itemId ? null : itemId;
+      renderReminders();
+      if (state.editingId === itemId) {
+        const input = remindersList.querySelector(`[data-edit-title-for="${itemId}"]`);
+        if (input) input.focus();
+      }
+    }
+
+    function createInlineRowEditor(item) {
+      const form = document.createElement("form");
+      form.className = "an-inline-drawer space-y-2.5";
+      form.autocomplete = "off";
+      form.setAttribute("aria-label", `Edit ${item.title}`);
+
+      const uid = `edit-${item.id}`;
+      form.innerHTML = `
+        <div>
+          <label for="${uid}-title" class="an-field-label">Title</label>
+          <input id="${uid}-title" data-edit-title-for="${item.id}" type="text" class="an-field" required />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="${uid}-date" class="an-field-label">Due Date</label>
+            <input id="${uid}-date" type="date" class="an-field" />
+          </div>
+          <div>
+            <label for="${uid}-time" class="an-field-label">Time</label>
+            <input id="${uid}-time" type="time" class="an-field" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="${uid}-alert" class="an-field-label">Notification</label>
+            <select id="${uid}-alert" class="an-field">
+              <option value="none">None</option>
+              <option value="0">At time of event</option>
+              <option value="-5">5 min before</option>
+              <option value="-15">15 min before</option>
+              <option value="-30">30 min before</option>
+              <option value="-60">1 hour before</option>
+              <option value="-1440">1 day before</option>
+            </select>
+          </div>
+          <div>
+            <label for="${uid}-priority" class="an-field-label">Priority</label>
+            <select id="${uid}-priority" class="an-field">
+              <option value="none">None</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-[1fr_auto] gap-2 items-end">
+          <div>
+            <label for="${uid}-list" class="an-field-label">List</label>
+            <select id="${uid}-list" class="an-field"></select>
+          </div>
+          <label class="flex items-center gap-1.5 h-[31px] px-2.5 rounded-[7px] border cursor-pointer text-xs select-none" style="background: var(--an-input-bg); border-color: var(--an-border-inner); color: var(--an-ink);">
+            <input id="${uid}-flagged" type="checkbox" style="accent-color: var(--an-gold-deep);" />
+            <span>Flag</span>
+          </label>
+        </div>
+        <div>
+          <label for="${uid}-notes" class="an-field-label">Notes</label>
+          <input id="${uid}-notes" type="text" class="an-field" placeholder="Optional note..." />
+        </div>
+        <div class="flex items-center justify-between pt-1.5 border-t" style="border-color: var(--an-divider);">
+          <button type="button" class="an-btn-danger" data-action="delete">Delete</button>
+          <div class="flex items-center gap-2">
+            <button type="button" class="an-btn-secondary" data-action="cancel">Cancel</button>
+            <button type="submit" class="an-btn-primary">Save</button>
+          </div>
+        </div>
+      `;
+
+      const titleInput = form.querySelector(`#${uid}-title`);
+      const dateInput = form.querySelector(`#${uid}-date`);
+      const timeInput = form.querySelector(`#${uid}-time`);
+      const alertInput = form.querySelector(`#${uid}-alert`);
+      const priorityInput = form.querySelector(`#${uid}-priority`);
+      const listInput = form.querySelector(`#${uid}-list`);
+      const flaggedInput = form.querySelector(`#${uid}-flagged`);
+      const notesInput = form.querySelector(`#${uid}-notes`);
+
+      titleInput.value = item.title;
+      dateInput.value = item.dueDate || "";
+      timeInput.value = item.dueTime || "";
+      alertInput.value = item.alert || "none";
+      priorityInput.value = item.priority || "none";
+      flaggedInput.checked = Boolean(item.flagged);
+      notesInput.value = item.notes || "";
+      populateListSelect(listInput, item.listId);
+
+      const closeAndRestore = () => {
+        state.editingId = null;
+        renderReminders();
+        const trigger = remindersList.querySelector(`[data-edit-trigger-for="${item.id}"]`);
+        if (trigger) trigger.focus();
+      };
+
+      form.addEventListener("keydown", e => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          closeAndRestore();
+        }
+      });
+
+      form.querySelector('[data-action="cancel"]').addEventListener("click", closeAndRestore);
+      form.querySelector('[data-action="delete"]').addEventListener("click", () => {
+        state.reminders = state.reminders.filter(r => r.id !== item.id);
+        fadingIds.delete(item.id);
+        state.editingId = null;
+        renderReminders();
+        showToast("Reminder deleted");
+      });
+
+      form.addEventListener("submit", e => {
+        e.preventDefault();
+        const newTitle = titleInput.value.trim();
+        if (!newTitle) return;
+        item.title = newTitle;
+        item.dueDate = dateInput.value;
+        item.dueTime = timeInput.value;
+        item.alert = alertInput.value;
+        item.priority = priorityInput.value;
+        item.listId = listInput.value;
+        item.flagged = flaggedInput.checked;
+        item.notes = notesInput.value.trim();
+        state.editingId = null;
+        renderReminders();
+        showToast("Reminder updated");
+      });
+
+      return form;
+    }
+
+    function createAlertIcon() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("width", "12");
+      svg.setAttribute("height", "12");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.9");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-label", "Notification set");
+      svg.innerHTML = `<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>`;
+      return svg;
+    }
+
+    function createFlagIcon() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "an-flag-icon");
+      svg.setAttribute("width", "12");
+      svg.setAttribute("height", "12");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "currentColor");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.6");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-label", "Flagged");
+      svg.innerHTML = `<path d="M5 4v17"/><path d="M5 4h11l-2.5 4.5L16 13H5z"/>`;
+      return svg;
+    }
+
+    function createChevronIcon() {
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "an-edit-chevron");
+      svg.setAttribute("width", "13");
+      svg.setAttribute("height", "13");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.7");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      svg.setAttribute("aria-hidden", "true");
+      svg.innerHTML = `<polyline points="9 18 15 12 9 6"/>`;
+      return svg;
+    }
+
+    function priorityMarks(priority) {
+      if (priority === "high") return "!!!";
+      if (priority === "medium") return "!!";
+      if (priority === "low") return "!";
+      return "";
+    }
+
+    function matchesCategoryIgnoringHide(item, categoryId) {
+      const today = offsetISO(0);
+      if (categoryId === "completed") return true;
+      if (categoryId === "today") return Boolean(item.dueDate && item.dueDate <= today);
+      if (categoryId === "scheduled") return Boolean(item.dueDate);
+      if (categoryId === "flagged") return Boolean(item.flagged);
+      return true; // "all"
+    }
+
+    function computeListProgress() {
+      const visIds = new Set(visibleLists().map(l => l.id));
+      const scoped = state.reminders.filter(item => {
+        if (!visIds.has(item.listId)) return false;
+        if (state.activeTab !== "all" && item.listId !== state.activeTab) return false;
+        return matchesCategoryIgnoringHide(item, state.activeCategory);
+      });
+      const total = scoped.length;
+      const done = scoped.filter(i => i.done).length;
+      const ratio = total === 0 ? 0 : done / total;
+      const pct = Math.round(ratio * 100);
+      return { done, total, ratio, pct };
+    }
+
+    function updateProgressBar(pulse) {
+      const { done, total, pct } = computeListProgress();
+      const listLabel = state.activeTab === "all" ? "All lists" : getListById(state.activeTab).name;
+
+      progressFill.style.width = `${pct}%`;
+      progressFill.dataset.hasProgress = String(pct > 0);
+      progressTrack.setAttribute("aria-valuenow", String(pct));
+      progressTrack.setAttribute("aria-label", `${listLabel} progress: ${done} of ${total} completed`);
+      progressWrap.title = `${listLabel}: ${done} of ${total} completed (${pct}%)`;
+      progressMeta.textContent = `${done}/${total}`;
+
+      if (pulse) {
+        progressFill.classList.add("is-pulsing");
+        setTimeout(() => progressFill.classList.remove("is-pulsing"), 420);
+      }
+    }
+
+    function launchLightSpirit(startRect) {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced || !startRect) {
+        updateProgressBar(true);
+        return;
+      }
+
+      const layerRect = spiritLayer.getBoundingClientRect();
+      const trackRect = progressTrack.getBoundingClientRect();
+      const { ratio } = computeListProgress();
+
+      const startX = startRect.left + startRect.width / 2 - layerRect.left;
+      const startY = startRect.top + startRect.height / 2 - layerRect.top;
+      const endX = trackRect.left - layerRect.left + Math.max(8, Math.min(trackRect.width - 4, trackRect.width * ratio));
+      const endY = trackRect.top + trackRect.height / 2 - layerRect.top;
+
+      // Gentle Art Nouveau S-like arc: swing slightly outward before gliding down to the bar tip
+      const ctrlX = startX + (endX - startX) * 0.35 + (endX >= startX ? -36 : 36);
+      const ctrlY = startY + (endY - startY) * 0.38;
+
+      const wisp = document.createElement("div");
+      wisp.className = "an-spirit-wisp";
+      wisp.style.transform = `translate3d(${startX}px, ${startY}px, 0) scale(0.75)`;
+      spiritLayer.append(wisp);
+
+      const duration = 520;
+      const t0 = performance.now();
+      let lastSparkAt = 0;
+
+      function spawnSpark(x, y) {
+        const spark = document.createElement("div");
+        spark.className = "an-spirit-spark";
+        const jx = (Math.random() - 0.5) * 8;
+        const jy = (Math.random() - 0.5) * 8;
+        spark.style.left = `${x + jx}px`;
+        spark.style.top = `${y + jy}px`;
+        spark.style.opacity = "0.9";
+        spark.style.transition = "opacity 360ms ease, transform 360ms ease";
+        spiritLayer.append(spark);
+        requestAnimationFrame(() => {
+          spark.style.opacity = "0";
+          spark.style.transform = `translate3d(${jx * 1.4}px, ${jy - 6}px, 0) scale(0.25)`;
+        });
+        setTimeout(() => spark.remove(), 380);
+      }
+
+      function step(now) {
+        const raw = Math.min(1, (now - t0) / duration);
+        // Smooth ease-in-out cubic
+        const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+        const inv = 1 - t;
+        const x = inv * inv * startX + 2 * inv * t * ctrlX + t * t * endX;
+        const y = inv * inv * startY + 2 * inv * t * ctrlY + t * t * endY;
+        const scale = 0.85 + Math.sin(t * Math.PI) * 0.45;
+
+        wisp.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+
+        if (now - lastSparkAt > 48 && raw < 0.92) {
+          lastSparkAt = now;
+          spawnSpark(x, y);
+        }
+
+        if (raw < 1) {
+          requestAnimationFrame(step);
+        } else {
+          wisp.remove();
+          const bloom = document.createElement("div");
+          bloom.className = "an-spirit-bloom";
+          bloom.style.left = `${endX}px`;
+          bloom.style.top = `${endY}px`;
+          spiritLayer.append(bloom);
+          setTimeout(() => bloom.remove(), 440);
+          updateProgressBar(true);
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function renderReminders(options = {}) {
+      const visIds = new Set(visibleLists().map(l => l.id));
+      const inCompletedView = state.activeCategory === "completed";
+      const items = state.reminders
+        .filter(item => {
+          if (!visIds.has(item.listId)) return false;
+          if (!matchesCategory(item, state.activeCategory)) return false;
+          if (state.activeTab === "all") return true;
+          return item.listId === state.activeTab;
+        })
+        .sort((a, b) => {
+          if (Number(a.done) !== Number(b.done)) return Number(a.done) - Number(b.done);
+          if (a.done && b.done) return inCompletedView ? (b.completedAt || 0) - (a.completedAt || 0) : (a.completedAt || 0) - (b.completedAt || 0);
+          if (state.activeCategory === "scheduled") {
+            return (a.dueDate + (a.dueTime || "99:99")).localeCompare(b.dueDate + (b.dueTime || "99:99"));
+          }
+          return 0;
+        });
+
+      if (!options.deferProgress) {
+        updateProgressBar(false);
+      }
+
+      remindersList.innerHTML = "";
+      if (items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "py-14 text-center text-xs";
+        empty.style.color = "var(--an-ink-muted)";
+        empty.textContent = inCompletedView ? "No completed reminders here yet." : "All clear — add a reminder above.";
+        remindersList.append(empty);
+        return;
+      }
+
+      items.forEach((item, idx) => {
+        const isExpanded = state.editingId === item.id;
+        const wrapper = document.createElement("div");
+        wrapper.className = "an-row-wrapper" + (isExpanded ? " is-expanded" : "");
+
+        const row = document.createElement("div");
+        row.className = "an-row-item" + (item.done ? " is-done" : "") + (fadingIds.has(item.id) ? " is-fading-out" : "");
+        row.dataset.id = String(item.id);
+        row.draggable = !isExpanded;
+        if (!isExpanded) row.title = "Drag onto a list tab to move";
+
+        row.addEventListener("dragstart", e => {
+          if (isExpanded || e.target.closest('input[type="checkbox"]')) {
+            e.preventDefault();
+            return;
+          }
+          draggedId = item.id;
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", String(item.id));
+          row.classList.add("is-dragging");
+          tablist.classList.add("is-dragging-item");
+        });
+
+        row.addEventListener("dragend", () => {
+          clearDragVisuals();
+        });
+
+        // ONLY clicking the checkbox toggles completed status
+        const checkWrap = document.createElement("div");
+        checkWrap.className = "an-check-hit";
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "an-rosette-check";
+        cb.checked = item.done;
+        cb.setAttribute("aria-label", `${item.done ? "Mark incomplete" : "Complete"}: ${item.title}`);
+        cb.addEventListener("change", () => {
+          const originRect = cb.checked ? cb.getBoundingClientRect() : null;
+          item.done = cb.checked;
+          if (item.done) {
+            item.completedAt = Date.now();
+            item.hiddenAfterComplete = false;
+            fadingIds.delete(item.id);
+          } else {
+            item.completedAt = null;
+            item.hiddenAfterComplete = false;
+            fadingIds.delete(item.id);
+          }
+          if (state.editingId === item.id) state.editingId = null;
+          renderReminders({ deferProgress: Boolean(originRect) });
+          if (originRect) {
+            launchLightSpirit(originRect);
+          }
+        });
+        checkWrap.append(cb);
+
+        // Clicking the reminder text/metadata toggles the inline dropdown editor directly below this row
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "an-row-edit-btn";
+        editBtn.dataset.editTriggerFor = String(item.id);
+        editBtn.setAttribute("aria-expanded", String(isExpanded));
+        editBtn.setAttribute("aria-label", `${isExpanded ? "Collapse" : "Edit"} ${item.title}`);
+
+        const textWrap = document.createElement("div");
+        textWrap.className = "flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0";
+
+        const marks = priorityMarks(item.priority);
+        if (marks) {
+          const p = document.createElement("span");
+          p.className = "an-prio-mark";
+          p.textContent = marks;
+          textWrap.append(p);
+        }
+
+        const title = document.createElement("span");
+        title.className = "an-row-title";
+        title.textContent = item.title;
+        textWrap.append(title);
+
+        if (item.flagged) {
+          textWrap.append(createFlagIcon());
+        }
+
+        const dueLabel = formatDue(item.dueDate, item.dueTime);
+        if (dueLabel || (item.alert && item.alert !== "none")) {
+          const dot = document.createElement("span");
+          dot.className = "an-dot";
+          dot.setAttribute("aria-hidden", "true");
+          dot.textContent = "•";
+          const meta = document.createElement("span");
+          meta.className = "an-row-meta tabular-nums";
+          if (dueLabel) meta.append(document.createTextNode(dueLabel));
+          if (item.alert && item.alert !== "none") meta.append(createAlertIcon());
+          textWrap.append(dot, meta);
+        }
+
+        // Only show pastel list pill on the "All" tab
+        if (state.activeTab === "all") {
+          const list = getListById(item.listId);
+          const dot = document.createElement("span");
+          dot.className = "an-dot";
+          dot.setAttribute("aria-hidden", "true");
+          dot.textContent = "•";
+          const badge = document.createElement("span");
+          badge.className = "an-list-badge";
+          badge.style.background = `var(${list.bgVar})`;
+          badge.style.color = `var(${list.fgVar})`;
+          badge.textContent = list.name;
+          textWrap.append(dot, badge);
+        }
+
+        editBtn.append(textWrap);
+
+        if (!inCompletedView && item.done && item.completedAt) {
+          const msLeft = Math.max(0, AUTO_HIDE_MS - (Date.now() - item.completedAt));
+          const countdown = document.createElement("span");
+          countdown.className = "an-countdown-label tabular-nums";
+          countdown.dataset.countdownFor = String(item.id);
+          countdown.textContent = `${Math.ceil(msLeft / 1000)}s`;
+          editBtn.append(countdown);
+        } else {
+          editBtn.append(createChevronIcon());
+        }
+
+        editBtn.addEventListener("click", () => toggleRowEditor(item.id));
+
+        row.append(checkWrap, editBtn);
+        wrapper.append(row);
+
+        if (isExpanded) {
+          wrapper.append(createInlineRowEditor(item));
+        } else if (!inCompletedView && item.done && item.completedAt) {
+          const msLeft = Math.max(0, AUTO_HIDE_MS - (Date.now() - item.completedAt));
+          const track = document.createElement("div");
+          track.className = "an-countdown-track";
+          const fill = document.createElement("div");
+          fill.className = "an-countdown-fill";
+          fill.dataset.fillFor = String(item.id);
+          fill.style.transform = `scaleX(${msLeft / AUTO_HIDE_MS})`;
+          track.append(fill);
+          wrapper.append(track);
+        } else if (idx < items.length - 1 && (idx === 0 || idx === 1 || idx === 3 || idx === 4)) {
+          // Occasional delicate Art Nouveau tendril on row dividers
+          wrapper.append(tendrilSvg(idx % 2 === 0));
+        }
+
+        remindersList.append(wrapper);
+      });
+    }
+
+    // Smooth 15-second auto-hide ticker (paused for display while browsing Completed or actively editing)
+    setInterval(() => {
+      const now = Date.now();
+      const inCompletedView = state.activeCategory === "completed";
+      for (const item of state.reminders) {
+        if (!item.done || item.hiddenAfterComplete || !item.completedAt) continue;
+        if (state.editingId === item.id) continue;
+        const msLeft = AUTO_HIDE_MS - (now - item.completedAt);
+
+        if (msLeft <= 0) {
+          if (inCompletedView) {
+            item.hiddenAfterComplete = true;
+            continue;
+          }
+          if (!fadingIds.has(item.id)) {
+            fadingIds.add(item.id);
+            const rowEl = remindersList.querySelector(`.an-row-item[data-id="${item.id}"]`);
+            if (rowEl) rowEl.classList.add("is-fading-out");
+            setTimeout(() => {
+              if (item.done && fadingIds.has(item.id)) {
+                item.hiddenAfterComplete = true;
+                fadingIds.delete(item.id);
+                renderReminders();
+              }
+            }, 300);
+          }
+        } else if (!inCompletedView) {
+          const label = remindersList.querySelector(`[data-countdown-for="${item.id}"]`);
+          if (label) label.textContent = `${Math.ceil(msLeft / 1000)}s`;
+          const fill = remindersList.querySelector(`[data-fill-for="${item.id}"]`);
+          if (fill) fill.style.transform = `scaleX(${msLeft / AUTO_HIDE_MS})`;
+        }
+      }
+    }, 250);
+
+    function renderSettings() {
+      const lists = availableLists();
+      defaultListSelect.innerHTML = "";
+      lists.forEach(list => {
+        const opt = document.createElement("option");
+        opt.value = list.id;
+        opt.textContent = list.name;
+        opt.selected = list.id === state.defaultListId;
+        defaultListSelect.append(opt);
+      });
+
+      settingsListToggles.innerHTML = "";
+      lists.forEach(list => {
+        const label = document.createElement("label");
+        label.className = "flex items-center justify-between gap-2 py-1 px-2 rounded-md cursor-pointer text-xs";
+        label.style.background = "var(--an-input-bg)";
+
+        const left = document.createElement("span");
+        left.className = "flex items-center gap-2";
+        const badge = document.createElement("span");
+        badge.className = "an-list-badge";
+        badge.style.background = `var(${list.bgVar})`;
+        badge.style.color = `var(${list.fgVar})`;
+        badge.textContent = list.name;
+        left.append(badge);
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !state.hiddenListIds.has(list.id);
+        cb.style.accentColor = "var(--an-gold-deep)";
+        cb.addEventListener("change", () => {
+          if (!cb.checked && visibleLists().length <= 1) {
+            cb.checked = true;
+            showToast("Keep at least one list visible");
+            return;
+          }
+          if (cb.checked) state.hiddenListIds.delete(list.id);
+          else state.hiddenListIds.add(list.id);
+          renderTabs();
+          renderReminders();
+        });
+
+        label.append(left, cb);
+        settingsListToggles.append(label);
+      });
+
+      pomoPresetSelect.value = String(state.pomodoro.workMinutes);
+      pomoFocusToggle.checked = state.pomodoro.focusEnabled;
+      pomoFocusModeSelect.value = state.pomodoro.focusMode;
+      pomoFocusModeSelect.disabled = !state.pomodoro.focusEnabled;
+      pomoFocusRow.style.opacity = state.pomodoro.focusEnabled ? "1" : "0.5";
+    }
+
+    function formatClock(totalSeconds) {
+      const m = Math.floor(totalSeconds / 60);
+      const s = totalSeconds % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    function renderPomodoro() {
+      const p = state.pomodoro;
+      const focusActive = p.running && p.phase === "work" && p.focusEnabled;
+      const fullDuration = (p.phase === "work" ? p.workMinutes : p.breakMinutes) * 60;
+      const isDirty = p.running || p.phase === "break" || p.secondsLeft !== fullDuration;
+
+      pomoDisplay.textContent = formatClock(p.secondsLeft);
+      pomoBtn.dataset.running = String(p.running);
+      pomoBtn.dataset.phase = p.phase;
+      pomoBtn.dataset.focusActive = String(focusActive);
+      pomoResetBtn.hidden = !isDirty;
+
+      const phaseLabel = p.phase === "work" ? "Focus" : "Break";
+      pomoBtn.setAttribute("aria-label", p.running ? `Pause ${phaseLabel} timer` : `Start ${phaseLabel} timer`);
+      pomoBtn.title = focusActive
+        ? `${phaseLabel} running • Mac Focus: ${p.focusMode}`
+        : p.running
+          ? `${phaseLabel} running (click to pause)`
+          : `Start ${p.workMinutes}m Pomodoro`;
+
+      menubarFocusPill.hidden = !focusActive;
+      menubarFocusName.textContent = p.focusMode;
+    }
+
+    function stopPomodoroInterval() {
+      if (pomoInterval) {
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+      }
+    }
+
+    function togglePomodoro() {
+      const p = state.pomodoro;
+      if (p.running) {
+        p.running = false;
+        stopPomodoroInterval();
+        renderPomodoro();
+        if (p.phase === "work" && p.focusEnabled) {
+          showToast(`Paused • ${p.focusMode} Focus off`);
+        }
+        return;
+      }
+
+      p.running = true;
+      renderPomodoro();
+      if (p.phase === "work" && p.focusEnabled) {
+        showToast(`Pomodoro started • Mac Focus: ${p.focusMode}`);
+      } else {
+        showToast(p.phase === "work" ? "Pomodoro started" : "Break started");
+      }
+
+      pomoInterval = setInterval(() => {
+        if (!p.running) return;
+        p.secondsLeft -= 1;
+        if (p.secondsLeft <= 0) {
+          if (p.phase === "work") {
+            p.phase = "break";
+            p.secondsLeft = p.breakMinutes * 60;
+            showToast(`Focus complete! ${p.breakMinutes}m break started`);
+          } else {
+            p.phase = "work";
+            p.secondsLeft = p.workMinutes * 60;
+            p.running = false;
+            stopPomodoroInterval();
+            showToast("Break complete! Ready for next session");
+          }
+        }
+        renderPomodoro();
+      }, 1000);
+    }
+
+    function resetPomodoro() {
+      const p = state.pomodoro;
+      const wasFocusActive = p.running && p.phase === "work" && p.focusEnabled;
+      p.running = false;
+      p.phase = "work";
+      p.secondsLeft = p.workMinutes * 60;
+      stopPomodoroInterval();
+      renderPomodoro();
+      if (wasFocusActive) showToast(`Timer reset • ${p.focusMode} Focus off`);
+    }
+
+    pomoBtn.addEventListener("click", togglePomodoro);
+    pomoResetBtn.addEventListener("click", resetPomodoro);
+
+    pomoPresetSelect.addEventListener("change", () => {
+      const mins = Number(pomoPresetSelect.value);
+      state.pomodoro.workMinutes = mins;
+      state.pomodoro.breakMinutes = mins === 50 ? 10 : 5;
+      if (!state.pomodoro.running) {
+        state.pomodoro.phase = "work";
+        state.pomodoro.secondsLeft = mins * 60;
+      }
+      renderPomodoro();
+    });
+
+    pomoFocusToggle.addEventListener("change", () => {
+      state.pomodoro.focusEnabled = pomoFocusToggle.checked;
+      pomoFocusModeSelect.disabled = !state.pomodoro.focusEnabled;
+      pomoFocusRow.style.opacity = state.pomodoro.focusEnabled ? "1" : "0.5";
+      renderPomodoro();
+    });
+
+    pomoFocusModeSelect.addEventListener("change", () => {
+      state.pomodoro.focusMode = pomoFocusModeSelect.value;
+      renderPomodoro();
+    });
+
+    defaultListSelect.addEventListener("change", () => {
+      state.defaultListId = defaultListSelect.value;
+      renderTabs();
+    });
+
+    function toggleSettings(open) {
+      state.settingsOpen = open;
+      mainPanel.hidden = open;
+      settingsPanel.hidden = !open;
+      btnSettings.setAttribute("aria-pressed", String(open));
+      if (open) {
+        closeCategoryMenu(false);
+        closeAddDrawer(false);
+        state.editingId = null;
+        renderSettings();
+      }
+    }
+
+    btnSettings.addEventListener("click", () => toggleSettings(!state.settingsOpen));
+    settingsDone.addEventListener("click", () => toggleSettings(false));
+
+    quickAddForm.addEventListener("submit", e => {
+      e.preventDefault();
+      const raw = quickAddInput.value.trim();
+      if (!raw) return;
+      const defaultTarget = state.activeTab === "all" ? state.defaultListId : state.activeTab;
+      const targetListId = state.addDrawerOpen && addList.value ? addList.value : defaultTarget;
+      const dueDate = state.addDrawerOpen ? addDate.value : (state.activeCategory === "scheduled" ? offsetISO(1) : offsetISO(0));
+      const dueTime = state.addDrawerOpen ? addTime.value : "";
+      const alertVal = state.addDrawerOpen ? addAlert.value : "none";
+      const priorityVal = state.addDrawerOpen ? addPriority.value : "none";
+      const flaggedVal = state.addDrawerOpen ? addFlagged.checked : (state.activeCategory === "flagged");
+      const notesVal = state.addDrawerOpen ? addNotes.value.trim() : "";
+
+      if (state.activeCategory === "completed") {
+        state.activeCategory = "all";
+        renderCategoryHeader();
+      }
+      state.reminders.unshift({
+        id: state.nextId++,
+        title: raw,
+        notes: notesVal,
+        dueDate,
+        dueTime,
+        alert: alertVal,
+        priority: priorityVal,
+        flagged: flaggedVal,
+        listId: targetListId,
+        done: false,
+        completedAt: null,
+        hiddenAfterComplete: false
+      });
+      closeAddDrawer(true);
+      quickAddInput.blur();
+      renderReminders();
+      showToast(`Added to ${getListById(targetListId).name}`);
+    });
+
+    bellTrigger.addEventListener("click", () => {
+      state.popoverOpen = !state.popoverOpen;
+      if (!state.popoverOpen) {
+        closeCategoryMenu(false);
+        closeAddDrawer(false);
+      }
+      popover.classList.toggle("is-closed", !state.popoverOpen);
+      bellTrigger.setAttribute("aria-expanded", String(state.popoverOpen));
+      bellTrigger.style.background = state.popoverOpen ? "var(--an-menubar-active-bg)" : "transparent";
+      bellTrigger.style.borderColor = state.popoverOpen ? "var(--an-menubar-active-border)" : "transparent";
+    });
+
+    // External preview controls
+    const btnTheme = document.getElementById("btn-theme");
+    btnTheme.addEventListener("click", () => {
+      state.theme = state.theme === "parchment" ? "nocturne" : "parchment";
+      stage.dataset.theme = state.theme;
+      btnTheme.textContent = `Theme: ${state.theme === "parchment" ? "Parchment" : "Nocturne"}`;
+    });
+
+    const btnAllTab = document.getElementById("btn-all-tab");
+    btnAllTab.addEventListener("click", () => {
+      state.showAllTab = !state.showAllTab;
+      btnAllTab.textContent = `“All” Tab: ${state.showAllTab ? "On" : "Off"}`;
+      renderTabs();
+      renderReminders();
+    });
+
+    const btnManyLists = document.getElementById("btn-many-lists");
+    btnManyLists.addEventListener("click", () => {
+      state.manyLists = !state.manyLists;
+      btnManyLists.textContent = `Overflow Lists: ${state.manyLists ? "On" : "Off"}`;
+      renderTabs();
+      renderReminders();
+      if (state.settingsOpen) renderSettings();
+      if (state.addDrawerOpen) populateListSelect(addList, addList.value || state.defaultListId);
+      if (state.manyLists) showToast("Scroll the list tab bar horizontally");
+    });
+
+    const btnOrnament = document.getElementById("btn-ornament");
+    btnOrnament.addEventListener("click", () => {
+      state.ornament = state.ornament === "classic" ? "minimal" : "classic";
+      stage.dataset.ornament = state.ornament;
+      btnOrnament.textContent = `Ornaments: ${state.ornament === "classic" ? "Classic" : "Minimal"}`;
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      fadingIds.clear();
+      clearDragVisuals();
+      closeCategoryMenu(false);
+      closeAddDrawer(true);
+      resetPomodoro();
+      state.editingId = null;
+      state.reminders = initialReminders();
+      state.hiddenListIds.clear();
+      state.defaultListId = "home";
+      state.activeCategory = "all";
+      state.activeTab = state.showAllTab ? "all" : "home";
+      toggleSettings(false);
+      renderCategoryHeader();
+      renderTabs();
+      renderReminders();
+      showToast("Sample reminders reset");
+    });
+
+    renderCategoryHeader();
+    renderTabs();
+    renderReminders();
+    renderPomodoro();
+  </script>
+</body>
+</html>

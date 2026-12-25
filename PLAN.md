@@ -78,7 +78,12 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - Show due date/time inline when present (`9:30 AM`, `Tomorrow`, etc.), plus subtle bell (notification) and flag indicators when set.
   - **15-second auto-hide for completed items**: outside the `Completed` category, newly completed reminders drop softly to the bottom of the list with a subtle countdown hairline for **15 seconds** (so you can still uncheck/undo easily), then fade out of the list view while remaining completed in Apple Reminders. On launch, only reminders with `completionDate` within the last 15 seconds appear.
 - **Live sync**: Observe `.EKEventStoreChanged` to stay updated with Apple Reminders and iCloud.
-- **Footer**: Remaining count for the active view (centered) and Settings gear on the right (no Open Reminders button).
+- **Footer**: `[ Per-list Art Nouveau progress bar ]` · `[ Pomodoro timer pill ]` · `[ Settings gear ]`.
+  - **Per-list progress bar**: Tracks `completed / total` for the active list (including items that already auto-hid after 15 seconds). Completing a reminder launches a **luminous light-spirit wisp** from the rosette checkbox that arcs down to the progress bar tip and dissolves in a soft golden shimmer as the bar advances.
+  - **Pomodoro timer** (sits between the progress bar and Settings): Compact timer pill (`25:00` default, configurable work/break presets) with start/pause and reset controls. When active, optionally triggers a chosen macOS Focus mode.
+- **Settings**:
+  - Default list for quick-add on `All`, visible/ordered list tabs, Launch at Login.
+  - **Pomodoro & Mac Focus**: Work/break duration preset (`15/5`, `25/5`, `50/10`), toggle to **Enable Mac Focus while timer is active**, and Focus Mode selector (via Apple Shortcuts — see note below).
 
 ## 3. Technical Architecture
 
@@ -94,7 +99,8 @@ Reminders-Menubar-Own/
 │   │   ├── ReminderModels.swift        # Sendable view models (ReminderCategory, ReminderItem, ReminderList, AlertOption)
 │   │   ├── RemindersDataSource.swift   # Protocol for Live vs Mock stores
 │   │   ├── LiveRemindersStore.swift    # EventKit wrapper + .EKEventStoreChanged observer
-│   │   └── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
+│   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
+│   │   └── PomodoroController.swift    # Timer state, work/break cycle, Shortcuts Focus bridge
 │   ├── Theme/
 │   │   ├── ArtNouveauTheme.swift       # Color tokens, typography, badge color softening
 │   │   └── Ornaments.swift             # SwiftUI shapes/vectors matching SVG preview assets
@@ -105,7 +111,8 @@ Reminders-Menubar-Own/
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
 │       ├── ReminderRowView.swift       # Draggable row, rosette checkbox, expandable inline editor, countdown hairline
 │       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, flag, notes)
-│       └── SettingsPopoverView.swift   # List visibility, default list, launch at login
+│       ├── PomodoroPillView.swift      # Compact footer timer pill (start/pause, reset, Focus badge)
+│       └── SettingsPopoverView.swift   # List visibility, default list, Pomodoro & Mac Focus, launch at login
 └── Tests/
     └── ReminderLogicTests.swift        # Pure Swift tests (category + list filtering, 15s grace window, badge softening)
 ```
@@ -115,6 +122,7 @@ Reminders-Menubar-Own/
 - **macOS 14+ Permissions**: Call `EKEventStore.requestFullAccessToReminders()` and include `NSRemindersFullAccessUsageDescription` in `Info.plist` (plus `com.apple.security.personal-information.reminders` entitlement if sandboxed).
 - **No Dock Icon**: `LSUIElement = true` in `Info.plist`.
 - **EventKit Flagged Caveat**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. To support the **Flagged** category cleanly, v1 can either persist flagged reminder IDs locally (`UserDefaults`) or offer an optional AppleScript bridge to sync native `flagged` status (requires Automation permission).
+- **macOS Focus Mode Caveat**: Apple does not provide a public AppKit/Foundation API to switch System Focus modes directly. The reliable native workaround is invoking Apple's `shortcuts run "<Shortcut Name>"` CLI (e.g., a 1-action Shortcut `"Set Focus"` that turns on the chosen Focus when the Pomodoro timer starts and turns it off when paused/completed).
 - **Shared Vector Assets**: Botanical flourishes, scroll dividers, rosette checkboxes, and the menu bar bell are designed as reusable SVG paths first in the interactive preview so they transfer cleanly to macOS vector assets / SwiftUI `Path`s.
 
 ## 4. Development & Testing Workflow
