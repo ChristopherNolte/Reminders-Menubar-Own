@@ -44,13 +44,6 @@ jobs:
           path: ${{ runner.temp }}/theme-snapshots
           retention-days: 14
 
-      - name: Print small pictures
-        run: |
-          cd "$RUNNER_TEMP/theme-snapshots"
-          mkdir ../small
-          for f in *.png; do sips -s format jpeg -s formatOptions 70 -Z 700 "$f" --out "../small/${f%.png}.jpg" > /dev/null; done
-          echo PICS_BEGIN; tar cz -C ../small . | base64 -b 200; echo PICS_END
-
       # Release leaves out the mock store, so it can break while Debug still builds.
       - name: Build (Release)
         run: >
