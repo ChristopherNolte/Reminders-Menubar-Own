@@ -6,11 +6,13 @@ struct PopoverRootView: View {
 
     let model: RemindersViewModel
     let themeSettings: ThemeSettings
+    let pomodoro: PomodoroController
+    let updater: Updater
 
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        PopoverContent(model: model, themeSettings: themeSettings)
+        PopoverContent(model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater)
             .environment(\.theme, themeSettings.theme(isDark: colorScheme == .dark))
     }
 }
@@ -18,6 +20,8 @@ struct PopoverRootView: View {
 private struct PopoverContent: View {
     @Bindable var model: RemindersViewModel
     let themeSettings: ThemeSettings
+    let pomodoro: PomodoroController
+    let updater: Updater
 
     @Environment(\.theme) private var theme
 
@@ -25,13 +29,21 @@ private struct PopoverContent: View {
         VStack(spacing: 12) {
             CategoryMenuView(model: model)
             if model.isShowingSettings {
-                SettingsView(settings: themeSettings) { model.isShowingSettings = false }
+                SettingsView(settings: themeSettings, pomodoro: pomodoro, updater: updater) {
+                    model.isShowingSettings = false
+                }
             } else {
                 QuickAddBar(model: model)
                 ListTabBar(model: model)
+                if let message = model.changeErrorMessage, model.loadError == nil {
+                    Text("Not saved. \(message)")
+                        .font(.system(size: 12))
+                        .foregroundStyle(theme.palette.danger.color)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
                 reminderList
             }
-            PopoverFooter(model: model)
+            PopoverFooter(model: model, pomodoro: pomodoro)
         }
         .padding(theme.style == .artNouveau ? 28 : 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -42,8 +54,21 @@ private struct PopoverContent: View {
 
     @ViewBuilder
     private var reminderList: some View {
-        if let message = model.errorMessage {
-            placeholder(message)
+        if let error = model.loadError {
+            VStack(spacing: 12) {
+                Text(error.localizedDescription).multilineTextAlignment(.center)
+                if model.isAccessDenied {
+                    Button("Open System Settings", action: openPrivacySettings)
+                } else {
+                    Button("Try Again") { Task { await model.refresh() } }
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(theme.palette.inkMuted.color)
+            .padding(.horizontal, 24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if !model.hasLoaded {
+            placeholder("Loading your reminders...\nIf macOS asks, please allow access.")
         } else if model.visibleItems.isEmpty {
             placeholder(model.category == .completed
                 ? "No completed reminders here yet."
@@ -68,9 +93,17 @@ private struct PopoverContent: View {
         }
     }
 
+    private func openPrivacySettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
     private func placeholder(_ text: String) -> some View {
         Text(text)
             .font(.callout)
+            .multilineTextAlignment(.center)
             .foregroundStyle(theme.palette.inkMuted.color)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -78,12 +111,16 @@ private struct PopoverContent: View {
 
 private struct PopoverFooter: View {
     @Bindable var model: RemindersViewModel
+    let pomodoro: PomodoroController
     @Environment(\.theme) private var theme
 
     var body: some View {
         let progress = model.progress
         HStack(spacing: 9) {
-            ProgressBar(fraction: Double(progress.completed) / Double(max(progress.total, 1)))
+            ProgressBar(
+                fraction: Double(progress.completed) / Double(max(progress.total, 1)),
+                fillCount: model.barFillCount
+            )
                 .accessibilityElement()
                 .accessibilityLabel("List progress")
                 .accessibilityValue("\(progress.completed) of \(progress.total) completed")
@@ -91,6 +128,7 @@ private struct PopoverFooter: View {
                 .font(.system(size: 12).monospacedDigit())
                 .foregroundStyle(theme.palette.inkMuted.color)
                 .accessibilityHidden(true)
+            PomodoroControls(pomodoro: pomodoro)
             Button { model.isShowingSettings.toggle() } label: {
                 Image(systemName: "gearshape")
                     .font(.system(size: 14))
@@ -109,7 +147,10 @@ private struct PopoverFooter: View {
 
 private struct ProgressBar: View {
     let fraction: Double
+    let fillCount: Int
     @Environment(\.theme) private var theme
+
+    private var height: Double { theme.style == .artNouveau ? 8 : 4 }
 
     var body: some View {
         GeometryReader { geometry in
@@ -125,15 +166,19 @@ private struct ProgressBar: View {
                 }
             }
         }
-        .frame(height: theme.style == .artNouveau ? 8 : 4)
+        .frame(height: height)
         .animation(.easeOut(duration: 0.4), value: fraction)
+        .overlay { BarCelebration(trigger: fillCount, barHeight: height) }
     }
 }
 
 #if DEBUG
 #Preview {
     let model = RemindersViewModel(dataSource: MockRemindersStore())
-    PopoverRootView(model: model, themeSettings: ThemeSettings())
+    PopoverRootView(
+        model: model, themeSettings: ThemeSettings(), pomodoro: PomodoroController(focus: FocusSwitcher()),
+        updater: Updater()
+    )
         .frame(width: PopoverRootView.size.width, height: PopoverRootView.size.height)
         .task { await model.refresh() }
 }

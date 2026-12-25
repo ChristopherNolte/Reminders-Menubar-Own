@@ -3,6 +3,10 @@ import Foundation
 
 /// In-memory sample data, matching docs/preview.html. Nothing touches Apple Reminders.
 final class MockRemindersStore: RemindersDataSource {
+    var onChange: (@MainActor () -> Void)?
+    /// When set, every call fails with it.
+    var error: (any Error)?
+
     private let sampleLists: [ReminderList]
     private var items: [ReminderItem]
     private let now: () -> Date
@@ -17,11 +21,20 @@ final class MockRemindersStore: RemindersDataSource {
         self.now = now
     }
 
-    func lists() async throws -> [ReminderList] { sampleLists }
+    func lists() async throws -> [ReminderList] {
+        try failIfNeeded()
+        return sampleLists
+    }
 
-    func reminders() async throws -> [ReminderItem] { items }
+    func defaultListID() async throws -> ReminderList.ID? { sampleLists.first?.id }
+
+    func reminders() async throws -> [ReminderItem] {
+        try failIfNeeded()
+        return items
+    }
 
     func add(_ draft: ReminderDraft) async throws {
+        try failIfNeeded()
         items.append(ReminderItem(
             id: UUID().uuidString,
             title: draft.title,
@@ -31,11 +44,16 @@ final class MockRemindersStore: RemindersDataSource {
     }
 
     func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws {
+        try failIfNeeded()
         guard let index = items.firstIndex(where: { $0.id == id }) else {
             throw RemindersDataSourceError.reminderNotFound
         }
         items[index].isCompleted = isCompleted
         items[index].completionDate = isCompleted ? now() : nil
+    }
+
+    private func failIfNeeded() throws {
+        if let error { throw error }
     }
 
     static let sampleLists = [

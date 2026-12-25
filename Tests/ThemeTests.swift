@@ -102,6 +102,35 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(path.description.filter { $0 == "h" }.count, 1)
     }
 
+    // MARK: Celebration
+
+    func testCelebrationShowsAndThenClears() throws {
+        for style in ThemeStyle.allCases {
+            let theme = Theme(style: style, color: .parchment, isDark: false)
+            XCTAssertGreaterThan(try paintedPixels(theme, time: 0.8), 200, style.name)
+            XCTAssertEqual(try paintedPixels(theme, time: CelebrationFrame.duration), 0)
+            XCTAssertGreaterThan(
+                try paintedPixels(theme, time: 0.8), try paintedPixels(theme, time: 0.8, isCalm: true)
+            )
+        }
+    }
+
+    private func paintedPixels(_ theme: Theme, time: Double, isCalm: Bool = false) throws -> Int {
+        let frame = CelebrationFrame(time: time, barHeight: 4, isCalm: isCalm)
+            .frame(width: 300, height: 4)
+            .padding(70)
+            .environment(\.theme, theme)
+        let image = try XCTUnwrap(ImageRenderer(content: frame).cgImage)
+        let bitmap = NSBitmapImageRep(cgImage: image)
+        var count = 0
+        for y in 0..<bitmap.pixelsHigh {
+            for x in 0..<bitmap.pixelsWide where (bitmap.colorAt(x: x, y: y)?.alphaComponent ?? 0) > 0.05 {
+                count += 1
+            }
+        }
+        return count
+    }
+
     // MARK: Snapshots
 
     /// Writes a picture of every theme when SNAPSHOT_DIR is set, as the CI workflow does.
@@ -116,16 +145,38 @@ final class ThemeTests: XCTestCase {
         await model.refresh()
         let settings = ThemeSettings(defaults: try makeDefaults())
 
-        for showsSettings in [false, true] {
-            model.isShowingSettings = showsSettings
+        let clock = TestClock()
+        let pomodoro = PomodoroController(
+            focus: FocusSwitcher(defaults: try makeDefaults(), runShortcuts: { _ in "" }),
+            defaults: try makeDefaults(), now: { clock.now }
+        )
+
+        let latest = #"{"tag_name": "build-2", "assets": [{"id": 1, "name": "RemindersMenuBar.zip"}, "#
+            + #"{"id": 2, "name": "RemindersMenuBar.zip.sig"}]}"#
+        let releases = GitHubReleases { request in
+            (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+        }
+
+        for screen in ["", "settings", "settings-key", "timer"] {
+            model.isShowingSettings = screen.hasPrefix("settings")
+            let updater = Updater(build: 1, releases: releases, readKey: { screen == "settings-key" ? nil : "key" })
+            await updater.check()
+            if screen == "timer" {
+                pomodoro.startOrPause()
+                clock.now += 9 * 60 + 18
+                pomodoro.advance()
+            }
             for theme in allThemes {
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [
                     "\(theme.style)", theme.style.hasColors ? "\(theme.color)" : nil,
-                    theme.isDark ? "dark" : "light", showsSettings ? "settings" : nil,
+                    theme.isDark ? "dark" : "light", screen.isEmpty ? nil : screen,
                 ].compactMap { $0 }.joined(separator: "-")
-                let data = try snapshot(PopoverRootView(model: model, themeSettings: settings), isDark: theme.isDark)
+                let data = try snapshot(
+                    PopoverRootView(model: model, themeSettings: settings, pomodoro: pomodoro, updater: updater),
+                    isDark: theme.isDark
+                )
                 try data.write(to: url.appending(path: "\(name).png"))
             }
         }

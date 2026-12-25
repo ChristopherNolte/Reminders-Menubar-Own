@@ -3,10 +3,6 @@ import XCTest
 
 @MainActor
 final class RemindersViewModelTests: XCTestCase {
-    private final class TestClock {
-        var now = Date(timeIntervalSince1970: 1_780_000_000)
-    }
-
     private let clock = TestClock()
 
     private func makeModel(items: [ReminderItem]) async -> RemindersViewModel {
@@ -37,6 +33,21 @@ final class RemindersViewModelTests: XCTestCase {
         await model.toggleCompletion(of: model.items[0])
         XCTAssertFalse(model.items[0].isCompleted)
         XCTAssertNil(model.items[0].completionDate)
+    }
+
+    func testCheckingOffTheLastReminderCelebratesOnce() async {
+        let model = await makeModel(items: [
+            ReminderItem(id: "a", title: "A", listID: "home"),
+            ReminderItem(id: "b", title: "B", listID: "home"),
+        ])
+        await model.toggleCompletion(of: model.items[0])
+        XCTAssertEqual(model.barFillCount, 0)
+        await model.toggleCompletion(of: model.items[1])
+        XCTAssertEqual(model.barFillCount, 1)
+
+        await model.refresh()
+        await model.toggleCompletion(of: model.items[1])
+        XCTAssertEqual(model.barFillCount, 1, "Neither reopening the popover nor unchecking celebrates")
     }
 
     func testRowHidesByItselfWhenTheGracePeriodEnds() async throws {
@@ -95,9 +106,50 @@ final class RemindersViewModelTests: XCTestCase {
         XCTAssertEqual(ReminderCategory.menuChoices, [.today, .scheduled, .completed])
     }
 
-    func testStoreErrorsAreShown() async {
-        let model = RemindersViewModel(dataSource: UnavailableRemindersStore())
+    // MARK: Errors and changes from outside
+
+    func testDeniedAccessIsReportedAndClearsOnceAllowed() async {
+        let store = MockRemindersStore()
+        store.error = RemindersDataSourceError.accessDenied
+        let model = RemindersViewModel(dataSource: store)
+        XCTAssertFalse(model.hasLoaded)
+
         await model.refresh()
-        XCTAssertEqual(model.errorMessage, "Apple Reminders isn't connected yet.")
+        XCTAssertTrue(model.hasLoaded)
+        XCTAssertTrue(model.isAccessDenied)
+
+        store.error = nil
+        await model.refresh()
+        XCTAssertFalse(model.isAccessDenied)
+        XCTAssertNil(model.loadError)
+        XCTAssertFalse(model.items.isEmpty)
+    }
+
+    func testFailedChangeIsReportedAndKeepsTheReminders() async {
+        let model = await makeModel(items: [ReminderItem(id: "a", title: "A", listID: "home")])
+        await model.toggleCompletion(of: ReminderItem(id: "gone", title: "Gone", listID: "home"))
+        XCTAssertEqual(model.changeErrorMessage, "That reminder no longer exists.")
+        XCTAssertNil(model.loadError)
+        XCTAssertEqual(model.visibleItems.map(\.id), ["a"])
+
+        await model.refresh()
+        XCTAssertNil(model.changeErrorMessage)
+    }
+
+    func testChangesFromOutsideShowUpWithoutARefresh() async throws {
+        let store = MockRemindersStore(items: [])
+        let model = RemindersViewModel(dataSource: store)
+        await model.refresh()
+        try await store.add(
+            ReminderDraft(title: "From my phone", listID: "home", category: .all, now: Date())
+        )
+        XCTAssertEqual(model.items, [])
+
+        store.onChange?()
+        let deadline = Date().addingTimeInterval(10)
+        while model.items.isEmpty, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertEqual(model.items.map(\.title), ["From my phone"])
     }
 }

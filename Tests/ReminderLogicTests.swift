@@ -110,15 +110,22 @@ final class ReminderLogicTests: XCTestCase {
         XCTAssertEqual(filter(.completed).count(in: items), 2)
     }
 
-    func testProgressIncludesHiddenCompletedItemsOfTheActiveList() {
+    func testProgressCountsOnlyTodaysCompletions() {
+        // It is noon, so 13 hours ago was yesterday.
         let items = [
             item("open"),
-            item("hidden", completedSecondsAgo: 60),
+            item("this-morning-1", completedSecondsAgo: 3600),
+            item("this-morning-2", completedSecondsAgo: 7200),
+            item("yesterday", completedSecondsAgo: 13 * 3600),
             item("other-list", list: "studio", completedSecondsAgo: 60),
         ]
         let progress = filter(.all, list: "home").progress(in: items)
-        XCTAssertEqual(progress.completed, 1)
-        XCTAssertEqual(progress.total, 2)
+        XCTAssertEqual(progress.completed, 2)
+        XCTAssertEqual(progress.total, 3)
+
+        let history = filter(.completed, list: "home").progress(in: items)
+        XCTAssertEqual(history.completed, 3)
+        XCTAssertEqual(history.total, 3)
     }
 
     // MARK: Quick-add defaults and due labels
@@ -145,6 +152,12 @@ final class ReminderLogicTests: XCTestCase {
     }
 
     // MARK: App configuration
+
+    func testAppSaysWhyItNeedsReminders() {
+        // Without this text macOS refuses access and never asks.
+        let text = Bundle.main.object(forInfoDictionaryKey: "NSRemindersFullAccessUsageDescription") as? String
+        XCTAssertFalse(text?.isEmpty ?? true)
+    }
 
     func testAppHasNoDockIcon() {
         // These tests run inside the app, so the main bundle is the app's.

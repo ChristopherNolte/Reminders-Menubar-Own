@@ -1,32 +1,35 @@
 import Foundation
 
-/// Where reminders come from: sample data now, EventKit later.
+/// Where reminders come from: Apple Reminders, or sample data.
 @MainActor
 protocol RemindersDataSource: AnyObject {
+    /// Called when something outside this app changes the reminders.
+    var onChange: (@MainActor () -> Void)? { get set }
+
     func lists() async throws -> [ReminderList]
+    /// The list for new reminders while no list is selected.
+    func defaultListID() async throws -> ReminderList.ID?
     func reminders() async throws -> [ReminderItem]
     func add(_ draft: ReminderDraft) async throws
     func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws
 }
 
 enum RemindersDataSourceError: LocalizedError {
-    case unavailable
+    case accessDenied
+    case accessRestricted
+    case loadFailed
     case reminderNotFound
+    case listNotFound
 
     var errorDescription: String? {
         switch self {
-        case .unavailable: "Apple Reminders isn't connected yet."
+        case .accessDenied:
+            "This app isn't allowed to see your reminders. In System Settings, open Privacy & Security, "
+                + "then Reminders, and turn on RemindersMenuBar."
+        case .accessRestricted: "This Mac's restrictions don't let apps use your reminders."
+        case .loadFailed: "Apple Reminders didn't return your reminders. Try again in a moment."
         case .reminderNotFound: "That reminder no longer exists."
+        case .listNotFound: "That list no longer exists."
         }
-    }
-}
-
-/// Release builds have no mock data, so until the EventKit store exists they say so.
-final class UnavailableRemindersStore: RemindersDataSource {
-    func lists() async throws -> [ReminderList] { throw RemindersDataSourceError.unavailable }
-    func reminders() async throws -> [ReminderItem] { throw RemindersDataSourceError.unavailable }
-    func add(_ draft: ReminderDraft) async throws { throw RemindersDataSourceError.unavailable }
-    func setCompleted(_ isCompleted: Bool, for id: ReminderItem.ID) async throws {
-        throw RemindersDataSourceError.unavailable
     }
 }

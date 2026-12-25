@@ -15,19 +15,47 @@ struct RemindersMenuBarApp: App {
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
+    private let pomodoro = PomodoroController(focus: FocusSwitcher())
+    private let alerts = PomodoroAlerts()
+    private let updater = Updater()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let model = RemindersViewModel(dataSource: Self.makeDataSource())
-        statusBarController = StatusBarController(model: model, themeSettings: ThemeSettings())
+        statusBarController = StatusBarController(
+            model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro, updater: updater
+        )
+        updater.onInstalled = { AppRelauncher.relaunch() }
+        connectAlerts()
+        // Still on only if the app crashed during a session.
+        pomodoro.focus.turn(on: false)
         Task { await model.refresh() }
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        pomodoro.end()
+        guard pomodoro.focus.isOn else { return .terminateNow }
+        // Wait until Do Not Disturb is off, or it would stay on after quitting.
+        Task {
+            await pomodoro.focus.turn(on: false).value
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    private func connectAlerts() {
+        pomodoro.onStart = { [alerts] in alerts.requestPermission() }
+        pomodoro.onPhaseEnd = { [alerts, pomodoro] phase in
+            alerts.announceEnd(of: phase, breakMinutes: pomodoro.breakMinutes)
+        }
+        alerts.onOpen = { [weak self] in self?.statusBarController?.showPopover() }
+    }
+
     private static func makeDataSource() -> any RemindersDataSource {
+        // Debug builds, which also host the tests, never touch the real reminders.
         #if DEBUG
         MockRemindersStore()
         #else
-        // Replace with LiveRemindersStore once EventKit access is built.
-        UnavailableRemindersStore()
+        LiveRemindersStore()
         #endif
     }
 }

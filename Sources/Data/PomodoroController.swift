@@ -1,0 +1,198 @@
+import Foundation
+import Observation
+
+/// Minutes of focus and break.
+enum PomodoroLength: String, CaseIterable, Identifiable, Sendable {
+    case short = "15/5"
+    case standard = "25/5"
+    case long = "50/10"
+
+    var id: Self { self }
+
+    var name: String { rawValue }
+
+    var focusMinutes: Int {
+        switch self {
+        case .short: 15
+        case .standard: 25
+        case .long: 50
+        }
+    }
+
+    var breakMinutes: Int { self == .long ? 10 : 5 }
+}
+
+enum PomodoroPhase: Sendable {
+    case focus, rest
+
+    var name: String { self == .focus ? "Focus" : "Break" }
+}
+
+/// The timer. A break starts by itself after each focus session, and then the timer waits for the user.
+@MainActor
+@Observable
+final class PomodoroController {
+    private enum Status: Equatable {
+        case ready
+        case running(until: Date)
+        case paused(timeLeft: TimeInterval)
+    }
+
+    /// A change applies from the next session.
+    var length: PomodoroLength {
+        didSet { defaults.set(length.rawValue, forKey: Self.lengthKey) }
+    }
+
+    private(set) var phase = PomodoroPhase.focus
+    private var status = Status.ready
+    /// The length the current session started with.
+    private var sessionLength = PomodoroLength.standard
+    private var currentDate: Date
+
+    let focus: FocusSwitcher
+    /// Asks for permission to notify, at the moment the user can see why.
+    @ObservationIgnored var onStart: () -> Void = {}
+    /// Called with the phase that is over.
+    @ObservationIgnored var onPhaseEnd: (PomodoroPhase) -> Void = { _ in }
+
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let now: () -> Date
+    @ObservationIgnored private var tickTask: Task<Void, Never>?
+
+    private static let lengthKey = "pomodoro.length"
+
+    init(focus: FocusSwitcher, defaults: UserDefaults = .standard, now: @escaping () -> Date = { Date() }) {
+        self.focus = focus
+        self.defaults = defaults
+        self.now = now
+        currentDate = now()
+        length = defaults.string(forKey: Self.lengthKey).flatMap(PomodoroLength.init) ?? .standard
+    }
+
+    // MARK: State
+
+    /// Whether a session is under way, running or paused.
+    var isActive: Bool { status != .ready }
+
+    var isRunning: Bool {
+        if case .running = status { true } else { false }
+    }
+
+    var isPaused: Bool { isActive && !isRunning }
+
+    /// Rounded up, so the clock reaches 0:00 exactly when the phase ends.
+    var secondsLeft: Int {
+        switch status {
+        case .ready: length.focusMinutes * 60
+        case .running(let end): max(0, Int(end.timeIntervalSince(currentDate).rounded(.up)))
+        case .paused(let timeLeft): Int(timeLeft.rounded(.up))
+        }
+    }
+
+    var clock: String {
+        let seconds = secondsLeft % 60
+        return "\(secondsLeft / 60):\(seconds < 10 ? "0" : "")\(seconds)"
+    }
+
+    var breakMinutes: Int { sessionLength.breakMinutes }
+
+    /// How much of the phase is over, from 0 to 1.
+    var elapsedFraction: Double {
+        guard isActive else { return 0 }
+        return 1 - Double(secondsLeft) / duration(of: phase)
+    }
+
+    // MARK: Controls
+
+    /// The one main control: start, pause or resume.
+    func startOrPause() {
+        currentDate = now()
+        switch status {
+        case .ready:
+            sessionLength = length
+            phase = .focus
+            status = .running(until: currentDate + duration(of: .focus))
+            onStart()
+        case .running(let end):
+            let timeLeft = end.timeIntervalSince(currentDate)
+            // The phase ran out just before the click, for example while the Mac slept.
+            guard timeLeft > 0 else { return advance() }
+            status = .paused(timeLeft: timeLeft)
+        case .paused(let timeLeft):
+            status = .running(until: currentDate + timeLeft)
+        }
+        switchFocus()
+        scheduleTick()
+    }
+
+    /// Ends the session or the break, back to a full clock.
+    func end() {
+        status = .ready
+        phase = .focus
+        switchFocus()
+        scheduleTick()
+    }
+
+    func setFocusEnabled(_ isEnabled: Bool) async {
+        if isEnabled {
+            await focus.enable()
+        } else {
+            focus.disable()
+        }
+        switchFocus()
+    }
+
+    // MARK: Time
+
+    /// Moves the clock on, and into the next phase when this one is over.
+    func advance() {
+        guard case .running(let end) = status else { return }
+        currentDate = now()
+        if currentDate >= end {
+            finishPhase(at: end)
+        }
+        scheduleTick()
+    }
+
+    private func finishPhase(at end: Date) {
+        var finished = phase
+        let breakEnd = end + duration(of: .rest)
+        if phase == .focus, breakEnd > currentDate {
+            phase = .rest
+            status = .running(until: breakEnd)
+        } else {
+            // Also when the Mac slept through the whole break: only the latest news matters.
+            finished = .rest
+            phase = .focus
+            status = .ready
+        }
+        // Do Not Disturb would silence the alert, so it has to be off first.
+        let switching = switchFocus()
+        Task {
+            await switching.value
+            onPhaseEnd(finished)
+        }
+    }
+
+    /// The end is a date, not a count of ticks, so late ticks and sleep don't make the timer drift.
+    private func scheduleTick() {
+        tickTask?.cancel()
+        guard case .running(let end) = status else { return }
+        let timeLeft = end.timeIntervalSince(currentDate)
+        let untilNextSecond = timeLeft - (timeLeft.rounded(.up) - 1)
+        tickTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(untilNextSecond))
+            guard !Task.isCancelled else { return }
+            self?.advance()
+        }
+    }
+
+    @discardableResult
+    private func switchFocus() -> Task<Void, Never> {
+        focus.turn(on: isRunning && phase == .focus)
+    }
+
+    private func duration(of phase: PomodoroPhase) -> TimeInterval {
+        TimeInterval((phase == .focus ? sessionLength.focusMinutes : sessionLength.breakMinutes) * 60)
+    }
+}
