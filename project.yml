@@ -22,11 +22,16 @@ targets:
     type: application
     platform: macOS
     sources: [Sources]
+    info:
+      # Generated. Xcode adds the rest from the settings below, but Xcode 16 leaves this key out,
+      # and without it macOS refuses access to Reminders and never asks.
+      path: Info.plist
+      properties:
+        NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add or check off.
     settings:
       base:
         INFOPLIST_KEY_CFBundleDisplayName: Reminders Menu Bar
         INFOPLIST_KEY_LSUIElement: YES
-        INFOPLIST_KEY_NSRemindersFullAccessUsageDescription: Shows your reminders in the menu bar, and saves the ones you add or check off.
         # macOS ties the Reminders permission to this requirement. An ad hoc signature's own
         # requirement changes with every build, so the permission would be lost with each update.
         OTHER_CODE_SIGN_FLAGS: --requirements $(SRCROOT)/signing.requirements
