@@ -4,7 +4,12 @@ import XCTest
 
 @MainActor
 final class QuickAddTests: XCTestCase {
-    private let store = MockRemindersStore(items: [])
+    // Made in setUp, because Xcode 16.4's compiler crashes on it as a default value.
+    private var store: MockRemindersStore!
+
+    override func setUp() async throws {
+        store = MockRemindersStore(items: [])
+    }
 
     private func makeDefaults() throws -> UserDefaults {
         let name = "QuickAddTests.\(UUID().uuidString)"
