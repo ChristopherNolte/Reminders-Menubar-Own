@@ -11,11 +11,10 @@ struct PomodoroControls: View {
             // On the left, so the pill stays under the pointer when End appears.
             if pomodoro.isActive {
                 Button(action: pomodoro.end) {
-                    Text("End")
-                        .font(.system(size: 12))
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 10))
                         .foregroundStyle(theme.palette.inkMuted.color)
-                        .padding(.horizontal, 6)
-                        .frame(height: 28)
+                        .frame(width: 24, height: 28)
                         .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -52,11 +51,10 @@ struct PomodoroControls: View {
             Image(systemName: pomodoro.isRunning ? "pause.fill" : "play.fill")
                 .font(.system(size: 9))
                 .frame(width: 10)
-            // As wide as the longest label, so the pill keeps its size.
-            ZStack(alignment: .leading) {
-                Text("Paused").hidden()
-                Text(pomodoro.isPaused ? "Paused" : pomodoro.phase.name)
-            }
+            // The symbols differ in width, and the pill keeps its size.
+            Image(systemName: pomodoro.phase == .focus ? "target" : "cup.and.saucer.fill")
+                .font(.system(size: 11))
+                .frame(width: 18)
             Text(pomodoro.clock).fontWeight(.semibold).monospacedDigit()
             if pomodoro.focus.isOn, pomodoro.focus.problem == nil {
                 Image(systemName: "moon.fill").font(.system(size: 9)).help("Do Not Disturb is on")

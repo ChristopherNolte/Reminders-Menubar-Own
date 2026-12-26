@@ -159,7 +159,7 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        for screen in ["", "settings", "timer", "new", "edit"] {
+        for screen in ["", "settings", "timer", "break", "new", "edit"] {
             model.isShowingSettings = screen == "settings"
             // The widest times, to show whether they fit.
             pomodoro.length = screen == "settings" ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
@@ -174,6 +174,10 @@ final class ThemeTests: XCTestCase {
                 pomodoro.end()
                 pomodoro.startOrPause()
                 clock.now += 9 * 60 + 18
+                pomodoro.advance()
+            }
+            if screen == "break" {
+                clock.now += 17 * 60
                 pomodoro.advance()
             }
             for theme in allThemes {
