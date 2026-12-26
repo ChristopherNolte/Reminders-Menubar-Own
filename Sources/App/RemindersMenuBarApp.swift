@@ -52,12 +52,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func connectAlerts(_ alerts: PomodoroAlerts) {
-        pomodoro.onStart = { [unowned pomodoro] in alerts.announceStart(focusMinutes: pomodoro.focusMinutes) }
+        pomodoro.onStart = { alerts.close() }
         pomodoro.onEnd = { alerts.close() }
         pomodoro.onPhaseEnd = { [unowned pomodoro] phase in
-            alerts.announceEnd(
-                of: phase, breakMinutes: pomodoro.breakMinutes, finishedToday: pomodoro.finishedToday
-            )
+            alerts.announce(PomodoroMessage(endOf: phase, of: pomodoro))
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(dayChanged), name: .NSCalendarDayChanged, object: nil

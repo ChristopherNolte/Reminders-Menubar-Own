@@ -81,7 +81,7 @@ final class PomodoroTests: XCTestCase {
         XCTAssertEqual(pomodoro.clock, "14:00")
     }
 
-    func testBreakStartsByItselfAndThenTheTimerWaits() async throws {
+    func testSessionsAndBreaksFollowEachOther() async throws {
         let pomodoro = try makePomodoro()
         let focusOver = expectation(description: "focus over")
         let breakOver = expectation(description: "break over")
@@ -93,10 +93,13 @@ final class PomodoroTests: XCTestCase {
         XCTAssertTrue(pomodoro.isRunning)
         XCTAssertEqual(pomodoro.clock, "5:00")
 
+        // A new length applies when the next session starts by itself, too.
+        pomodoro.length = .long
         pass(minutes: 5, pomodoro)
         XCTAssertEqual(pomodoro.phase, .focus)
-        XCTAssertFalse(pomodoro.isActive)
-        XCTAssertEqual(pomodoro.clock, "25:00")
+        XCTAssertTrue(pomodoro.isRunning)
+        XCTAssertEqual(pomodoro.clock, "50:00")
+        XCTAssertEqual(PomodoroMessage(endOf: .rest, of: pomodoro), .breakOver(nextFocusMinutes: 50))
         await fulfillment(of: [focusOver, breakOver], timeout: 2, enforceOrder: true)
     }
 
@@ -111,6 +114,16 @@ final class PomodoroTests: XCTestCase {
         pass(minutes: 120, pomodoro)
         XCTAssertFalse(pomodoro.isActive)
         await fulfillment(of: [announced], timeout: 2)
+    }
+
+    func testTheNextSessionWaitsIfTheMacSleptPastTheBreak() throws {
+        let pomodoro = try makePomodoro()
+        pomodoro.startOrPause()
+        pass(minutes: 25, pomodoro)
+        pass(minutes: 60, pomodoro)
+        XCTAssertFalse(pomodoro.isActive)
+        XCTAssertEqual(PomodoroMessage(endOf: .rest, of: pomodoro), .breakOver(nextFocusMinutes: nil))
+        XCTAssertEqual(pomodoro.finishedToday, 1)
     }
 
     func testEndResetsASessionAndABreak() throws {
@@ -181,8 +194,8 @@ final class PomodoroTests: XCTestCase {
         pomodoro.end()
         XCTAssertEqual(pomodoro.finishedToday, 0)
 
+        pomodoro.startOrPause()
         for count in 1...2 {
-            pomodoro.startOrPause()
             pass(minutes: 25, pomodoro)
             XCTAssertEqual(pomodoro.finishedToday, count)
             pass(minutes: 5, pomodoro)
@@ -212,27 +225,15 @@ final class PomodoroTests: XCTestCase {
 
     // MARK: Alerts
 
-    func testOnlyANewSessionIsAnnounced() throws {
-        let pomodoro = try makePomodoro()
-        var starts = 0
-        pomodoro.onStart = { starts += 1 }
-        for _ in 1...3 { pomodoro.startOrPause() }
-        XCTAssertEqual(starts, 1)
-    }
-
-    func testTheStartCardGoesAwayAndTheEndCardStays() async throws {
-        let alerts = PomodoroAlerts(
-            themeSettings: ThemeSettings(defaults: try makeDefaults()), startDuration: .milliseconds(100)
-        )
-        alerts.announceStart(focusMinutes: 25)
-        XCTAssertEqual(alerts.panel?.isVisible, true)
+    func testTheCardStaysUntilItIsClosed() async throws {
+        let alerts = PomodoroAlerts(themeSettings: ThemeSettings(defaults: try makeDefaults()))
+        alerts.announce(.focusOver(breakMinutes: 5, finishedToday: 1))
+        let first = try XCTUnwrap(alerts.panel)
         try await Task.sleep(for: .milliseconds(500))
-        XCTAssertNil(alerts.panel)
+        XCTAssertTrue(first.isVisible)
 
-        // Finishing while the start card is still open must not close the new one with it.
-        alerts.announceStart(focusMinutes: 1)
-        alerts.announceEnd(of: .focus, breakMinutes: 5, finishedToday: 1)
-        try await Task.sleep(for: .milliseconds(500))
+        alerts.announce(.breakOver(nextFocusMinutes: 25))
+        XCTAssertFalse(first.isVisible, "only the latest card shows")
         XCTAssertEqual(alerts.panel?.isVisible, true)
         alerts.close()
         XCTAssertNil(alerts.panel)
@@ -313,8 +314,8 @@ final class PomodoroTests: XCTestCase {
         // The card must neither close nor cover the popover.
         let alerts = PomodoroAlerts(themeSettings: ThemeSettings(defaults: try makeDefaults()))
         alerts.popoverFrame = { [weak controller] in controller?.popoverFrame }
-        pomodoro.onStart = {
-            alerts.announceStart(focusMinutes: 25)
+        pomodoro.onPhaseEnd = {
+            alerts.announce(PomodoroMessage(endOf: $0, of: pomodoro))
             XCTAssertEqual(alerts.panel?.frame.intersects(window.frame), false)
         }
         defer { alerts.close() }

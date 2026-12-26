@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// Tells the user that a session has started or that a session or a break is over.
+/// Tells the user that a session or a break is over.
 ///
-/// The app shows its own card instead of a macOS notification. Do Not Disturb would silence that at the
-/// start, and at the end it would disappear after five seconds, which is easy to miss.
+/// The app shows its own card instead of a macOS notification. That would disappear after
+/// five seconds, which is easy to miss, and Do Not Disturb would silence it.
 @MainActor
 final class PomodoroAlerts {
     /// Called when the user clicks the card.
@@ -14,31 +14,18 @@ final class PomodoroAlerts {
 
     private(set) var panel: FloatingPanel?
     private let themeSettings: ThemeSettings
-    private let startDuration: Duration
-    private var closeTask: Task<Void, Never>?
 
-    init(themeSettings: ThemeSettings, startDuration: Duration = .seconds(5)) {
+    init(themeSettings: ThemeSettings) {
         self.themeSettings = themeSettings
-        self.startDuration = startDuration
-    }
-
-    func announceStart(focusMinutes: Int) {
-        show(.started(focusMinutes: focusMinutes))
-        closeTask = Task { [weak self, startDuration] in
-            try? await Task.sleep(for: startDuration)
-            guard !Task.isCancelled else { return }
-            self?.close()
-        }
     }
 
     /// Stays until the user closes it or the timer moves on.
-    func announceEnd(of phase: PomodoroPhase, breakMinutes: Int, finishedToday: Int) {
+    func announce(_ message: PomodoroMessage) {
         SoundPlayer().play(.timerEnd)
-        show(phase == .focus ? .focusOver(breakMinutes: breakMinutes, finishedToday: finishedToday) : .breakOver)
+        show(message)
     }
 
     func close() {
-        closeTask?.cancel()
         panel?.close()
         panel = nil
     }

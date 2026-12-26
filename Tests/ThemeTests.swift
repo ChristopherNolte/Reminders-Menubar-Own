@@ -195,8 +195,8 @@ final class ThemeTests: XCTestCase {
                 )
                 try quickAdd.write(to: url.appending(path: "\(name)-quick-add.png"))
                 let messages: [(String, PomodoroMessage)] = [
-                    ("started", .started(focusMinutes: 25)),
-                    ("focus-over", .focusOver(breakMinutes: 5, finishedToday: 3)), ("break-over", .breakOver),
+                    ("focus-over", .focusOver(breakMinutes: 5, finishedToday: 3)), ("break-over", .breakOver(nextFocusMinutes: 25)),
+                    ("waiting", .breakOver(nextFocusMinutes: nil)),
                 ]
                 for (message, content) in messages {
                     let card = try snapshot(

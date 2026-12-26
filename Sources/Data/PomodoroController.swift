@@ -39,7 +39,7 @@ enum PomodoroPhase: Sendable {
     var name: String { self == .focus ? "Focus" : "Break" }
 }
 
-/// The timer. A break starts by itself after each focus session, and then the timer waits for the user.
+/// The timer. Focus sessions and breaks follow each other by themselves until the user ends them.
 @MainActor
 @Observable
 final class PomodoroController {
@@ -68,11 +68,11 @@ final class PomodoroController {
     }
 
     let focus: FocusSwitcher
-    /// Called when a new session starts, but not when a paused one resumes.
+    /// Called when the user starts a session, but not when a paused one resumes.
     @ObservationIgnored var onStart: () -> Void = {}
     /// Called when the user ends a session or a break early.
     @ObservationIgnored var onEnd: () -> Void = {}
-    /// Called with the phase that is over.
+    /// Called with the phase that is over, once the next one runs.
     @ObservationIgnored var onPhaseEnd: (PomodoroPhase) -> Void = { _ in }
 
     /// Called when the shortcuts for Do Not Disturb have been added.
@@ -81,6 +81,9 @@ final class PomodoroController {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var tickTask: Task<Void, Never>?
+
+    /// After a longer sleep the user may not be back yet, so the next session waits for them.
+    private static let latestRollover: TimeInterval = 60
 
     private static let lengthKey = "pomodoro.length"
     private static let finishedCountKey = "pomodoro.finishedCount"
@@ -143,9 +146,7 @@ final class PomodoroController {
         currentDate = now()
         switch status {
         case .ready:
-            sessionLength = length
-            phase = .focus
-            status = .running(until: currentDate + duration(of: .focus))
+            startSession()
             onStart()
         case .running(let end):
             let timeLeft = end.timeIntervalSince(currentDate)
@@ -157,6 +158,12 @@ final class PomodoroController {
         }
         switchFocus()
         scheduleTick()
+    }
+
+    private func startSession() {
+        sessionLength = length
+        phase = .focus
+        status = .running(until: currentDate + duration(of: .focus))
     }
 
     /// Ends the session or the break, back to a full clock.
@@ -206,6 +213,8 @@ final class PomodoroController {
         if phase == .focus, breakEnd > currentDate {
             phase = .rest
             status = .running(until: breakEnd)
+        } else if phase == .rest, currentDate.timeIntervalSince(end) <= Self.latestRollover {
+            startSession()
         } else {
             // Also when the Mac slept through the whole break: only the latest news matters.
             finished = .rest

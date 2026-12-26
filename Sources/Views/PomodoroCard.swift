@@ -1,13 +1,20 @@
 import SwiftUI
 
 enum PomodoroMessage: Equatable {
-    case started(focusMinutes: Int)
     case focusOver(breakMinutes: Int, finishedToday: Int)
-    case breakOver
+    /// Without minutes, the next session waits for the user.
+    case breakOver(nextFocusMinutes: Int?)
+
+    @MainActor
+    init(endOf phase: PomodoroPhase, of pomodoro: PomodoroController) {
+        self = switch phase {
+        case .focus: .focusOver(breakMinutes: pomodoro.breakMinutes, finishedToday: pomodoro.finishedToday)
+        case .rest: .breakOver(nextFocusMinutes: pomodoro.isRunning ? pomodoro.focusMinutes : nil)
+        }
+    }
 
     var title: String {
         switch self {
-        case .started: "Pomodoro started"
         case .focusOver: "Pomodoro finished"
         case .breakOver: "Break's over"
         }
@@ -15,15 +22,14 @@ enum PomodoroMessage: Equatable {
 
     var detail: String {
         switch self {
-        case .started(let minutes): "Focus for \(minutes) \(minutes == 1 ? "minute" : "minutes")."
         case .focusOver(let minutes, let count): "That's \(count) today. Your \(minutes)-minute break has started."
+        case .breakOver(let minutes?): "Your next pomodoro has started. Focus for \(minutes) min."
         case .breakOver: "Click to open the timer when you're ready for the next one."
         }
     }
 
     var symbol: String {
         switch self {
-        case .started: "play.circle"
         case .focusOver: "cup.and.saucer"
         case .breakOver: "bell"
         }
