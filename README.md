@@ -18,7 +18,7 @@
 - **Lists**: Switch lists with tabs, which you can drag into your own order. The title filters by Today, Scheduled or Completed.
 - **Quick add**: Press `⌃⌥R` in any app, type and press Return. You can choose another shortcut.
 - **Times in the title**: "Call the bank tomorrow 9am" or "Take out the bread in 30m" sets the due time and a notification.
-- **Pomodoro timer**: Focus and break times of your choice, with the time left in the menu bar. It can turn on Do Not Disturb while you focus.
+- **Pomodoro timer**: Focus and break times of your choice, with the time left in the menu bar and a count of today's pomodoros. It can turn on Do Not Disturb while you focus.
 - **Progress bar**: Fills up as you finish a list, with a sound and a small celebration.
 - **Styles**: Clear, Classic and Art Nouveau, with six color schemes for the last two, in light and dark.
 
@@ -57,7 +57,7 @@ Debug builds show sample reminders and never touch your own. Release builds use 
 
 | Path | Contents |
 | --- | --- |
-| `Sources/App` | Menu bar icon, windows, sounds and notifications |
+| `Sources/App` | Menu bar icon, windows, sounds and timer cards |
 | `Sources/Data` | Reminders, timer, quick add and updates |
 | `Sources/Theme`, `Sources/Views` | Styles and screens |
 | `Tests` | Unit tests and theme pictures |

@@ -1,59 +1,64 @@
 import AppKit
-import UserNotifications
+import SwiftUI
 
-/// Tells the user that a session or a break is over, with a sound and a notification.
+/// Tells the user that a session or a break is over.
+///
+/// The app shows its own card instead of a macOS notification. That would disappear after
+/// five seconds, which is easy to miss, and Do Not Disturb would silence it.
 @MainActor
-final class PomodoroAlerts: NSObject, UNUserNotificationCenterDelegate {
-    /// Called when the user clicks a notification.
+final class PomodoroAlerts {
+    /// Called when the user clicks the card.
     var onOpen: () -> Void = {}
+    /// Where the open popover is, so the card doesn't cover it.
+    var popoverFrame: () -> CGRect? = { nil }
 
-    private static let requestID = "pomodoro"
+    private(set) var panel: FloatingPanel?
+    private let themeSettings: ThemeSettings
 
-    override init() {
-        super.init()
-        UNUserNotificationCenter.current().delegate = self
+    init(themeSettings: ThemeSettings) {
+        self.themeSettings = themeSettings
     }
 
-    /// macOS asks only the first time.
-    func requestPermission() {
-        // Without the permission the sound still plays, so there is nothing to handle.
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert]) { @Sendable _, _ in }
-    }
-
-    func announceEnd(of phase: PomodoroPhase, breakMinutes: Int) {
-        // Played by the app rather than the notification, so it doesn't depend on the permission.
+    /// Stays until the user closes it or the timer moves on.
+    func announce(_ message: PomodoroMessage) {
         SoundPlayer().play(.timerEnd)
-
-        let content = UNMutableNotificationContent()
-        switch phase {
-        case .focus:
-            content.title = "Time for a break"
-            content.body = "Your \(breakMinutes)-minute break has started."
-        case .rest:
-            content.title = "Break's over"
-            content.body = "Click to start the next focus session when you're ready."
-        }
-        // The same identifier each time, so old alerts don't pile up.
-        UNUserNotificationCenter.current().add(
-            UNNotificationRequest(identifier: Self.requestID, content: content, trigger: nil)
-        )
+        show(message)
     }
 
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        willPresent notification: UNNotification,
-        withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
-    ) {
-        // Shown even while the popover is open.
-        completionHandler([.banner, .list])
+    func close() {
+        panel?.close()
+        panel = nil
     }
 
-    nonisolated func userNotificationCenter(
-        _ center: UNUserNotificationCenter,
-        didReceive response: UNNotificationResponse,
-        withCompletionHandler completionHandler: @escaping () -> Void
-    ) {
-        Task { @MainActor in onOpen() }
-        completionHandler()
+    private func show(_ message: PomodoroMessage) {
+        close()
+        let size = PomodoroCard.size(for: themeSettings.style)
+        let panel = FloatingPanel(title: "Pomodoro", size: size, content: PomodoroCard(
+            message: message, themeSettings: themeSettings,
+            onOpen: { [weak self] in
+                self?.close()
+                self?.onOpen()
+            },
+            onClose: { [weak self] in self?.close() }
+        ))
+        panel.appearance = themeSettings.appearance.appKitAppearance
+        // Over full-screen apps too.
+        panel.level = .statusBar
+        let area = NSScreen.main?.visibleFrame ?? .zero
+        panel.setFrameOrigin(Self.origin(for: size, in: area, avoiding: popoverFrame()))
+        self.panel = panel
+        panel.orderFrontRegardless()
+        NSAccessibility.post(element: panel, notification: .announcementRequested, userInfo: [
+            .announcement: "\(message.title). \(message.detail)",
+            .priority: NSAccessibilityPriorityLevel.high.rawValue,
+        ])
+    }
+
+    /// In the top right corner, or to the left of the popover if that is in the way.
+    static func origin(for size: CGSize, in area: CGRect, avoiding popover: CGRect?) -> CGPoint {
+        let margin = 12.0
+        let corner = CGPoint(x: area.maxX - size.width - margin, y: area.maxY - size.height - margin)
+        guard let popover, popover.intersects(CGRect(origin: corner, size: size)) else { return corner }
+        return CGPoint(x: max(area.minX + margin, popover.minX - size.width - margin), y: corner.y)
     }
 }

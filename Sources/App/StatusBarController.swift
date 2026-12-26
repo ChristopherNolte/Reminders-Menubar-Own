@@ -156,6 +156,10 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         }
     }
 
+    var popoverFrame: CGRect? {
+        popover.isShown ? popover.contentViewController?.view.window?.frame : nil
+    }
+
     func showPopover() {
         guard !popover.isShown, let button = statusItem.button, let anchor = popoverAnchor.contentView else { return }
         refresh()

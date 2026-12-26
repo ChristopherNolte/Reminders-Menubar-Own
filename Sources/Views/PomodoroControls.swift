@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// The timer in the footer: one pill that starts, pauses and resumes, and End while a session is under way.
+/// The timer in the footer: today's count, one pill that starts, pauses and resumes, and End while a session is under way.
 struct PomodoroControls: View {
     let pomodoro: PomodoroController
     @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 4) {
+            counter
             // On the left, so the pill stays under the pointer when End appears.
             if pomodoro.isActive {
                 Button(action: pomodoro.end) {
@@ -28,6 +29,22 @@ struct PomodoroControls: View {
                 .accessibilityValue("\(pomodoro.clock) left")
         }
         .fixedSize()
+    }
+
+    /// Today's finished sessions.
+    private var counter: some View {
+        let count = pomodoro.finishedToday
+        let summary = "\(count) \(count == 1 ? "pomodoro" : "pomodoros") finished today"
+        return HStack(spacing: 3) {
+            Image(systemName: "timer").font(.system(size: 11))
+            Text("\(count)").font(.system(size: 12)).monospacedDigit()
+        }
+        .foregroundStyle(theme.palette.inkMuted.color)
+        .padding(.trailing, 4)
+        .contentShape(.rect)
+        .help(summary)
+        .accessibilityElement()
+        .accessibilityLabel(summary)
     }
 
     private var pill: some View {

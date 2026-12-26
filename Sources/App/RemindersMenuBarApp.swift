@@ -18,7 +18,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
     private var quickAddController: QuickAddController?
     private let pomodoro = PomodoroController(focus: FocusSwitcher())
-    private let alerts = PomodoroAlerts()
     private let updater = Updater()
     private let sounds = SoundPlayer()
 
@@ -33,7 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quickAddController = QuickAddController(model: model, themeSettings: themeSettings)
         quickAddController?.startListening()
         updater.onInstalled = { AppRelauncher.relaunch() }
-        connectAlerts()
+        connectAlerts(PomodoroAlerts(themeSettings: themeSettings))
         // Still on only if the app crashed during a session.
         pomodoro.focus.turn(on: false)
         Task { await pomodoro.focus.check() }
@@ -52,14 +51,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
-    private func connectAlerts() {
-        pomodoro.onStart = { [alerts] in alerts.requestPermission() }
-        pomodoro.onPhaseEnd = { [alerts, pomodoro] phase in
-            alerts.announceEnd(of: phase, breakMinutes: pomodoro.breakMinutes)
+    private func connectAlerts(_ alerts: PomodoroAlerts) {
+        pomodoro.onStart = { alerts.close() }
+        pomodoro.onEnd = { alerts.close() }
+        pomodoro.onPhaseEnd = { [unowned pomodoro] phase in
+            alerts.announce(PomodoroMessage(endOf: phase, of: pomodoro))
         }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(dayChanged), name: .NSCalendarDayChanged, object: nil
+        )
         // Shortcuts is in front by then, so come back to show that it worked.
         pomodoro.onFocusReady = { [weak self] in self?.statusBarController?.showPopover() }
         alerts.onOpen = { [weak self] in self?.statusBarController?.showPopover() }
+        alerts.popoverFrame = { [weak self] in self?.statusBarController?.popoverFrame }
+    }
+
+    /// Doesn't always arrive on the main thread.
+    @objc nonisolated private func dayChanged() {
+        Task { @MainActor in pomodoro.dayChanged() }
     }
 
     private static func makeDataSource() -> any RemindersDataSource {
