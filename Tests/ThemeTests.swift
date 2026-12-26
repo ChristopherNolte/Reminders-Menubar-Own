@@ -169,6 +169,10 @@ final class ThemeTests: XCTestCase {
             if screen == "edit" { model.toggleEdit(of: model.items[0]) }
             if screen == "timer" {
                 pomodoro.startOrPause()
+                clock.now += 25 * 60
+                pomodoro.advance()
+                pomodoro.end()
+                pomodoro.startOrPause()
                 clock.now += 9 * 60 + 18
                 pomodoro.advance()
             }
@@ -190,6 +194,17 @@ final class ThemeTests: XCTestCase {
                     size: QuickAddWindowView.size(for: theme.style), isDark: theme.isDark
                 )
                 try quickAdd.write(to: url.appending(path: "\(name)-quick-add.png"))
+                let messages: [(String, PomodoroMessage)] = [
+                    ("started", .started(focusMinutes: 25)),
+                    ("focus-over", .focusOver(breakMinutes: 5, finishedToday: 3)), ("break-over", .breakOver),
+                ]
+                for (message, content) in messages {
+                    let card = try snapshot(
+                        PomodoroCard(message: content, themeSettings: settings, onOpen: {}, onClose: {}),
+                        size: PomodoroCard.size(for: theme.style), isDark: theme.isDark
+                    )
+                    try card.write(to: url.appending(path: "\(name)-card-\(message).png"))
+                }
             }
         }
     }

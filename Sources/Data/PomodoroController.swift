@@ -59,10 +59,19 @@ final class PomodoroController {
     /// The length the current session started with.
     private var sessionLength = PomodoroLength.standard
     private var currentDate: Date
+    /// How many focus sessions ran to their end on the day of the latest one.
+    private var finishedCount: Int {
+        didSet { defaults.set(finishedCount, forKey: Self.finishedCountKey) }
+    }
+    private var lastFinish: Date? {
+        didSet { defaults.set(lastFinish, forKey: Self.lastFinishKey) }
+    }
 
     let focus: FocusSwitcher
-    /// Asks for permission to notify, at the moment the user can see why.
+    /// Called when a new session starts, but not when a paused one resumes.
     @ObservationIgnored var onStart: () -> Void = {}
+    /// Called when the user ends a session or a break early.
+    @ObservationIgnored var onEnd: () -> Void = {}
     /// Called with the phase that is over.
     @ObservationIgnored var onPhaseEnd: (PomodoroPhase) -> Void = { _ in }
 
@@ -74,12 +83,16 @@ final class PomodoroController {
     @ObservationIgnored private var tickTask: Task<Void, Never>?
 
     private static let lengthKey = "pomodoro.length"
+    private static let finishedCountKey = "pomodoro.finishedCount"
+    private static let lastFinishKey = "pomodoro.lastFinish"
 
     init(focus: FocusSwitcher, defaults: UserDefaults = .standard, now: @escaping () -> Date = { Date() }) {
         self.focus = focus
         self.defaults = defaults
         self.now = now
         currentDate = now()
+        finishedCount = defaults.integer(forKey: Self.finishedCountKey)
+        lastFinish = defaults.object(forKey: Self.lastFinishKey) as? Date
         length = defaults.string(forKey: Self.lengthKey).flatMap(PomodoroLength.init(name:)) ?? .standard
     }
 
@@ -108,7 +121,14 @@ final class PomodoroController {
         return "\(secondsLeft / 60):\(seconds < 10 ? "0" : "")\(seconds)"
     }
 
+    var focusMinutes: Int { sessionLength.focusMinutes }
     var breakMinutes: Int { sessionLength.breakMinutes }
+
+    /// Focus sessions that ran to their end today. Ones ended early don't count.
+    var finishedToday: Int {
+        guard let lastFinish, Calendar.current.isDate(lastFinish, inSameDayAs: currentDate) else { return 0 }
+        return finishedCount
+    }
 
     /// How much of the phase is over, from 0 to 1.
     var elapsedFraction: Double {
@@ -145,6 +165,7 @@ final class PomodoroController {
         phase = .focus
         switchFocus()
         scheduleTick()
+        onEnd()
     }
 
     func setFocusEnabled(_ isEnabled: Bool) async {
@@ -165,6 +186,9 @@ final class PomodoroController {
 
     // MARK: Time
 
+    /// Starts today's count afresh at midnight, when the clock may not be ticking.
+    func dayChanged() { currentDate = now() }
+
     /// Moves the clock on, and into the next phase when this one is over.
     func advance() {
         guard case .running(let end) = status else { return }
@@ -176,6 +200,7 @@ final class PomodoroController {
     }
 
     private func finishPhase(at end: Date) {
+        if phase == .focus { countSession(finishedAt: end) }
         var finished = phase
         let breakEnd = end + duration(of: .rest)
         if phase == .focus, breakEnd > currentDate {
@@ -187,12 +212,14 @@ final class PomodoroController {
             phase = .focus
             status = .ready
         }
-        // Do Not Disturb would silence the alert, so it has to be off first.
-        let switching = switchFocus()
-        Task {
-            await switching.value
-            onPhaseEnd(finished)
-        }
+        switchFocus()
+        onPhaseEnd(finished)
+    }
+
+    private func countSession(finishedAt end: Date) {
+        let isSameDay = lastFinish.map { Calendar.current.isDate($0, inSameDayAs: end) } ?? false
+        finishedCount = isSameDay ? finishedCount + 1 : 1
+        lastFinish = end
     }
 
     /// The end is a date, not a count of ticks, so late ticks and sleep don't make the timer drift.
@@ -208,8 +235,7 @@ final class PomodoroController {
         }
     }
 
-    @discardableResult
-    private func switchFocus() -> Task<Void, Never> {
+    private func switchFocus() {
         focus.turn(on: isRunning && phase == .focus)
     }
 

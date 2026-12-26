@@ -41,7 +41,7 @@ final class QuickAddController: NSObject, NSWindowDelegate {
         Task { await model.refresh() }
 
         let size = QuickAddWindowView.size(for: themeSettings.style)
-        let panel = QuickAddPanel(size: size, content: QuickAddWindowView(
+        let panel = QuickAddPanel(title: "Quick Add", size: size, content: QuickAddWindowView(
             entry: entry, themeSettings: themeSettings, onSubmit: { [weak self] in self?.submit() }
         ))
         panel.appearance = themeSettings.appearance.appKitAppearance
@@ -85,40 +85,10 @@ final class QuickAddController: NSObject, NSWindowDelegate {
     }
 }
 
-/// A floating window without a title bar that can take the keyboard while another app is active.
-final class QuickAddPanel: NSPanel {
+/// Can take the keyboard while another app is active.
+final class QuickAddPanel: FloatingPanel {
     var onCancel: (() -> Void)?
     var onMoveChoice: ((Int) -> Void)?
-
-    private static let cornerRadius = 14.0
-
-    init(size: CGSize, content: some View) {
-        super.init(
-            contentRect: CGRect(origin: .zero, size: size), styleMask: [.borderless, .nonactivatingPanel],
-            backing: .buffered, defer: false
-        )
-        title = "Quick Add"
-        isReleasedWhenClosed = false
-        // Panels hide while their app is inactive, which is when this one is needed.
-        hidesOnDeactivate = false
-        level = .floating
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
-        isOpaque = false
-        backgroundColor = .clear
-        hasShadow = true
-
-        // Clear is translucent. The other styles cover this.
-        let material = NSVisualEffectView(frame: CGRect(origin: .zero, size: size))
-        material.material = .popover
-        material.state = .active
-        material.maskImage = Self.roundedMask
-        let host = NSHostingView(rootView: content.clipShape(.rect(cornerRadius: Self.cornerRadius)))
-        host.sizingOptions = []
-        host.frame = material.bounds
-        host.autoresizingMask = [.width, .height]
-        material.addSubview(host)
-        contentView = material
-    }
 
     override var canBecomeKey: Bool { true }
 
@@ -153,19 +123,5 @@ final class QuickAddPanel: NSPanel {
             }
         }
         super.sendEvent(event)
-    }
-
-    /// Rounds the material, and with it the window's shadow. The middle stretches.
-    private static var roundedMask: NSImage {
-        let side = 2 * cornerRadius + 1
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-            NSBezierPath(roundedRect: rect, xRadius: cornerRadius, yRadius: cornerRadius).fill()
-            return true
-        }
-        image.capInsets = NSEdgeInsets(
-            top: cornerRadius, left: cornerRadius, bottom: cornerRadius, right: cornerRadius
-        )
-        image.resizingMode = .stretch
-        return image
     }
 }

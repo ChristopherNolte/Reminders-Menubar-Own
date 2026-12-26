@@ -171,7 +171,7 @@ enum ShortcutsCommand {
         let message: String
     }
 
-    /// A shortcut that waits for input would otherwise hold back the end-of-session alert.
+    /// A shortcut that waits for input would otherwise hold back the next switch.
     private static let timeLimit: TimeInterval = 10
     private static let signingTimeLimit: TimeInterval = 40
 
