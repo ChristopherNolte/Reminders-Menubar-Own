@@ -51,10 +51,9 @@ struct PomodoroControls: View {
             Image(systemName: pomodoro.isRunning ? "pause.fill" : "play.fill")
                 .font(.system(size: 9))
                 .frame(width: 10)
-            // The symbols differ in width, and the pill keeps its size.
-            Image(systemName: pomodoro.phase == .focus ? "target" : "cup.and.saucer.fill")
-                .font(.system(size: 11))
-                .frame(width: 18)
+            if pomodoro.phase == .rest {
+                Image(systemName: "cup.and.saucer.fill").font(.system(size: 11))
+            }
             Text(pomodoro.clock).fontWeight(.semibold).monospacedDigit()
             if pomodoro.focus.isOn, pomodoro.focus.problem == nil {
                 Image(systemName: "moon.fill").font(.system(size: 9)).help("Do Not Disturb is on")
