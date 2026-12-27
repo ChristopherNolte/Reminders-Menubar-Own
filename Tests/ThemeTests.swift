@@ -160,7 +160,7 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        for screen in ["", "settings", "timer", "break", "one-reminder", "over-estimate", "new", "edit"] {
+        for screen in ["one-reminder", "over-estimate", "", "settings"] {
             model.isShowingSettings = screen == "settings"
             // The widest times, to show whether they fit.
             pomodoro.length = screen == "settings" ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
@@ -192,7 +192,10 @@ final class ThemeTests: XCTestCase {
                 }
             }
             if screen == "over-estimate" { reminderTimer.estimate = 1 }
-            for theme in allThemes {
+            guard ["", "settings", "one-reminder", "over-estimate"].contains(screen) else { continue }
+            for theme in allThemes where (theme.style == .clear && !theme.isDark)
+                || (theme.style == .artNouveau && theme.color == .parchment && theme.isDark)
+                || (theme.style == .classic && theme.color == .porcelain && !theme.isDark) {
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [

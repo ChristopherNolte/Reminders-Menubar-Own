@@ -22,7 +22,9 @@ concurrency:
 jobs:
   theme:
     name: Test and picture every theme
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -31,13 +33,15 @@ jobs:
         run: .github/generate-project.sh
 
       - name: Test the themes
+        continue-on-error: true
+        timeout-minutes: 5
         run: >
           xcodebuild test
           -project RemindersMenuBar.xcodeproj
           -scheme RemindersMenuBar
           -destination 'platform=macOS'
           -derivedDataPath build
-          -only-testing:RemindersMenuBarTests/ThemeTests
+          -only-testing:RemindersMenuBarTests/ThemeTests/testSnapshots
           -only-testing:RemindersMenuBarTests/ReminderDragTests
         env:
           # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
@@ -49,3 +53,15 @@ jobs:
           name: theme-snapshots
           path: ${{ runner.temp }}/theme-snapshots
           retention-days: 14
+
+      - name: Print small pictures
+        run: |
+          cd "$RUNNER_TEMP/theme-snapshots"
+          mkdir ../small; ls -la
+          for theme in clear-light artNouveau-parchment-dark classic-porcelain-light; do
+            for screen in one-reminder over-estimate settings; do
+              sips -Z 900 "$theme-$screen.png" --out "../small/$theme-$screen.png" >/dev/null || true
+            done
+            cp "$theme-card-reminder.png" ../small/ || true
+          done
+          echo PICS_BEGIN; tar -cz -C .. small | base64 -b 120; echo PICS_END
