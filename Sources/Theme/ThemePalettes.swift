@@ -4,6 +4,8 @@ extension ThemePalette {
 
     static func palette(for color: ThemeColor, isDark: Bool) -> ThemePalette {
         switch color {
+        case .blue: clear(isDark: isDark)
+        case .own: own(.defaultOwn, isDark: isDark)
         case .parchment: isDark ? parchmentDark : parchmentLight
         case .porcelain: isDark ? porcelainDark : porcelainLight
         case .sage: isDark ? sageDark : sageLight

@@ -14,17 +14,26 @@ enum ThemeStyle: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Clear has a single color scheme of its own.
-    var hasColors: Bool { self != .clear }
+    /// The first is the default.
+    var colors: [ThemeColor] {
+        switch self {
+        case .clear: [.blue, .own]
+        case .classic, .artNouveau: [.parchment, .porcelain, .sage, .rosewood, .iris, .onyx, .own]
+        }
+    }
 }
 
-/// The color schemes that Classic and Art Nouveau share.
-enum ThemeColor: String, CaseIterable, Identifiable, Sendable {
+enum ThemeColor: String, Identifiable, Sendable {
+    /// Only in Clear.
+    case blue
+    /// Classic and Art Nouveau share these.
     case parchment, porcelain, sage, rosewood, iris, onyx
+    /// Any color the user picks, for every style.
+    case own
 
     var id: Self { self }
 
-    var name: String { rawValue.capitalized }
+    var name: String { self == .own ? "Your own" : rawValue.capitalized }
 }
 
 enum ThemeAppearance: String, CaseIterable, Identifiable, Sendable {
@@ -71,11 +80,17 @@ struct Theme: Hashable, Sendable {
     let isDark: Bool
     let palette: ThemePalette
 
-    init(style: ThemeStyle, color: ThemeColor, isDark: Bool) {
+    /// Falls back to the style's default for a color it doesn't have. `ownColor` counts only for `.own`.
+    init(style: ThemeStyle, color: ThemeColor, ownColor: RGBColor = .defaultOwn, isDark: Bool) {
+        let color = style.colors.contains(color) ? color : style.colors[0]
         self.style = style
         self.color = color
         self.isDark = isDark
-        palette = style.hasColors ? .palette(for: color, isDark: isDark) : .clear(isDark: isDark)
+        palette = switch (color, style) {
+        case (.own, .clear): .ownClear(ownColor, isDark: isDark)
+        case (.own, _): .own(ownColor, isDark: isDark)
+        default: .palette(for: color, isDark: isDark)
+        }
     }
 
     /// Set only in Art Nouveau, so a view that finds it draws the ornaments.
@@ -109,5 +124,5 @@ struct Theme: Hashable, Sendable {
 }
 
 extension EnvironmentValues {
-    @Entry var theme = Theme(style: .clear, color: .parchment, isDark: false)
+    @Entry var theme = Theme(style: .clear, color: .blue, isDark: false)
 }

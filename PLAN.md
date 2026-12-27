@@ -1,18 +1,20 @@
 # Reminders Menu Bar — Plan & Design System
 
-A minimalist macOS menu bar app for Apple Reminders with **three styles** and **six color schemes**, all in **light and dark**.
+A minimalist macOS menu bar app for Apple Reminders with **three styles** and **six color schemes** plus any color of your own, all in **light and dark**.
 
 ## 1. Design Direction
 
 ### Skins
 
-The Look group in Settings has three short rows, and `ThemePalettes.swift` holds the exact color tokens for every combination.
+The Look group in Settings has three rows, and `ThemePalettes.swift` holds the exact color tokens for every combination.
 
 1. **Style** sets layout, type and ornament.
-   - **Clear** (default): translucent macOS panel, checkboxes take their list's color. It has one color scheme, so the Color row is hidden.
+   - **Clear** (default): translucent macOS panel, checkboxes take their list's color. Its color is blue or your own.
    - **Classic**: centered serif title, a single hairline frame, thin round checkboxes.
    - **Art Nouveau**: brass double frame, botanical flourishes, rosette checkboxes.
-2. **Color** applies to Classic and Art Nouveau, and is remembered when switching styles.
+2. **Color**: Classic and Art Nouveau share the six schemes below. Every style also offers **Your own**, which opens a picker for any color and shade in Settings. It is remembered when switching styles.
+   - The picker is part of Settings, because the macOS color panel is a separate window, and clicking in it would close the popover.
+   - `OwnColor.swift` builds a full light and dark scheme from that one color. The background takes on only a little of it. Text and icons use a darker or lighter shade where the color itself would be hard to read (WCAG AA, 4.5:1). In Clear it only replaces the blue and tints the background slightly.
 3. **Appearance**: `Auto` (follows macOS, default), `Light` or `Dark`.
 
 | Color | Light | Dark | Art Nouveau frame and flourishes |
@@ -169,6 +171,7 @@ Reminders-Menubar-Own/
 │   │   ├── RGBColor.swift              # Color math: blending, contrast
 │   │   ├── Theme.swift                 # Style, color and appearance choices, and the resolved theme
 │   │   ├── ThemePalettes.swift         # Color tokens for every scheme, light and dark
+│   │   ├── OwnColor.swift              # A full scheme from any color the user picks
 │   │   ├── ThemeSettings.swift         # Saves the choices
 │   │   ├── BadgeColors.swift           # List badge colors per theme
 │   │   ├── VectorArt.swift             # Draws SVG paths
