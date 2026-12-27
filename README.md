@@ -16,6 +16,7 @@
 
 - **Reminders**: See, add, edit, check off and delete reminders without opening the Reminders app. Changes sync both ways.
 - **Lists**: Switch lists with tabs, which you can drag into your own order. The title filters by Today, Scheduled or Completed.
+- **Your order**: Drag reminders up or down. Settings can sort them once by due date, priority, title or newest first, and you can still drag them afterwards.
 - **Quick add**: Press `⌃⌥R` in any app, type and press Return. You can choose another shortcut.
 - **Times in the title**: "Call the bank tomorrow 9am" or "Take out the bread in 30m" sets the due time and a notification.
 - **Pomodoro timer**: Focus and break times of your choice, with the time left in the menu bar and a count of today's pomodoros. A pomodoro can be for a whole list or for one reminder at a time. It can turn on Do Not Disturb while you focus.

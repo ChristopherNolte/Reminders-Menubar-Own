@@ -101,6 +101,35 @@ final class ReminderDragTests: XCTestCase {
         XCTAssertEqual(model.reorderRange(of: 0, in: model.visibleItems), 0...2)
     }
 
+    func testSortedRemindersCanBeDraggedAnywhereAndStayThere() async {
+        let model = await makeModel(["c", "a", "d", "b"].map { item($0) })
+        model.sortReminders(by: .title)
+        XCTAssertEqual(shown(model), ["a", "b", "c", "d"])
+        XCTAssertEqual(model.reorderRange(of: 0, in: model.visibleItems), 0...3)
+
+        model.moveReminder("d", to: .before("a"))
+        XCTAssertNil(model.undoableSort)
+        await model.refresh()
+        XCTAssertEqual(shown(model), ["d", "a", "b", "c"])
+        let restarted = await restart()
+        XCTAssertEqual(shown(restarted), ["d", "a", "b", "c"])
+    }
+
+    func testUndoingSortsBringsBackTheDraggedOrder() async {
+        let model = await makeModel(["c", "a", "b"].map { item($0) })
+        model.moveReminder("b", to: .before("c"))
+        model.sortReminders(by: .title)
+        model.sortReminders(by: .priority)
+        XCTAssertEqual(shown(model), ["a", "b", "c"])
+        await model.add(title: "New")
+        model.undoSort()
+        XCTAssertEqual(Array(shown(model).prefix(3)), ["b", "c", "a"])
+        XCTAssertEqual(model.visibleItems.last?.title, "New")
+        XCTAssertNil(model.undoableSort)
+        let restarted = await restart()
+        XCTAssertEqual(shown(restarted), shown(model))
+    }
+
     func testARowPassesAnotherAtItsMiddle() {
         let ids = ["a", "b", "c", "d"]
         let frames = Dictionary(uniqueKeysWithValues: ids.enumerated().map { index, id in

@@ -66,6 +66,27 @@ final class ReminderLogicTests: XCTestCase {
         XCTAssertEqual(visibleIDs(.scheduled, in: items), ["day10-9h", "day10-15h", "day10-untimed", "day11"])
     }
 
+    func testSortsPutRemindersInOrder() {
+        func item(_ title: String, due: ReminderDue?, _ priority: ReminderPriority, created: Int?) -> ReminderItem {
+            var item = self.item(title, due: due)
+            item.priority = priority
+            item.creationDate = created.map { date(day: $0) }
+            return item
+        }
+        let items = [
+            item("Task 10", due: nil, .low, created: 3),
+            item("task 2", due: due(day: 11), .none, created: 5),
+            item("Zebra", due: due(day: 11, hour: 9), .high, created: nil),
+            item("Apple", due: due(day: 8), .medium, created: 4),
+            item("Mango", due: nil, .low, created: 3),
+        ]
+        func sorted(_ sort: ReminderSort) -> [String] { sort.sorted(items, calendar: calendar).map(\.id) }
+        XCTAssertEqual(sorted(.dueDate), ["Apple", "Zebra", "task 2", "Task 10", "Mango"])
+        XCTAssertEqual(sorted(.priority), ["Zebra", "Apple", "Task 10", "Mango", "task 2"])
+        XCTAssertEqual(sorted(.title), ["Apple", "Mango", "task 2", "Task 10", "Zebra"])
+        XCTAssertEqual(sorted(.newest), ["task 2", "Apple", "Task 10", "Mango", "Zebra"])
+    }
+
     func testListFiltersWithinCategory() {
         let items = [
             item("home-today", due: due(day: 10)),

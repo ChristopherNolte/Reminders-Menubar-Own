@@ -26,6 +26,9 @@ final class RemindersViewModel {
     /// The reminder that was just deleted, while Undo shows. Apps can't bring a reminder back, so it
     /// stays in Apple Reminders until then.
     private(set) var undoableDelete: ReminderItem?
+    /// The last sort, until the user drags a reminder up or down. Then undoing it would lose that move.
+    private(set) var undoableSort: ReminderSort?
+    @ObservationIgnored private var orderBeforeSort: [ReminderItem.ID] = []
     /// Being deleted in Apple Reminders right now.
     private var deletingIDs: Set<ReminderItem.ID> = []
 
@@ -165,6 +168,27 @@ final class RemindersViewModel {
         reordered.insert(item, at: neighbor + offset)
         items = reordered
         reminderOrder.save(items)
+        undoableSort = nil
+    }
+
+    /// Rearranges the reminders of every list once. Later moves and new reminders are not sorted again.
+    func sortReminders(by sort: ReminderSort) {
+        // After several sorts in a row, Undo leads back to the user's own order.
+        if undoableSort == nil { orderBeforeSort = items.map(\.id) }
+        items = sort.sorted(items)
+        reminderOrder.save(items)
+        undoableSort = sort
+    }
+
+    func undoSort() {
+        guard undoableSort != nil else { return }
+        let places = Dictionary(zip(orderBeforeSort, 0...), uniquingKeysWith: { first, _ in first })
+        // Reminders added since the sort stay at the end.
+        items = items.filter { places[$0.id] != nil }
+            .sorted { places[$0.id, default: 0] < places[$1.id, default: 0] }
+            + items.filter { places[$0.id] == nil }
+        reminderOrder.save(items)
+        undoableSort = nil
     }
 
     /// Moves a reminder one row up or down, for VoiceOver.
