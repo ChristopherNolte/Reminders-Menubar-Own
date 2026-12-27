@@ -124,6 +124,16 @@ struct ReminderDue: Hashable, Sendable {
         return calendar.dateComponents([.year, .month, .day, .hour, .minute, .timeZone], from: date)
     }
 
+    /// Nil when neither has to come first.
+    func isBefore(_ other: ReminderDue, calendar: Calendar = .current) -> Bool? {
+        let (day, otherDay) = (calendar.startOfDay(for: date), calendar.startOfDay(for: other.date))
+        if day != otherDay { return day < otherDay }
+        // Within a day, reminders without a time come last.
+        if hasTime != other.hasTime { return hasTime }
+        if !hasTime || date == other.date { return nil }
+        return date < other.date
+    }
+
     /// "9:30 AM", "Today", "Tomorrow, 10:00 AM", "Dec 28".
     func label(now: Date, calendar: Calendar = .current, locale: Locale = .current) -> String {
         let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
@@ -175,6 +185,53 @@ struct ReminderItem: Identifiable, Hashable, Sendable {
 
     func isInGracePeriod(at now: Date) -> Bool {
         graceEnd.map { now < $0 } ?? false
+    }
+}
+
+/// A way to rearrange the reminders once. Afterwards the user can still drag them anywhere.
+enum ReminderSort: CaseIterable, Identifiable, Sendable {
+    case dueDate, priority, title, newest
+
+    var id: Self { self }
+
+    var name: String {
+        switch self {
+        case .dueDate: "Due date"
+        case .priority: "Priority"
+        case .title: "Title"
+        case .newest: "Newest first"
+        }
+    }
+
+    /// Reminders that rank equal keep their order.
+    func sorted(_ items: [ReminderItem], calendar: Calendar = .current) -> [ReminderItem] {
+        items.enumerated()
+            .sorted { a, b in
+                // `sorted` doesn't promise to be stable.
+                precedes(a.element, b.element, calendar: calendar) ?? (a.offset < b.offset)
+            }
+            .map(\.element)
+    }
+
+    /// Nil when neither has to come first.
+    private func precedes(_ a: ReminderItem, _ b: ReminderItem, calendar: Calendar) -> Bool? {
+        switch self {
+        case .dueDate:
+            if let first = a.due, let second = b.due { return first.isBefore(second, calendar: calendar) }
+            // Reminders without a date come last.
+            return (a.due == nil) == (b.due == nil) ? nil : a.due != nil
+        case .priority:
+            // The raw values count down to 1, the highest, and 0 is none.
+            let (first, second) = (a.priority.rawValue, b.priority.rawValue)
+            if first == second { return nil }
+            return first != 0 && (second == 0 || first < second)
+        case .title:
+            let order = a.title.localizedStandardCompare(b.title)
+            return order == .orderedSame ? nil : order == .orderedAscending
+        case .newest:
+            let (first, second) = (a.creationDate ?? .distantPast, b.creationDate ?? .distantPast)
+            return first == second ? nil : first > second
+        }
     }
 }
 

@@ -42,13 +42,7 @@ struct AddSettings: View {
                 ))
             }
         } label: {
-            HStack(spacing: 6) {
-                Text(chosen?.name ?? "Same as in Reminders").lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(theme.palette.inkMuted.color)
-            }
-            .settingsField()
+            SettingsMenuLabel(text: chosen?.name ?? "Same as in Reminders")
         }
         .menuStyle(.button)
         .menuIndicator(.hidden)
@@ -126,6 +120,22 @@ private struct ShortcutRecorder: View {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         if settings.isRecordingShortcut { settings.isRecordingShortcut = false }
+    }
+}
+
+/// The closed state of a menu in Settings: its current choice.
+struct SettingsMenuLabel: View {
+    let text: String
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(text).lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(theme.palette.inkMuted.color)
+        }
+        .settingsField()
     }
 }
 
