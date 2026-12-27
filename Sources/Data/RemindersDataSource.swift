@@ -23,6 +23,7 @@ enum RemindersDataSourceError: LocalizedError {
     case loadFailed
     case reminderNotFound
     case listNotFound
+    case hasSubReminders
 
     var errorDescription: String? {
         switch self {
@@ -33,6 +34,8 @@ enum RemindersDataSourceError: LocalizedError {
         case .loadFailed: "Apple Reminders didn't return your reminders. Try again in a moment."
         case .reminderNotFound: "That reminder no longer exists."
         case .listNotFound: "That list no longer exists."
+        case .hasSubReminders:
+            "macOS only lets Apple Reminders move a reminder that has sub-reminders to another list."
         }
     }
 }

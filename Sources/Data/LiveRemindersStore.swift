@@ -47,22 +47,16 @@ final class LiveRemindersStore: RemindersDataSource {
 
     func update(_ id: ReminderItem.ID, from original: ReminderDraft, to draft: ReminderDraft) async throws {
         try await ensureAccess()
-        // macOS refuses to save a parent in another list than its sub-reminders, so they move together.
-        let subIDs = draft.listID == original.listID
-            ? [] : try await reminders().filter { $0.parentID == id }.map(\.id)
+        // macOS refuses to save a parent in another list than its sub-reminders. Moving those too
+        // works, but EventKit then cuts their link to the parent, and has no way to restore it.
+        if draft.listID != original.listID, try await reminders().contains(where: { $0.parentID == id }) {
+            throw RemindersDataSourceError.hasSubReminders
+        }
         try write { store in
             let reminder = try self.reminder(id, in: store)
             if draft.listID != original.listID { reminder.calendar = try self.list(draft.listID, in: store) }
             reminder.apply(draft, replacing: original)
-            try store.save(reminder, commit: subIDs.isEmpty)
-            guard !subIDs.isEmpty else { return }
-            // After the parent, or they would lose their link to it.
-            for subID in subIDs {
-                let sub = try self.reminder(subID, in: store)
-                sub.calendar = reminder.calendar
-                try store.save(sub, commit: false)
-            }
-            try store.commit()
+            try store.save(reminder, commit: true)
         }
     }
 

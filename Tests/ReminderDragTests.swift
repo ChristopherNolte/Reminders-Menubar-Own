@@ -215,12 +215,16 @@ final class ReminderDragTests: XCTestCase {
         XCTAssertEqual(shown(model), ["b", "b1", "b2", "a", "a1", "c"])
     }
 
-    func testSubRemindersFollowTheirParentToAnotherList() async {
+    func testMovingBetweenListsWithSubReminders() async {
         let model = await makeModel([item("a"), sub("a1", of: "a"), item("b")])
         await model.moveReminder("a", toList: "studio")
-        XCTAssertEqual(model.items.map(\.listID), ["studio", "studio", "home"])
-        await model.moveReminder("a1", toList: "home")
-        XCTAssertEqual(model.items.map(\.listID), ["studio", "home", "home"])
+        XCTAssertEqual(model.changeErrorMessage, RemindersDataSourceError.hasSubReminders.localizedDescription)
+        XCTAssertEqual(model.items.map(\.listID), ["home", "home", "home"])
+        XCTAssertEqual(shown(model), ["a", "a1", "b"])
+
+        await model.moveReminder("a1", toList: "studio")
+        XCTAssertNil(model.changeErrorMessage)
+        XCTAssertEqual(model.items.map(\.listID), ["home", "studio", "home"])
         XCTAssertEqual(model.items.map(\.parentID), [nil, nil, nil], "It left its parent")
     }
 

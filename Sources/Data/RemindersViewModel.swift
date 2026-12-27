@@ -235,7 +235,7 @@ final class RemindersViewModel {
         moveReminder(id, to: up ? .before(blocks[target][0].id) : .after(blocks[target][0].id))
     }
 
-    /// Moves a reminder to another list with its sub-reminders, and changes nothing else about them.
+    /// Moves a reminder to another list, and changes nothing else about it.
     func moveReminder(_ id: ReminderItem.ID, toList listID: ReminderList.ID) async {
         guard let index = items.firstIndex(where: { $0.id == id }), items[index].listID != listID,
               lists.contains(where: { $0.id == listID }) else { return }
@@ -245,9 +245,8 @@ final class RemindersViewModel {
         var draft = original
         draft.listID = listID
         // Show it at once. The load after saving corrects this if saving fails.
-        for index in items.indices where items[index].id == id || items[index].parentID == id {
-            items[index].listID = listID
-        }
+        // Apps can't move a reminder with sub-reminders, so that one only leads to the message.
+        if !items.contains(where: { $0.parentID == id }) { items[index].listID = listID }
         await perform { [draft] in try await self.dataSource.update(id, from: original, to: draft) }
     }
 

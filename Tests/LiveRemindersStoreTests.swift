@@ -175,7 +175,7 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertEqual([parentItem.title, subItem.title], ["Parent again", "Sub again"])
     }
 
-    func testMovingAParentTakesItsSubRemindersAlong() async throws {
+    func testMovingBetweenListsWithSubReminders() async throws {
         let other = EKCalendar(for: .reminder, eventStore: eventStore)
         other.title = "RemindersMenuBar other test"
         other.source = list.source
@@ -187,16 +187,18 @@ final class LiveRemindersStoreTests: XCTestCase {
         await model.refresh()
 
         await model.moveReminder(parent, toList: other.calendarIdentifier)
-        XCTAssertNil(model.changeErrorMessage)
-        let moved = try await live.reminders().filter { $0.listID == other.calendarIdentifier }
-        XCTAssertEqual(Set(moved.map(\.id)), [parent, sub])
-        XCTAssertEqual(moved.first { $0.id == sub }?.parentID, parent)
+        XCTAssertEqual(model.changeErrorMessage, RemindersDataSourceError.hasSubReminders.localizedDescription)
+        let kept = try await items(in: live)
+        XCTAssertEqual(Set(kept.map(\.id)), [parent, sub])
+        XCTAssertEqual(kept.first { $0.id == sub }?.parentID, parent)
 
-        await model.moveReminder(sub, toList: list.calendarIdentifier)
+        await model.moveReminder(sub, toList: other.calendarIdentifier)
         XCTAssertNil(model.changeErrorMessage)
         let left = try await onlyItem(in: live)
-        XCTAssertEqual(left.id, sub)
-        XCTAssertNil(left.parentID, "On its own in another list, it leaves its parent")
+        XCTAssertEqual(left.id, parent)
+        let moved = try await live.reminders().first { $0.id == sub }
+        XCTAssertEqual(moved?.listID, other.calendarIdentifier)
+        XCTAssertNil(moved?.parentID, "In another list, it leaves its parent")
     }
 
     func testDeletingAParentDeletesItsSubReminders() async throws {

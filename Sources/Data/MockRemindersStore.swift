@@ -58,11 +58,10 @@ final class MockRemindersStore: RemindersDataSource {
         if draft.title != original.title { items[index].title = draft.title }
         if draft.notes != original.notes { items[index].notes = draft.notes }
         if draft.listID != original.listID {
-            // On its own in another list, a sub-reminder leaves its parent.
+            if items.contains(where: { $0.parentID == id }) { throw RemindersDataSourceError.hasSubReminders }
+            items[index].listID = draft.listID
+            // In another list, a sub-reminder leaves its parent.
             items[index].parentID = nil
-            for index in items.indices where items[index].id == id || items[index].parentID == id {
-                items[index].listID = draft.listID
-            }
         }
         if draft.due != original.due { items[index].due = draft.due }
         if draft.alert != original.alert { items[index].alert = draft.alert }
