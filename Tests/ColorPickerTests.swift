@@ -54,7 +54,7 @@ final class ColorPickerTests: XCTestCase {
         // Past the corner stays at black, which must not lose the hue.
         try await drag([point(0.5, 0.5, in: shades), point(0.5, 1.2, in: shades)])
         XCTAssertEqual(settings.ownColor.hexText, "#000000")
-        try await drag([point(1, 0, in: shades)])
+        try await drag([point(0.99, 0.01, in: shades)])
         check(HSBColor(hue: 0.5, saturation: 1, brightness: 1))
 
         let saved = ThemeSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: defaultsName)))
