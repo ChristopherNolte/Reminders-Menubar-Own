@@ -22,9 +22,7 @@ concurrency:
 jobs:
   theme:
     name: Test and picture every theme
-    runs-on: macos-15-intel
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.3.app
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -32,14 +30,22 @@ jobs:
       - name: Generate the Xcode project
         run: .github/generate-project.sh
 
-      - name: Picture Settings
-        run: |
-          mkdir -p "$RUNNER_TEMP/theme-snapshots"
-          xcodebuild build-for-testing -quiet -project RemindersMenuBar.xcodeproj -scheme RemindersMenuBar -destination 'platform=macOS' -derivedDataPath build
-          for name in clear-560 clear-800 classic-560; do
-            TEST_RUNNER_SNAPSHOT_DIR="$RUNNER_TEMP/theme-snapshots" TEST_RUNNER_ONLY="$name" \
-              xcodebuild test-without-building -quiet -project RemindersMenuBar.xcodeproj -scheme RemindersMenuBar -destination 'platform=macOS' -derivedDataPath build \
-              -only-testing:RemindersMenuBarTests/ThemeTests/testSnapshots > /dev/null 2>&1 || true
-          done
-          cd "$RUNNER_TEMP/theme-snapshots"; ls
-          echo PICS_BEGIN; tar -cz -C .. theme-snapshots | base64 -b 120; echo PICS_END
+      - name: Test the themes
+        run: >
+          xcodebuild test
+          -project RemindersMenuBar.xcodeproj
+          -scheme RemindersMenuBar
+          -destination 'platform=macOS'
+          -derivedDataPath build
+          -only-testing:RemindersMenuBarTests/ThemeTests
+          -only-testing:RemindersMenuBarTests/ReminderDragTests
+        env:
+          # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
+          TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
+
+      - name: Keep pictures of every theme
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-snapshots
+          path: ${{ runner.temp }}/theme-snapshots
+          retention-days: 14
