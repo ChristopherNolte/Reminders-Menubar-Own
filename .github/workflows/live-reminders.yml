@@ -12,7 +12,11 @@ jobs:
   live:
     name: Use the real Reminders database
     # The macOS version and processor of the Mac this app is made for.
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -49,6 +53,6 @@ jobs:
           -scheme RemindersMenuBar
           -destination 'platform=macOS'
           -derivedDataPath build
-          -only-testing:RemindersMenuBarTests/LiveRemindersStoreTests
+          -only-testing:RemindersMenuBarTests/SubtaskProbeTests
         env:
           TEST_RUNNER_LIVE_REMINDERS: 1
