@@ -1,6 +1,7 @@
 import EventKit
 import ObjectiveC
 import XCTest
+@testable import RemindersMenuBar
 
 @MainActor
 final class SubtaskProbeTests: XCTestCase {
@@ -31,66 +32,118 @@ final class SubtaskProbeTests: XCTestCase {
         return object.perform(NSSelectorFromString(name))?.takeUnretainedValue() as? NSObject
     }
 
-    func testProbe() async throws {
-        print("PROBE \(ProcessInfo.processInfo.operatingSystemVersionString)")
-        XCTAssertEqual(EKEventStore.authorizationStatus(for: .reminder), .fullAccess)
-        let store = EKEventStore()
+    private var store: EKEventStore!
+    private var list: EKCalendar!
+    private var other: EKCalendar!
+
+    override func setUp() async throws {
+        store = EKEventStore()
+        list = try makeList("Subtask probe")
+        other = try makeList("Subtask other")
+    }
+
+    override func tearDown() async throws {
+        for list in [list, other] { if let list { try? store.removeCalendar(list, commit: true) } }
+    }
+
+    private func makeList(_ title: String) throws -> EKCalendar {
         let list = EKCalendar(for: .reminder, eventStore: store)
-        list.title = "Subtask probe"
+        list.title = title
         list.source = try XCTUnwrap(store.defaultCalendarForNewReminders()?.source ?? store.sources.first)
         try store.saveCalendar(list, commit: true)
-        print("PROBE source \(list.source.title) \(list.source.sourceType.rawValue)")
-        var made: [EKReminder] = []
-        for title in ["Parent", "Child"] {
+        return list
+    }
+
+    private func make() throws -> [EKReminder] {
+        try ["Parent", "Child"].map { title in
             let reminder = EKReminder(eventStore: store)
             reminder.title = title
             reminder.calendar = list
             try store.save(reminder, commit: true)
-            made.append(reminder)
+            return reminder
         }
-        let words = ["parent", "subtask", "remobject", "_reminder", "backingobject"]
-        dump("EKReminder", words)
-        let backing = get(made[0], "backingObject")
-        print("PROBE backing \(String(describing: backing.map { NSStringFromClass(Swift.type(of: $0)) }))")
-        if let backing { dump(NSStringFromClass(Swift.type(of: backing)), words) }
-        dump("REMReminder", ["parent", "subtask", "objectid"])
-        dump("REMObjectID", ["uuid", "string"])
-        dump("REMSaveRequest", ["init", "update", "save"])
-        dump("REMReminderChangeItem", ["parent", "subtask"])
-        dump("REMReminderSubtaskContextChangeItem", [])
-        dump("REMStore", ["init", "fetchreminder"])
+    }
 
-        let parent = get(get(made[0], "backingObject"), "_reminder")
-        let child = get(get(made[1], "backingObject"), "_reminder")
-        print("PROBE rem \(String(describing: parent)) \(String(describing: child))")
-        guard let parent, let child,
-              let storeType = NSClassFromString("REMStore") as? NSObject.Type,
-              let requestType = NSClassFromString("REMSaveRequest") as? NSObject.Type else { return XCTFail("missing") }
-        let remStore = get(parent, "store") ?? storeType.init()
-        let allocated = requestType.perform(NSSelectorFromString("alloc")).takeUnretainedValue() as! NSObject
-        let request = allocated.perform(NSSelectorFromString("initWithStore:"), with: remStore).takeUnretainedValue() as! NSObject
+    private func show(_ name: String, _ ids: [String]) async throws {
+        try await Task.sleep(for: .seconds(1.5))
+        let reader = EKEventStore()
+        for id in ids {
+            guard let item = reader.calendarItem(withIdentifier: id) as? EKReminder else { print("PROBE \(name) \(id) gone"); continue }
+            let parentID = get(item, "parentID")
+            print("PROBE \(name) \(item.title ?? "") \(id) list \(item.calendar.title) done \(item.isCompleted) parentID \(String(describing: parentID)) \(String(describing: parentID.map { NSStringFromClass(Swift.type(of: $0)) }))")
+        }
+    }
+
+    private func setParent(_ name: String, _ value: (EKReminder) -> NSObject?) async throws {
+        let made = try make()
+        let ids = made.map { $0.calendarItemIdentifier }
+        let parent = value(made[0])
+        print("PROBE \(name) trying \(String(describing: parent))")
+        _ = made[1].perform(NSSelectorFromString("setParentID:"), with: parent)
+        do { try store.save(made[1], commit: true) } catch { print("PROBE \(name) save \(error)") }
+        try await show(name, ids)
+        try await cascade(name, ids)
+    }
+
+    private func cascade(_ name: String, _ ids: [String]) async throws {
+        let reader = EKEventStore()
+        guard let child = reader.calendarItem(withIdentifier: ids[1]) as? EKReminder, get(child, "parentID") != nil else {
+            return print("PROBE \(name) NOT LINKED")
+        }
+        let live = LiveRemindersStore()
+        let items = try await live.reminders()
+        let item = try XCTUnwrap(items.first { $0.id == ids[0] })
+        try await live.setCompleted(true, for: ids[0]); try await show(name + " parent done", ids)
+        try await live.setCompleted(false, for: ids[0]); try await show(name + " parent reopened", ids)
+        let original = ReminderDraft(item)
+        var draft = original
+        draft.title = "Parent 2"
+        try await live.update(ids[0], from: original, to: draft); try await show(name + " parent renamed", ids)
+        draft = original
+        draft.listID = other.calendarIdentifier
+        try await live.update(ids[0], from: original, to: draft); try await show(name + " parent moved", ids)
+        var back = draft
+        back.listID = list.calendarIdentifier
+        try await live.update(ids[1], from: draft, to: back); try await show(name + " child moved back", ids)
+        try await live.delete(ids[0]); try await show(name + " parent deleted", ids)
+    }
+
+    func test1Describe() {
+        print("PROBE \(ProcessInfo.processInfo.operatingSystemVersionString)")
+        for (type, name) in [("EKReminder", "parentID"), ("EKFrozenReminderReminder", "parentID"), ("REMReminder", "parentReminderID"), ("REMReminderStorage", "parentReminderID")] {
+            let attributes = NSClassFromString(type).flatMap { class_getProperty($0, name) }.flatMap { property_getAttributes($0) }
+            print("PROBE property \(type).\(name) \(attributes.map { String(cString: $0) } ?? "none")")
+        }
+        dump("REMAccountCapabilities", ["subtask"])
+        dump("REMSaveRequest", ["account"])
+    }
+
+    func test2ParentString() async throws { try await setParent("string") { $0.calendarItemIdentifier as NSString } }
+    func test3ParentObjectID() async throws { try await setParent("objectID") { self.get(self.get($0, "backingObject"), "remObjectID") } }
+    func test4ParentUUID() async throws {
+        try await setParent("uuid") { NSUUID(uuidString: $0.calendarItemIdentifier) }
+    }
+
+    func test5SubtaskContext() async throws {
+        let made = try make()
+        let ids = made.map { $0.calendarItemIdentifier }
+        let rems = made.map { get(get($0, "backingObject"), "_reminder") }
+        func make(_ type: String, _ initializer: String, _ argument: NSObject?) throws -> NSObject {
+            let type = try XCTUnwrap(NSClassFromString(type) as? NSObject.Type)
+            let object = type.perform(NSSelectorFromString("alloc")).takeUnretainedValue() as! NSObject
+            return object.perform(NSSelectorFromString(initializer), with: argument).takeUnretainedValue() as! NSObject
+        }
+        let request = try make("REMSaveRequest", "initWithStore:", get(rems[0], "store"))
         let update = NSSelectorFromString("updateReminder:")
-        let parentChange = request.perform(update, with: parent)?.takeUnretainedValue() as? NSObject
-        let childChange = request.perform(update, with: child)?.takeUnretainedValue() as? NSObject
-        let context = get(parentChange, "subtaskContext")
-        print("PROBE context \(String(describing: context))")
-        let add = NSSelectorFromString("addReminderChangeItem:")
-        if let context, context.responds(to: add) { _ = context.perform(add, with: childChange) }
+        let changes = rems.map { request.perform(update, with: $0)?.takeUnretainedValue() as? NSObject }
+        let context = try make("REMReminderSubtaskContextChangeItem", "initWithReminderChangeItem:", changes[0])
+        _ = context.perform(NSSelectorFromString("addReminderChangeItem:"), with: changes[1])
         let save = NSSelectorFromString("saveSynchronouslyWithError:")
         typealias Save = @convention(c) (NSObject, Selector, UnsafeMutablePointer<NSError?>) -> Bool
         var error: NSError?
         let saved = unsafeBitCast(request.method(for: save), to: Save.self)(request, save, &error)
-        print("PROBE saved \(saved) \(String(describing: error))")
-        try await Task.sleep(for: .seconds(2))
-
-        let reader = EKEventStore()
-        for id in made.map(\.calendarItemIdentifier) {
-            guard let item = reader.calendarItem(withIdentifier: id) as? EKReminder else { print("PROBE gone"); continue }
-            let rem = get(get(item, "backingObject"), "_reminder")
-            let parentID = get(rem, "parentReminderID")
-            print("PROBE READ \(item.title ?? "") id \(id) parentID \(String(describing: parentID)) uuid \(String(describing: get(parentID, "uuid")))")
-            print("PROBE READ direct \(item.responds(to: NSSelectorFromString("parentID"))) \(String(describing: item.responds(to: NSSelectorFromString("parentID")) ? get(item, "parentID") : nil))")
-        }
-        try store.removeCalendar(list, commit: true)
+        print("PROBE context saved \(saved) \(String(describing: error))")
+        try await show("context", ids)
+        try await cascade("context", ids)
     }
 }
