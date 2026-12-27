@@ -1,17 +1,9 @@
 import SwiftUI
 
-/// The pages of Settings.
-enum SettingsTab: String, CaseIterable, Identifiable {
-    case look, pomodoro, reminders, general
-
-    var id: Self { self }
-    var name: String { rawValue.capitalized }
-}
-
-/// One page at a time, chosen in a row of tabs. Each change applies and saves at once, so Done only leads back.
+/// Every choice in one list, in four groups. Each change applies and saves at once, so Done only leads back.
 struct SettingsView: View {
     let settings: ThemeSettings
-    @Bindable var model: RemindersViewModel
+    let model: RemindersViewModel
     let pomodoro: PomodoroController
     let reminderTimer: ReminderTimer
     let updater: Updater
@@ -33,40 +25,43 @@ struct SettingsView: View {
                     .foregroundStyle(theme.palette.accent.color)
                     .keyboardShortcut(.cancelAction)
             }
-            SegmentedChoice(
-                title: "Settings page", choices: SettingsTab.allCases, name: \.name, selection: $model.settingsTab,
-                fillsWidth: true, marked: updateTab, markMeaning: "update available"
-            )
-
-            // Help texts can need more room than there is.
+            // There are more settings than fit at once.
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) { page }
+                VStack(alignment: .leading, spacing: 14) {
+                    SettingsGroup("Look") { LookSettings(settings: settings) }
+                    SettingsGroup("Pomodoro") { PomodoroSettings(pomodoro: pomodoro, reminderTimer: reminderTimer) }
+                    SettingsGroup("Reminders") { ReminderSettings(model: model) }
+                    SettingsGroup("General") { GeneralSettings(updater: updater) }
+                }
             }
             .scrollBounceBehavior(.basedOnSize)
-            // Otherwise a page would open as far down as the last one was scrolled.
-            .id(model.settingsTab)
-        }
-        // Here rather than on the General page, so that its tab can show that there is an update.
-        .onAppear {
-            // Settings may be reopened while an update is waiting to be installed.
-            if case .available = updater.state { return }
-            // Not `.task`, which would cancel the check when Settings closes and show that as an error.
-            Task { await updater.check() }
         }
     }
+}
 
-    @ViewBuilder
-    private var page: some View {
-        switch model.settingsTab {
-        case .look: LookSettings(settings: settings)
-        case .pomodoro: PomodoroSettings(pomodoro: pomodoro, reminderTimer: reminderTimer)
-        case .reminders: ReminderSettings(model: model)
-        case .general: GeneralSettings(updater: updater)
-        }
+/// A heading with a line beside it, and the settings that belong together below it.
+private struct SettingsGroup<Content: View>: View {
+    let title: String
+    let content: Content
+
+    @Environment(\.theme) private var theme
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
     }
 
-    private var updateTab: SettingsTab? {
-        if case .available = updater.state { .general } else { nil }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(theme.palette.accent.color)
+                    .accessibilityAddTraits(.isHeader)
+                Rectangle().fill(theme.palette.divider.color).frame(height: 1)
+            }
+            content
+        }
     }
 }
 
@@ -74,7 +69,7 @@ private struct LookSettings: View {
     @Bindable var settings: ThemeSettings
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             SettingsRow("Style") {
                 SegmentedChoice(title: "Style", choices: ThemeStyle.allCases, name: \.name, selection: $settings.style)
             }
@@ -98,7 +93,7 @@ private struct PomodoroSettings: View {
     @Bindable var reminderTimer: ReminderTimer
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             SettingsRow("Pomodoro for") {
                 SegmentedChoice(
                     title: "Pomodoro for", choices: PomodoroMode.allCases, name: \.name, selection: $reminderTimer.mode
@@ -141,7 +136,7 @@ private struct GeneralSettings: View {
     @Environment(\.theme) private var theme
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             SettingsRow("Sounds", detail: volume == 0 ? "off" : "") {
                 Image(systemName: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .font(.system(size: 11))
@@ -179,10 +174,6 @@ private struct SegmentedChoice<Choice: Identifiable & Hashable>: View {
     let choices: [Choice]
     let name: (Choice) -> String
     @Binding var selection: Choice
-    var fillsWidth = false
-    /// A choice to draw attention to with a dot.
-    var marked: Choice?
-    var markMeaning = ""
 
     @Environment(\.theme) private var theme
 
@@ -194,13 +185,7 @@ private struct SegmentedChoice<Choice: Identifiable & Hashable>: View {
                     Text(name(choice))
                         .font(.system(size: 12, weight: isSelected ? .semibold : .regular))
                         .foregroundStyle((isSelected ? theme.palette.canvas : theme.palette.inkMuted).color)
-                        .overlay(alignment: .topTrailing) {
-                            if choice == marked {
-                                Circle().fill(theme.palette.accent.color).frame(width: 6, height: 6).offset(x: 8)
-                            }
-                        }
                         .padding(.horizontal, 11)
-                        .frame(maxWidth: fillsWidth ? .infinity : nil)
                         .frame(height: 22)
                         .background(isSelected ? selectedFill : .clear, in: .rect(cornerRadius: 6))
                         .contentShape(.rect)
@@ -211,12 +196,10 @@ private struct SegmentedChoice<Choice: Identifiable & Hashable>: View {
         .padding(2)
         .background(theme.palette.input.color, in: .rect(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(theme.border.color) }
-        .fixedSize(horizontal: !fillsWidth, vertical: true)
+        .fixedSize()
         .accessibilityRepresentation {
             Picker(title, selection: $selection) {
-                ForEach(choices) { choice in
-                    Text(choice == marked ? "\(name(choice)), \(markMeaning)" : name(choice)).tag(choice)
-                }
+                ForEach(choices) { Text(name($0)).tag($0) }
             }
         }
     }

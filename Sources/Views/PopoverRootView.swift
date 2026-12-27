@@ -65,10 +65,7 @@ private struct PopoverContent: View {
                 }
                 .animation(.easeOut(duration: 0.16), value: model.undoableDelete?.id)
                 ReminderTimerBar(timer: reminderTimer)
-                FocusWarning(pomodoro: pomodoro) {
-                    model.settingsTab = .pomodoro
-                    model.isShowingSettings = true
-                }
+                FocusWarning(pomodoro: pomodoro) { model.isShowingSettings = true }
             }
             PopoverFooter(model: model, pomodoro: pomodoro, reminderTimer: reminderTimer)
         }

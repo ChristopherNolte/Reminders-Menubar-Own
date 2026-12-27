@@ -160,12 +160,10 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        let settingsScreens = Dictionary(uniqueKeysWithValues: SettingsTab.allCases.map { ("settings-\($0.rawValue)", $0) })
-        for screen in [""] + settingsScreens.keys.sorted() + ["timer", "break", "one-reminder", "over-estimate", "new", "edit"] {
-            model.isShowingSettings = settingsScreens[screen] != nil
-            if let tab = settingsScreens[screen] { model.settingsTab = tab }
+        for screen in ["", "settings", "timer", "break", "one-reminder", "over-estimate", "new", "edit"] {
+            model.isShowingSettings = screen == "settings"
             // The widest times, to show whether they fit.
-            pomodoro.length = model.isShowingSettings ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
+            pomodoro.length = screen == "settings" ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
             let updater = Updater(build: 1, releases: releases)
             await updater.check()
             model.newTitle = screen == "new" ? "Buy archival ink in 1h 30m" : ""

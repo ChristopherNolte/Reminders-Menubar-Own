@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// The page of Settings about reminders: the default list, the shortcut and sorting.
+/// The group in Settings about reminders: the default list, the shortcut and sorting.
 struct ReminderSettings: View {
     let model: RemindersViewModel
 
     private var settings: QuickAddSettings { model.quickAddSettings }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 4) {
             SettingsRow("Default list", detail: "for new reminders") { listMenu }
             SettingsRow("Quick add", detail: "from any app") { ShortcutRecorder(settings: settings) }
             if settings.isShortcutRefused {

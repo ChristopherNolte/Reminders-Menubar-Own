@@ -13,8 +13,6 @@ final class RemindersViewModel {
         didSet { if selectedListID != oldValue { filterChanged() } }
     }
     var isShowingSettings = false
-    /// Settings reopens on the page it was left on.
-    var settingsTab = SettingsTab.look
 
     /// The reminder being typed into the add field, or nil while the field is empty.
     var newReminder: ReminderDraft?
