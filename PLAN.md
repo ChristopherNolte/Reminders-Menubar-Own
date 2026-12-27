@@ -97,6 +97,10 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
 - **Times in the title**: `in 2h`, `in 30m`, `in 1h 30m` and longer spellings count from the moment of adding. `tomorrow 9am`, `today 18:00`, `9am tomorrow` and `at 18:00` name a time. `at` without a day means the next time the clock shows it, so tomorrow if it has passed today. Either way the words set the due time and a notification, and leave the title. This works in both add fields. The recognized time shows before the reminder is added, with a button that keeps the words in the title. In the add field, a date or time set by hand wins.
 - **Quick add from any app**: `⌃⌥R` opens a small window over the app in front, with the text and the list it goes to. The list starts as the default list and can be changed in its menu or with `↑` and `↓`. `Return` adds the reminder, due today, and closes the window. `Esc` discards it. Clicking elsewhere closes the window but keeps the text.
   - The shortcut can be changed in Settings. It uses Carbon's `RegisterEventHotKey`, which needs no permission. Apple documents that watching key events globally needs Accessibility access, so there is no double tap of a modifier key.
+- **Sub-reminders**: Under All and Today they show indented below their parent, as in Apple Reminders. An arrow on the parent hides them, and the app remembers that. If the parent isn't in view, for example because only the sub-reminder is due today, it is a row like any other. Scheduled and Completed go by date, so nothing is indented there.
+  - Dragging a parent up or down, or onto another list, takes its sub-reminders along. A sub-reminder can be dragged only among those of the same parent.
+  - Sorting sorts the sub-reminders of each parent among themselves. A pomodoro for one reminder goes through the visible rows from top to bottom, and skips hidden sub-reminders.
+  - Deleting a parent deletes its sub-reminders, as in Apple Reminders. Checking it off leaves them open, unlike in Apple Reminders.
 - **Reminder rows**:
   - **Checkbox only** toggles completion (`EKReminder.isCompleted`): clicking the rosette marks the reminder done (or unchecks it) without expanding the editor.
   - **Clicking the reminder text / metadata** expands a compact **inline dropdown editor directly underneath that row** (no modal popup, minimal mouse travel) with:
@@ -152,6 +156,7 @@ Reminders-Menubar-Own/
 │   │   └── PomodoroAlerts.swift        # Sound and card when a phase ends
 │   ├── Data/
 │   │   ├── ReminderModels.swift        # Sendable view models (ReminderCategory, ReminderItem, ReminderList, AlertOption)
+│   │   ├── ReminderRow.swift           # Sub-reminders under their parents
 │   │   ├── RemindersDataSource.swift   # Protocol for Live vs Mock stores
 │   │   ├── ProgressRounds.swift        # Which finished reminders the progress bar still counts
 │   │   ├── LiveRemindersStore.swift    # EventKit wrapper + .EKEventStoreChanged observer
@@ -208,7 +213,8 @@ Reminders-Menubar-Own/
   - The ad hoc app signature doesn't prove where an update comes from. CI therefore signs each archive with the key in the `UPDATE_SIGNING_KEY` repository secret, and the app checks it against `Sources/Resources/update-public-key.pem` before unpacking. If that key is lost or replaced, the next version has to be installed by hand.
   - The app also refuses an update that is not newer, or that doesn't meet its own signing requirement, because it would lose the Reminders permission.
 - **Flagged is not in v1**: Public `EventKit` does not expose Apple Reminders' native `flagged` boolean. The AppleScript route took about 11 seconds per read on macOS 15.8.5, even for a single flag. Do not store flags only in the app, because they would disagree with Reminders. Revisit if a fast supported route appears.
-- **Other details EventKit leaves out**: tags, subtasks, sections, images, the URL shown in Reminders, and "When Messaging a Person". Editing a reminder here leaves them alone. Alerts for a place are available but not offered yet; existing ones show as `Custom`.
+- **Other details EventKit leaves out**: tags, sections, images, the URL shown in Reminders, and "When Messaging a Person". Editing a reminder here leaves them alone. Alerts for a place are available but not offered yet; existing ones show as `Custom`.
+- **Sub-reminders use a private route**: Public EventKit doesn't tell which reminder is the parent. `EKReminder.parentReminderIdentifier` asks the ReminderKit object behind the reminder instead. If a macOS update removes one of the steps, every reminder shows at the left edge. If one keeps its name but changes its meaning, it could crash, so run the Live Reminders check on new macOS versions. EventKit refuses to save a parent in another list than its sub-reminders, so the app saves them together.
 - **macOS Focus**: No public API for switching Focus was found, so the app runs shortcuts with `/usr/bin/shortcuts run "<name>"` (exit code 0 on success, 1 on error). Switching both ways worked from Terminal on macOS 15.8.5; repeat the check from the signed app.
   - The shortcuts are named `Focus On` and `Focus Off`: one turns Do Not Disturb on, the other off, never a toggle. The app writes both files, signs them on the user's Mac with `shortcuts sign` (needs an iCloud account, and worked on macOS 15.8.5) and opens them one after the other, so the user only clicks **Add Shortcut** twice.
   - The user can delete them at any time, so the app checks for them at launch and when a shortcut fails. If they are missing, a line above the footer says so and leads to the setup in Settings.

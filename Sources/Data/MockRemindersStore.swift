@@ -57,7 +57,12 @@ final class MockRemindersStore: RemindersDataSource {
         let index = try index(of: id)
         if draft.title != original.title { items[index].title = draft.title }
         if draft.notes != original.notes { items[index].notes = draft.notes }
-        if draft.listID != original.listID { items[index].listID = draft.listID }
+        if draft.listID != original.listID {
+            guard items[index].parentID == nil else { throw RemindersDataSourceError.subReminderStays }
+            for index in items.indices where items[index].id == id || items[index].parentID == id {
+                items[index].listID = draft.listID
+            }
+        }
         if draft.due != original.due { items[index].due = draft.due }
         if draft.alert != original.alert { items[index].alert = draft.alert }
         if draft.repeats != original.repeats {
@@ -71,6 +76,7 @@ final class MockRemindersStore: RemindersDataSource {
     func delete(_ id: ReminderItem.ID) async throws {
         try failIfNeeded()
         items.remove(at: try index(of: id))
+        items.removeAll { $0.parentID == id }
     }
 
     /// Stands in for a move made in the Reminders app.

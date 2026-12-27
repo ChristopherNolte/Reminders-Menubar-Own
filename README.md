@@ -16,6 +16,7 @@
 
 - **Reminders**: See, add, edit, check off and delete reminders without opening the Reminders app. Changes sync both ways.
 - **Lists**: Switch lists with tabs, which you can drag into your own order. The title filters by Today, Scheduled or Completed.
+- **Sub-reminders**: Show indented under their parent. The arrow beside it hides them.
 - **Your order**: Drag reminders up or down. Settings can sort them once by due date, priority, title or newest first, and you can still drag them afterwards.
 - **Quick add**: Press `⌃⌥R` in any app, type and press Return. You can choose another shortcut.
 - **Times in the title**: "Call the bank tomorrow 9am" or "Take out the bread in 30m" sets the due time and a notification.
@@ -43,7 +44,9 @@ Your reminders stay in Apple Reminders. The app has no account and collects noth
 
 ## Limits
 
-Apple doesn't let other apps read flags, tags, subtasks, sections or images of reminders, so they don't show here. Editing a reminder leaves them alone.
+Apple doesn't let other apps read flags, tags, sections or images of reminders, so they don't show here. Editing a reminder leaves them alone.
+
+Sub-reminders show under their parent, but there is no official way to read that link. If a macOS update breaks it, they show like any other reminder. New ones have to be made in Apple Reminders.
 
 ## Build it yourself
 

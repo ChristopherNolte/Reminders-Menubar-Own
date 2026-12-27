@@ -104,9 +104,13 @@ final class RemindersViewModel {
         if case RemindersDataSourceError.accessDenied? = loadError { true } else { false }
     }
 
-    /// Leaves out what the user deleted, even before Apple Reminders knows.
+    /// Leaves out what the user deleted, even before Apple Reminders knows. Sub-reminders go with
+    /// their parent.
     private var remainingItems: [ReminderItem] {
-        items.filter { $0.id != undoableDelete?.id && !deletingIDs.contains($0.id) }
+        let deletedIDs = undoableDelete.map { deletingIDs.union([$0.id]) } ?? deletingIDs
+        return items.filter { item in
+            !deletedIDs.contains(item.id) && !(item.parentID.map(deletedIDs.contains) ?? false)
+        }
     }
 
     /// The list as it shows, with sub-reminders under their parents.
@@ -231,7 +235,7 @@ final class RemindersViewModel {
         moveReminder(id, to: up ? .before(blocks[target][0].id) : .after(blocks[target][0].id))
     }
 
-    /// Moves a reminder to another list, and changes nothing else about it.
+    /// Moves a reminder to another list with its sub-reminders, and changes nothing else about them.
     func moveReminder(_ id: ReminderItem.ID, toList listID: ReminderList.ID) async {
         guard let index = items.firstIndex(where: { $0.id == id }), items[index].listID != listID,
               lists.contains(where: { $0.id == listID }) else { return }
@@ -241,7 +245,9 @@ final class RemindersViewModel {
         var draft = original
         draft.listID = listID
         // Show it at once. The load after saving corrects this if saving fails.
-        items[index].listID = listID
+        for index in items.indices where items[index].id == id || items[index].parentID == id {
+            items[index].listID = listID
+        }
         await perform { [draft] in try await self.dataSource.update(id, from: original, to: draft) }
     }
 
