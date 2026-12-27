@@ -5,6 +5,7 @@ struct SettingsView: View {
     @Bindable var settings: ThemeSettings
     let model: RemindersViewModel
     @Bindable var pomodoro: PomodoroController
+    @Bindable var reminderTimer: ReminderTimer
     let updater: Updater
     let onDone: () -> Void
 
@@ -67,6 +68,11 @@ struct SettingsView: View {
             }
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 
+            row("Pomodoro for") {
+                SegmentedChoice(
+                    title: "Pomodoro for", choices: PomodoroMode.allCases, name: \.name, selection: $reminderTimer.mode
+                )
+            }
             row("Focus / break", detail: "minutes") {
                 SegmentedChoice(
                     title: "Focus and break minutes", choices: PomodoroLength.presets, name: \.name,
@@ -78,11 +84,11 @@ struct SettingsView: View {
                 MinutesField(title: "Break", range: PomodoroLength.breakRange, minutes: $pomodoro.length.breakMinutes)
                     .padding(.leading, 8)
             }
-            row("Do Not Disturb", detail: "during focus") {
+            row("Do Not Disturb", detail: "during Pomodoro") {
                 if pomodoro.focus.isChecking {
                     ProgressView().controlSize(.small)
                 }
-                Toggle("Do Not Disturb during focus", isOn: Binding(
+                Toggle("Do Not Disturb during Pomodoro", isOn: Binding(
                     get: { pomodoro.focus.isEnabled },
                     set: { isEnabled in Task { await pomodoro.setFocusEnabled(isEnabled) } }
                 ))

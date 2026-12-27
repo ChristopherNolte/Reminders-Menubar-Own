@@ -22,9 +22,10 @@ final class EmptySpaceClickTests: XCTestCase {
             styleMask: [.titled, .nonactivatingPanel], backing: .buffered, defer: false
         )
         window.isReleasedWhenClosed = false
+        let pomodoro = PomodoroController(focus: FocusSwitcher())
         window.contentView = NSHostingView(rootView: PopoverRootView(
-            model: model, themeSettings: ThemeSettings(),
-            pomodoro: PomodoroController(focus: FocusSwitcher()), updater: Updater()
+            model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro,
+            reminderTimer: ReminderTimer(model: model, pomodoro: pomodoro), updater: Updater()
         ).frame(width: size.width, height: size.height))
         window.hidesOnDeactivate = false
         window.makeKeyAndOrderFront(nil)

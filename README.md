@@ -19,7 +19,7 @@
 - **Your order**: Drag reminders up or down. Settings can sort them once by due date, priority, title or newest first, and you can still drag them afterwards.
 - **Quick add**: Press `⌃⌥R` in any app, type and press Return. You can choose another shortcut.
 - **Times in the title**: "Call the bank tomorrow 9am" or "Take out the bread in 30m" sets the due time and a notification.
-- **Pomodoro timer**: Focus and break times of your choice, with the time left in the menu bar and a count of today's pomodoros. It can turn on Do Not Disturb while you focus.
+- **Pomodoro timer**: Focus and break times of your choice, with the time left in the menu bar and a count of today's pomodoros. A pomodoro can be for a whole list or for one reminder at a time. It can turn on Do Not Disturb while you focus.
 - **Progress bar**: Fills up as you finish a list, with a sound and a small celebration.
 - **Styles**: Clear, Classic and Art Nouveau, with six color schemes for the last two, in light and dark.
 
