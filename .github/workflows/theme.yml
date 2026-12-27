@@ -37,14 +37,15 @@ jobs:
           -scheme RemindersMenuBar
           -destination 'platform=macOS'
           -derivedDataPath build
-          -only-testing:RemindersMenuBarTests/ThemeTests/testSnapshots
+          -only-testing:RemindersMenuBarTests/ThemeTests
+          -only-testing:RemindersMenuBarTests/ReminderDragTests
         env:
           # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
           TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
 
-      - name: Print small pictures
-        if: always()
-        run: |
-          cd "$RUNNER_TEMP/theme-snapshots"; mkdir ../small
-          for f in *.png; do sips -s format jpeg -s formatOptions 75 -Z 700 "$f" --out "../small/${f%.png}.jpg" > /dev/null; done
-          echo PICS_BEGIN; tar cz -C ../small . | base64 -b 200; echo PICS_END
+      - name: Keep pictures of every theme
+        uses: actions/upload-artifact@v4
+        with:
+          name: theme-snapshots
+          path: ${{ runner.temp }}/theme-snapshots
+          retention-days: 14
