@@ -193,8 +193,10 @@ final class LiveRemindersStoreTests: XCTestCase {
         XCTAssertEqual(moved.first { $0.id == sub }?.parentID, parent)
 
         await model.moveReminder(sub, toList: list.calendarIdentifier)
-        XCTAssertEqual(model.changeErrorMessage, RemindersDataSourceError.subReminderStays.localizedDescription)
-        XCTAssertEqual(model.items.first { $0.id == sub }?.listID, other.calendarIdentifier)
+        XCTAssertNil(model.changeErrorMessage)
+        let left = try await onlyItem(in: live)
+        XCTAssertEqual(left.id, sub)
+        XCTAssertNil(left.parentID, "On its own in another list, it leaves its parent")
     }
 
     func testDeletingAParentDeletesItsSubReminders() async throws {

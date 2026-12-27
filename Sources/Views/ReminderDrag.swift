@@ -54,8 +54,6 @@ final class ReminderDrag {
     private func findTarget(in model: RemindersViewModel) -> Target? {
         guard let item else { return nil }
         if isOverTabs {
-            // Apple Reminders keeps a sub-reminder in the list of its parent.
-            guard item.parentID == nil else { return nil }
             let list = model.lists.first { list in
                 tabFrames[list.id].map { $0.minX <= pointer.x && pointer.x < $0.maxX } ?? false
             }

@@ -215,20 +215,13 @@ final class ReminderDragTests: XCTestCase {
         XCTAssertEqual(shown(model), ["b", "b1", "b2", "a", "a1", "c"])
     }
 
-    func testSubRemindersFollowTheirParentToAnotherList() async throws {
+    func testSubRemindersFollowTheirParentToAnotherList() async {
         let model = await makeModel([item("a"), sub("a1", of: "a"), item("b")])
-        let drag = try await show(model)
-        let studio = try center(drag.tabFrames["studio"])
-        let start = try center(drag.gripFrames["a1"])
-        try await press(start, dragTo: studio)
-        XCTAssertNil(drag.target, "A sub-reminder can't leave its parent")
-        try await release(studio)
-
         await model.moveReminder("a", toList: "studio")
         XCTAssertEqual(model.items.map(\.listID), ["studio", "studio", "home"])
         await model.moveReminder("a1", toList: "home")
-        XCTAssertNotNil(model.changeErrorMessage)
-        XCTAssertEqual(model.items.map(\.listID), ["studio", "studio", "home"])
+        XCTAssertEqual(model.items.map(\.listID), ["studio", "home", "home"])
+        XCTAssertEqual(model.items.map(\.parentID), [nil, nil, nil], "It left its parent")
     }
 
     func testDeletingAReminderHidesItsSubRemindersUntilUndo() async {
