@@ -22,7 +22,9 @@ concurrency:
 jobs:
   theme:
     name: Test and picture every theme
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -49,3 +51,15 @@ jobs:
           name: theme-snapshots
           path: ${{ runner.temp }}/theme-snapshots
           retention-days: 14
+
+      - name: Print small pictures
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/theme-snapshots"
+          mkdir ../small; ls
+          for theme in clear-light artNouveau-parchment-dark classic-porcelain-light; do
+            for screen in look pomodoro reminders general; do
+              sips -Z 1120 "$theme-settings-$screen.png" --out "../small/$theme-$screen.png" >/dev/null || true
+            done
+          done
+          echo PICS_BEGIN; tar -cz -C .. small | base64 -b 120; echo PICS_END
