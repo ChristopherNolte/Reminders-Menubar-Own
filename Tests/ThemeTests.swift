@@ -88,7 +88,7 @@ final class ThemeTests: XCTestCase {
     }
 
     func testTextIsReadableWithAnyOwnColor() {
-        for color in sampledColors {
+        for color in sampledColors.map(\.rgb) {
             for style in ThemeStyle.allCases {
                 for isDark in [false, true] {
                     let palette = Theme(style: style, color: .own, ownColor: color, isDark: isDark).palette
@@ -114,7 +114,7 @@ final class ThemeTests: XCTestCase {
     }
 
     func testPickerAndHexCodesKeepTheColor() {
-        for color in sampledColors {
+        for color in sampledColors.map(\.rgb) {
             XCTAssertEqual(HSBColor(color).rgb.hexText, color.hexText)
             XCTAssertEqual(RGBColor(hexText: color.hexText)?.hexText, color.hexText)
         }
@@ -124,10 +124,10 @@ final class ThemeTests: XCTestCase {
     }
 
     /// Evenly through the whole picker, including black, white and greys.
-    private var sampledColors: [RGBColor] {
+    private var sampledColors: [HSBColor] {
         stride(from: 0.0, to: 1, by: 1.0 / 12).flatMap { hue in
             [0, 0.25, 0.6, 1].flatMap { saturation in
-                [0, 0.25, 0.5, 0.75, 1].map { HSBColor(hue: hue, saturation: saturation, brightness: $0).rgb }
+                [0, 0.25, 0.5, 0.75, 1].map { HSBColor(hue: hue, saturation: saturation, brightness: $0) }
             }
         }
     }
