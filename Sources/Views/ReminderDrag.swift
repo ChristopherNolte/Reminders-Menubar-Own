@@ -61,25 +61,26 @@ final class ReminderDrag {
         }
         // A little room around the list, so that the ends are easy to reach.
         guard listFrame.insetBy(dx: -30, dy: -8).contains(pointer) else { return nil }
-        let visible = model.visibleItems
-        guard let index = visible.firstIndex(where: { $0.id == item.id }) else { return nil }
-        return Self.place(
-            of: index, among: visible.map(\.id), within: model.reorderRange(of: index, in: visible),
-            frames: rowFrames, y: pointer.y
-        ).map(Target.place)
+        let blocks = model.reorderBlocks(of: item.id).map { $0.map(\.id) }
+        return Self.place(of: item.id, among: blocks, frames: rowFrames, y: pointer.y).map(Target.place)
     }
 
-    /// Where the row at `index` lands when dropped at `y`: past every row whose middle it passed.
-    /// Nil if it would stay where it is. Rows scrolled out of view have no frame.
+    /// Where a reminder lands when dropped at `y`: past every block whose middle it passed. A block is
+    /// a row with its sub-reminders. Nil if it would stay where it is. Rows scrolled out of view have
+    /// no frame.
     static func place(
-        of index: Int, among ids: [ReminderItem.ID], within range: ClosedRange<Int>,
-        frames: [ReminderItem.ID: CGRect], y: Double
+        of id: ReminderItem.ID, among blocks: [[ReminderItem.ID]], frames: [ReminderItem.ID: CGRect], y: Double
     ) -> ReminderPlace? {
-        let shown = range.filter { frames[ids[$0]] != nil }
-        guard let last = shown.last else { return nil }
-        let gap = shown.first { y < frames[ids[$0], default: .zero].midY } ?? last + 1
-        if gap < index { return .before(ids[gap]) }
-        if gap > index + 1 { return .after(ids[gap - 1]) }
+        guard let index = blocks.firstIndex(where: { $0.first == id }) else { return nil }
+        let middles = blocks.map { block -> Double? in
+            let shown = block.compactMap { frames[$0] }
+            return shown.dropFirst().reduce(shown.first) { $0?.union($1) }?.midY
+        }
+        guard let last = middles.lastIndex(where: { $0 != nil }) else { return nil }
+        let gap = middles.firstIndex { $0.map { y < $0 } ?? false } ?? last + 1
+        if gap < index { return blocks[gap].first.map(ReminderPlace.before) }
+        // The line shows under the last sub-reminder.
+        if gap > index + 1 { return blocks[gap - 1].last.map(ReminderPlace.after) }
         return nil
     }
 }

@@ -16,6 +16,14 @@ struct ReminderRowView: View {
     let onHoverTitle: (Bool) -> Void
     /// Moves the row up or down by one, for VoiceOver.
     let onMove: (_ up: Bool) -> Void
+    /// Whether this is a sub-reminder under its parent.
+    var isSub = false
+    /// Nil without sub-reminders to show or hide.
+    var isCollapsed: Bool?
+    var onToggleSubs: () -> Void = {}
+
+    /// Puts a sub-reminder's checkbox under the title of its parent.
+    static let subIndent: Double = 32
 
     @Environment(\.theme) private var theme
     @State private var isHovering = false
@@ -44,13 +52,27 @@ struct ReminderRowView: View {
                     .accessibilityAction(named: "Move Up") { onMove(true) }
                     .accessibilityAction(named: "Move Down") { onMove(false) }
             }
+            if let isCollapsed {
+                Button(action: onToggleSubs) {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(theme.tint.color)
+                        .rotationEffect(.degrees(isCollapsed ? -90 : 0))
+                        .frame(width: 26, height: 36)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .help(isCollapsed ? "Show sub-reminders" : "Hide sub-reminders")
+                .accessibilityLabel("\(isCollapsed ? "Show" : "Hide") sub-reminders: \(item.title)")
+            }
         }
         .padding(.vertical, 4)
+        .padding(.leading, isSub ? Self.subIndent : 0)
     }
 
     private var accessibilityText: String {
         [
-            item.title, item.due?.label(now: now), showsList ? list?.name : nil,
+            item.title, isSub ? "Sub-reminder" : nil, item.due?.label(now: now), showsList ? list?.name : nil,
             item.priority == .none ? nil : "\(item.priority.name) priority",
             item.alert == .none ? nil : "Has notification", item.repeats == .never ? nil : "Repeats",
         ].compactMap { $0 }.joined(separator: ", ")
@@ -77,7 +99,7 @@ struct ReminderRowView: View {
                             .foregroundStyle((item.isCompleted ? theme.palette.inkFaint : theme.palette.ink).color)
                     }
                 }
-                .font(.system(size: 13.5))
+                .font(.system(size: 13.5, weight: isCollapsed == nil ? .regular : .semibold))
                 metadata
             }
 

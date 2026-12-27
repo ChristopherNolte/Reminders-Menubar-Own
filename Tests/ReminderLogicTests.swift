@@ -35,7 +35,7 @@ final class ReminderLogicTests: XCTestCase {
     }
 
     private func visibleIDs(_ category: ReminderCategory, list: String? = nil, in items: [ReminderItem]) -> [String] {
-        filter(category, list: list).visibleItems(in: items).map(\.id)
+        filter(category, list: list).rows(in: items).map(\.id)
     }
 
     // MARK: Categories and lists
@@ -211,5 +211,57 @@ final class ReminderLogicTests: XCTestCase {
     func testAppHasNoDockIcon() {
         // These tests run inside the app, so the main bundle is the app's.
         XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "LSUIElement") as? Bool, true)
+    }
+
+    // MARK: Sub-reminders
+
+    private func sub(
+        _ id: String, of parentID: String, list: String = "home", due: ReminderDue? = nil,
+        completedSecondsAgo: TimeInterval? = nil
+    ) -> ReminderItem {
+        var item = item(id, list: list, due: due, completedSecondsAgo: completedSecondsAgo)
+        item.parentID = parentID
+        return item
+    }
+
+    func testSubRemindersShowUnderTheirParent() {
+        let rows = filter(.all).rows(in: [
+            sub("a1", of: "a"), item("b"), item("a"), sub("done", of: "a", completedSecondsAgo: 5), sub("a2", of: "a"),
+        ])
+        XCTAssertEqual(rows.map(\.id), ["b", "a", "a1", "a2", "done"])
+        XCTAssertEqual(rows.map(\.parentID), [nil, nil, "a", "a", "a"])
+        XCTAssertEqual(rows.map(\.hasSubs), [false, true, false, false, false])
+    }
+
+    func testCollapsedParentsHideTheirSubRemindersExceptTheEditedOne() {
+        let items = [item("a"), sub("a1", of: "a"), sub("a2", of: "a"), item("b")]
+        let rows = filter(.all).rows(in: items, collapsed: ["a", "b"])
+        XCTAssertEqual(rows.map(\.id), ["a", "b"])
+        XCTAssertEqual(rows.map(\.isCollapsed), [true, false])
+        XCTAssertEqual(filter(.all).rows(in: items, editing: "a2", collapsed: ["a"]).map(\.id), ["a", "a2", "b"])
+    }
+
+    func testSubRemindersWithoutAVisibleParentStandAlone() {
+        let today = due(day: 10)
+        let items = [item("a"), sub("a1", of: "a", due: today), sub("gone", of: "missing", due: today)]
+        XCTAssertEqual(filter(.today).rows(in: items, collapsed: ["a"]).map(\.parentID), [nil, nil])
+        // Still to do although the parent is done.
+        let done = [item("a", completedSecondsAgo: 5), sub("a1", of: "a"), item("b")]
+        XCTAssertEqual(filter(.all).rows(in: done).map(\.id), ["a1", "b", "a"])
+    }
+
+    func testScheduledStaysInOrderOfDate() {
+        let items = [item("a", due: due(day: 14)), sub("a1", of: "a", due: due(day: 12)), item("b", due: due(day: 13))]
+        XCTAssertEqual(filter(.scheduled).rows(in: items).map(\.id), ["a1", "b", "a"])
+        XCTAssertEqual(filter(.scheduled).rows(in: items).map(\.parentID), [nil, nil, nil])
+    }
+
+    func testUnexpectedLinksNeverHideAReminder() {
+        let items = [
+            sub("self", of: "self"), sub("x", of: "y"), sub("y", of: "x"),
+            item("a"), sub("b", of: "a"), sub("c", of: "b"), sub("elsewhere", of: "a", list: "studio"),
+        ]
+        XCTAssertEqual(Set(filter(.all).rows(in: items, collapsed: []).map(\.id)), Set(items.map(\.id)))
+        XCTAssertEqual(filter(.all).rows(in: items).filter { $0.parentID != nil }.map(\.id), ["b"])
     }
 }

@@ -29,6 +29,10 @@ final class RemindersViewModel {
     /// The last sort, until the user drags a reminder up or down. Then undoing it would lose that move.
     private(set) var undoableSort: ReminderSort?
     @ObservationIgnored private var orderBeforeSort: [ReminderItem.ID] = []
+    /// Reminders whose sub-reminders are hidden.
+    private var collapsedIDs: Set<ReminderItem.ID> {
+        didSet { defaults?.set(collapsedIDs.sorted(), forKey: Self.collapsedKey) }
+    }
     /// Being deleted in Apple Reminders right now.
     private var deletingIDs: Set<ReminderItem.ID> = []
 
@@ -55,6 +59,7 @@ final class RemindersViewModel {
     private var rounds: ProgressRounds
     private let defaults: UserDefaults?
     private static let roundsKey = "progress.rounds"
+    private static let collapsedKey = "reminders.collapsed"
     private var defaultListID: ReminderList.ID?
     /// What `newReminder` started from, to tell whether the user set any details.
     @ObservationIgnored private var newReminderDefaults: ReminderDraft?
@@ -69,7 +74,7 @@ final class RemindersViewModel {
     @ObservationIgnored private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var latestLoad = 0
 
-    /// `defaults` remembers the progress bar's rounds between launches.
+    /// `defaults` remembers the progress bar's rounds and the hidden sub-reminders between launches.
     init(
         dataSource: any RemindersDataSource, listOrder: SavedOrder = SavedOrder(.lists),
         reminderOrder: SavedOrder = SavedOrder(.reminders),
@@ -82,6 +87,7 @@ final class RemindersViewModel {
         self.quickAddSettings = quickAddSettings
         self.defaults = defaults
         self.undoTime = undoTime
+        collapsedIDs = Set(defaults?.stringArray(forKey: Self.collapsedKey) ?? [])
         rounds = defaults?.data(forKey: Self.roundsKey)
             .flatMap { try? JSONDecoder().decode(ProgressRounds.self, from: $0) } ?? ProgressRounds()
         self.now = now
@@ -99,7 +105,23 @@ final class RemindersViewModel {
         items.filter { $0.id != undoableDelete?.id && !deletingIDs.contains($0.id) }
     }
 
-    var visibleItems: [ReminderItem] { filter(for: category).visibleItems(in: remainingItems, editing: edit?.id) }
+    /// The list as it shows, with sub-reminders under their parents.
+    var rows: [ReminderRow] {
+        filter(for: category).rows(in: remainingItems, editing: edit?.id, collapsed: collapsedIDs)
+    }
+
+    var visibleItems: [ReminderItem] { rows.map(\.item) }
+
+    /// Shows or hides the sub-reminders under a row.
+    func toggleSubs(of row: ReminderRow) {
+        guard collapsedIDs.contains(row.id) else {
+            // Its open details would lose their place.
+            if let edit, rows.contains(where: { $0.id == edit.id && $0.parentID == row.id }), !closeEdit() { return }
+            collapsedIDs.insert(row.id)
+            return
+        }
+        collapsedIDs.remove(row.id)
+    }
 
     var progress: (completed: Int, total: Int) { filter(for: category).progress(in: remainingItems, rounds: rounds) }
 
@@ -138,17 +160,23 @@ final class RemindersViewModel {
 
     // MARK: Moving reminders
 
-    /// The rows that the one at `index` can trade places with.
-    func reorderRange(of index: Int, in visible: [ReminderItem]) -> ClosedRange<Int> {
-        filter(for: category).reorderRange(of: index, in: visible)
+    /// What a reminder can trade places with, itself included: rows with their sub-reminders.
+    func reorderBlocks(of id: ReminderItem.ID) -> [[ReminderRow]] {
+        filter(for: category).reorderBlocks(of: id, in: rows)
     }
 
-    /// Remembers the new place. Every tab and category shares one order.
+    /// Remembers the new place. Every tab and category shares one order. Sub-reminders follow their
+    /// parent wherever they are in it, so only `id` moves.
     func moveReminder(_ id: ReminderItem.ID, to place: ReminderPlace) {
-        let (neighborID, offset) = switch place {
+        let (shownID, offset) = switch place {
         case .before(let id): (id, 0)
         case .after(let id): (id, 1)
         }
+        // Below another reminder's last sub-reminder means after that whole reminder.
+        let rows = rows
+        let shownParentID = rows.first { $0.id == shownID }?.parentID
+        let isSibling = shownParentID == rows.first { $0.id == id }?.parentID
+        let neighborID = isSibling ? shownID : shownParentID ?? shownID
         var reordered = items
         guard id != neighborID, let current = reordered.firstIndex(where: { $0.id == id }) else { return }
         let item = reordered.remove(at: current)
@@ -179,13 +207,13 @@ final class RemindersViewModel {
         undoableSort = nil
     }
 
-    /// Moves a reminder one row up or down, for VoiceOver.
+    /// Moves a reminder up or down by one, for VoiceOver.
     func moveReminder(_ id: ReminderItem.ID, up: Bool) {
-        let visible = visibleItems
-        guard let index = visible.firstIndex(where: { $0.id == id }) else { return }
+        let blocks = reorderBlocks(of: id)
+        guard let index = blocks.firstIndex(where: { $0[0].id == id }) else { return }
         let target = up ? index - 1 : index + 1
-        guard reorderRange(of: index, in: visible).contains(target) else { return }
-        moveReminder(id, to: up ? .before(visible[target].id) : .after(visible[target].id))
+        guard blocks.indices.contains(target) else { return }
+        moveReminder(id, to: up ? .before(blocks[target][0].id) : .after(blocks[target][0].id))
     }
 
     /// Moves a reminder to another list, and changes nothing else about it.

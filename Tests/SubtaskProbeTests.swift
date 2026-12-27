@@ -75,7 +75,7 @@ final class SubtaskProbeTests: XCTestCase {
     }
 
     private func setParent(_ name: String, _ value: (EKReminder) -> NSObject?) async throws {
-        let made = try make()
+        let made = try self.make()
         let ids = made.map { $0.calendarItemIdentifier }
         let parent = value(made[0])
         print("PROBE \(name) trying \(String(describing: parent))")
@@ -125,18 +125,18 @@ final class SubtaskProbeTests: XCTestCase {
     }
 
     func test5SubtaskContext() async throws {
-        let made = try make()
+        let made = try self.make()
         let ids = made.map { $0.calendarItemIdentifier }
         let rems = made.map { get(get($0, "backingObject"), "_reminder") }
-        func make(_ type: String, _ initializer: String, _ argument: NSObject?) throws -> NSObject {
+        func create(_ type: String, _ initializer: String, _ argument: NSObject?) throws -> NSObject {
             let type = try XCTUnwrap(NSClassFromString(type) as? NSObject.Type)
             let object = type.perform(NSSelectorFromString("alloc")).takeUnretainedValue() as! NSObject
             return object.perform(NSSelectorFromString(initializer), with: argument).takeUnretainedValue() as! NSObject
         }
-        let request = try make("REMSaveRequest", "initWithStore:", get(rems[0], "store"))
+        let request = try create("REMSaveRequest", "initWithStore:", get(rems[0], "store"))
         let update = NSSelectorFromString("updateReminder:")
         let changes = rems.map { request.perform(update, with: $0)?.takeUnretainedValue() as? NSObject }
-        let context = try make("REMReminderSubtaskContextChangeItem", "initWithReminderChangeItem:", changes[0])
+        let context = try create("REMReminderSubtaskContextChangeItem", "initWithReminderChangeItem:", changes[0])
         _ = context.perform(NSSelectorFromString("addReminderChangeItem:"), with: changes[1])
         let save = NSSelectorFromString("saveSynchronouslyWithError:")
         typealias Save = @convention(c) (NSObject, Selector, UnsafeMutablePointer<NSError?>) -> Bool

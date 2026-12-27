@@ -111,13 +111,13 @@ private struct PopoverContent: View {
     private var rows: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(model.visibleItems) { row(for: $0) }
+                ForEach(model.rows) { rowView(for: $0) }
             }
             // On all rows together, because a row that scrolls out of view would end its own gesture.
             // Dragging in the open details or the title above them is left to their controls.
             .highPriorityGesture(dragGesture, including: model.edit != nil && (isOverDetails || isOverTitle) ? .subviews : .all)
             .background { ScrollerAnchor(scroller: scroller) }
-            .animation(.easeOut(duration: 0.28), value: model.visibleItems)
+            .animation(.easeOut(duration: 0.28), value: model.rows)
             .animation(.easeOut(duration: 0.16), value: model.edit?.id)
         }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
@@ -126,8 +126,10 @@ private struct PopoverContent: View {
         .task(id: drag.item?.id) { await scrollAtEdges() }
     }
 
-    private func row(for item: ReminderItem) -> some View {
-        VStack(spacing: 0) {
+    private func rowView(for row: ReminderRow) -> some View {
+        let item = row.item
+        let isDragged = drag.item.map { $0.id == row.id || $0.id == row.parentID } ?? false
+        return VStack(spacing: 0) {
             ReminderRowView(
                 item: item,
                 list: model.list(for: item),
@@ -138,9 +140,12 @@ private struct PopoverContent: View {
                 onEdit: { model.toggleEdit(of: item) },
                 onSave: { Task { await model.saveEdit() } },
                 onHoverTitle: { isOverTitle = $0 },
-                onMove: { model.moveReminder(item.id, up: $0) }
+                onMove: { model.moveReminder(item.id, up: $0) },
+                isSub: row.parentID != nil,
+                isCollapsed: row.hasSubs ? row.isCollapsed : nil,
+                onToggleSubs: { model.toggleSubs(of: row) }
             )
-            .opacity(drag.item?.id == item.id ? 0.35 : 1)
+            .opacity(isDragged ? 0.35 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
                 drag.gripFrames[item.id] = $0
             }
@@ -148,7 +153,8 @@ private struct PopoverContent: View {
                 ReminderEditor(model: model).padding(.bottom, 8)
                     .onHover { isOverDetails = $0 }
             }
-            Rectangle().fill(theme.palette.divider.color).frame(height: 1).padding(.leading, 38)
+            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
+                .padding(.leading, row.parentID == nil ? 38 : 38 + ReminderRowView.subIndent)
         }
         .overlay(alignment: .top) {
             if drag.target == .place(.before(item.id)) { dropLine }

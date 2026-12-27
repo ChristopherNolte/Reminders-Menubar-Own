@@ -54,5 +54,7 @@ jobs:
           -destination 'platform=macOS'
           -derivedDataPath build
           -only-testing:RemindersMenuBarTests/SubtaskProbeTests
+          -only-testing:RemindersMenuBarTests/ReminderDragTests
+          -only-testing:RemindersMenuBarTests/ReminderLogicTests
         env:
           TEST_RUNNER_LIVE_REMINDERS: 1

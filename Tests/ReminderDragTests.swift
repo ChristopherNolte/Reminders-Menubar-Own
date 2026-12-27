@@ -40,6 +40,10 @@ final class ReminderDragTests: XCTestCase {
 
     private func shown(_ model: RemindersViewModel) -> [String] { model.visibleItems.map(\.id) }
 
+    private func blocks(of id: String, in model: RemindersViewModel) -> [[String]] {
+        model.reorderBlocks(of: id).map { $0.map(\.id) }
+    }
+
     // MARK: Order
 
     func testOrderSurvivesReloadsAndRestartsAndNewRemindersJoinAtTheEnd() async {
@@ -87,9 +91,10 @@ final class ReminderDragTests: XCTestCase {
             due("day 2", days: 1, hasTime: false), due("later", days: 3, hasTime: false),
         ])
         model.category = .scheduled
-        let visible = model.visibleItems
-        XCTAssertEqual(visible.map(\.id), ["time", "day 1", "day 2", "later"])
-        XCTAssertEqual(visible.indices.map { model.reorderRange(of: $0, in: visible) }, [0...0, 1...2, 1...2, 3...3])
+        XCTAssertEqual(shown(model), ["time", "day 1", "day 2", "later"])
+        XCTAssertEqual(shown(model).map { blocks(of: $0, in: model) }, [
+            [["time"]], [["day 1"], ["day 2"]], [["day 1"], ["day 2"]], [["later"]],
+        ])
         model.moveReminder("day 1", up: true)
         XCTAssertEqual(shown(model), ["time", "day 1", "day 2", "later"])
         model.moveReminder("day 1", up: false)
@@ -98,14 +103,14 @@ final class ReminderDragTests: XCTestCase {
         // Checked-off reminders stay below the open ones.
         model.category = .all
         await model.toggleCompletion(of: model.items[0])
-        XCTAssertEqual(model.reorderRange(of: 0, in: model.visibleItems), 0...2)
+        XCTAssertEqual(blocks(of: shown(model)[0], in: model).count, 3)
     }
 
     func testSortedRemindersCanBeDraggedAnywhereAndStayThere() async {
         let model = await makeModel(["c", "a", "d", "b"].map { item($0) })
         model.sortReminders(by: .title)
         XCTAssertEqual(shown(model), ["a", "b", "c", "d"])
-        XCTAssertEqual(model.reorderRange(of: 0, in: model.visibleItems), 0...3)
+        XCTAssertEqual(blocks(of: "a", in: model).count, 4)
 
         model.moveReminder("d", to: .before("a"))
         XCTAssertNil(model.undoableSort)
@@ -136,7 +141,7 @@ final class ReminderDragTests: XCTestCase {
             (id, CGRect(x: 0, y: Double(index) * 40, width: 100, height: 40))
         })
         func place(_ index: Int, _ y: Double, range: ClosedRange<Int> = 0...3) -> ReminderPlace? {
-            ReminderDrag.place(of: index, among: ids, within: range, frames: frames, y: y)
+            ReminderDrag.place(of: ids[index], among: ids[range].map { [$0] }, frames: frames, y: y)
         }
         XCTAssertEqual(place(1, 10), .before("a"))
         XCTAssertNil(place(1, 30))
@@ -145,7 +150,85 @@ final class ReminderDragTests: XCTestCase {
         XCTAssertEqual(place(1, 500), .after("d"))
         XCTAssertEqual(place(1, 500, range: 0...2), .after("c"))
         XCTAssertNil(place(1, 0, range: 1...1))
-        XCTAssertNil(ReminderDrag.place(of: 1, among: ids, within: 0...3, frames: [:], y: 0))
+        XCTAssertNil(ReminderDrag.place(of: "b", among: ids.map { [$0] }, frames: [:], y: 0))
+
+        // A row with sub-reminders counts as one.
+        func placeInBlocks(_ y: Double) -> ReminderPlace? {
+            ReminderDrag.place(of: "a", among: [["a"], ["b", "c", "d"]], frames: frames, y: y)
+        }
+        XCTAssertNil(placeInBlocks(95))
+        XCTAssertEqual(placeInBlocks(105), .after("d"))
+    }
+
+    // MARK: Sub-reminders
+
+    private func sub(_ id: String, of parentID: String, list: String = "home") -> ReminderItem {
+        var item = item(id, list: list)
+        item.parentID = parentID
+        return item
+    }
+
+    func testSubRemindersMoveWithTheirParentAndStayUnderIt() async {
+        // Their own places in the shared order are elsewhere, as for new ones.
+        let model = await makeModel([item("a"), item("b"), item("c"), sub("a1", of: "a"), sub("b1", of: "b"), sub("b2", of: "b")])
+        XCTAssertEqual(shown(model), ["a", "a1", "b", "b1", "b2", "c"])
+        XCTAssertEqual(blocks(of: "a", in: model), [["a", "a1"], ["b", "b1", "b2"], ["c"]])
+        XCTAssertEqual(blocks(of: "b1", in: model), [["b1"], ["b2"]])
+
+        // Dropped under the last sub-reminder of b.
+        model.moveReminder("a", to: .after("b2"))
+        XCTAssertEqual(shown(model), ["b", "b1", "b2", "a", "a1", "c"])
+        model.moveReminder("b2", to: .before("b1"))
+        XCTAssertEqual(shown(model), ["b", "b2", "b1", "a", "a1", "c"])
+        let restarted = await restart()
+        XCTAssertEqual(shown(restarted), ["b", "b2", "b1", "a", "a1", "c"])
+
+        model.moveReminder("a", up: true)
+        XCTAssertEqual(shown(model), ["a", "a1", "b", "b2", "b1", "c"])
+        model.moveReminder("a", up: false)
+        XCTAssertEqual(shown(model), ["b", "b2", "b1", "a", "a1", "c"])
+        model.moveReminder("b2", up: true)
+        model.moveReminder("a1", up: false)
+        XCTAssertEqual(shown(model), ["b", "b2", "b1", "a", "a1", "c"])
+    }
+
+    func testSortingKeepsSubRemindersUnderTheirParent() async {
+        let model = await makeModel([item("z"), sub("d", of: "z"), sub("a", of: "z"), item("m")])
+        model.sortReminders(by: .title)
+        XCTAssertEqual(shown(model), ["m", "z", "a", "d"])
+        model.undoSort()
+        XCTAssertEqual(shown(model), ["z", "d", "a", "m"])
+    }
+
+    func testDraggingAReminderPastOneWithSubReminders() async throws {
+        let model = await makeModel([
+            item("a"), sub("a1", of: "a"), item("b"), sub("b1", of: "b"), sub("b2", of: "b"), item("c"),
+        ])
+        let drag = try await show(model)
+        let start = try center(drag.gripFrames["a"])
+        var end = try center(drag.rowFrames["b2"])
+        end.y += 6
+        try await press(start, dragTo: end)
+        XCTAssertEqual(drag.target, .place(.after("b2")))
+        try keepPicture("drag-sub-reminders")
+        try await release(end)
+        XCTAssertEqual(shown(model), ["b", "b1", "b2", "a", "a1", "c"])
+    }
+
+    func testTheArrowHidesSubReminders() async throws {
+        let model = await makeModel([item("a"), sub("a1", of: "a"), sub("a2", of: "a"), item("b")])
+        let drag = try await show(model)
+        try keepPicture("sub-reminders")
+        let row = try XCTUnwrap(drag.rowFrames["a"])
+        let arrow = CGPoint(x: row.maxX - 12, y: row.midY)
+        try await send(.leftMouseDown, arrow)
+        try await release(arrow)
+        XCTAssertEqual(shown(model), ["a", "b"])
+        XCTAssertNil(model.edit, "The arrow must not open the details")
+        try keepPicture("sub-reminders-hidden")
+        try await send(.leftMouseDown, arrow)
+        try await release(arrow)
+        XCTAssertEqual(shown(model), ["a", "a1", "a2", "b"])
     }
 
     // MARK: Other lists

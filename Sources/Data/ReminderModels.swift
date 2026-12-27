@@ -166,6 +166,8 @@ struct ReminderItem: Identifiable, Hashable, Sendable {
     var title: String
     var notes = ""
     var listID: ReminderList.ID
+    /// The reminder this one is a sub-reminder of.
+    var parentID: ReminderItem.ID?
     var due: ReminderDue?
     var alert: AlertOption = .none
     var repeats: RepeatOption = .never
