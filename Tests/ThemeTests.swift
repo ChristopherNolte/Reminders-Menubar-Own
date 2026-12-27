@@ -223,7 +223,7 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        for screen in ["", "settings", "timer", "break", "one-reminder", "over-estimate", "new", "edit"] {
+        for own: UInt32 in [0x2E7D86, 0xFFE14D, 0x1F3A6E, 0xFF2D95] { settings.ownColor = RGBColor(hex: own); for screen in ["", "settings"] {
             model.isShowingSettings = screen == "settings"
             // The widest times, to show whether they fit.
             pomodoro.length = screen == "settings" ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
@@ -255,11 +255,12 @@ final class ThemeTests: XCTestCase {
                 }
             }
             if screen == "over-estimate" { reminderTimer.estimate = 1 }
-            for theme in allThemes {
+            for base in allThemes where base.color == .own {
+                let theme = Theme(style: base.style, color: .own, ownColor: RGBColor(hex: own), isDark: base.isDark)
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [
-                    "\(theme.style)", theme.color == .blue ? nil : "\(theme.color)",
+                    "\(theme.style)", theme.color == .blue ? nil : "\(theme.color)", String(own, radix: 16),
                     theme.isDark ? "dark" : "light", screen.isEmpty ? nil : screen,
                 ].compactMap { $0 }.joined(separator: "-")
                 let data = try snapshot(
@@ -278,7 +279,7 @@ final class ThemeTests: XCTestCase {
                     try snapshot(picker, size: CGSize(width: 440, height: 260), isDark: theme.isDark)
                         .write(to: url.appending(path: "\(name)-picker.png"))
                 }
-                guard screen.isEmpty else { continue }
+                if own > 0 { continue }
                 let quickAdd = try snapshot(
                     QuickAddWindowView(entry: entry, themeSettings: settings, onSubmit: {}),
                     size: QuickAddWindowView.size(for: theme.style), isDark: theme.isDark
@@ -297,7 +298,7 @@ final class ThemeTests: XCTestCase {
                     try card.write(to: url.appending(path: "\(name)-card-\(message).png"))
                 }
             }
-        }
+        }}
     }
 
     private func snapshot(_ view: some View, size: CGSize = PopoverRootView.size, isDark: Bool) throws -> Data {

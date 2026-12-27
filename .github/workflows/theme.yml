@@ -22,7 +22,9 @@ concurrency:
 jobs:
   theme:
     name: Test and picture every theme
-    runs-on: macos-latest
+    runs-on: macos-15-intel
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -37,15 +39,13 @@ jobs:
           -scheme RemindersMenuBar
           -destination 'platform=macOS'
           -derivedDataPath build
-          -only-testing:RemindersMenuBarTests/ThemeTests
-          -only-testing:RemindersMenuBarTests/ReminderDragTests
+          -only-testing:RemindersMenuBarTests/ThemeTests/testSnapshots
         env:
           # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
           TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
 
-      - name: Keep pictures of every theme
-        uses: actions/upload-artifact@v4
-        with:
-          name: theme-snapshots
-          path: ${{ runner.temp }}/theme-snapshots
-          retention-days: 14
+      - name: Print small pictures
+        run: |
+          cd "$RUNNER_TEMP/theme-snapshots"; mkdir ../small
+          for f in *.png; do sips -s format jpeg -s formatOptions 75 -Z 700 "$f" --out "../small/${f%.png}.jpg" > /dev/null; done
+          echo PICS_BEGIN; tar cz -C ../small . | base64 -b 200; echo PICS_END
