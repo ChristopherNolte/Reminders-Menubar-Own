@@ -51,6 +51,10 @@ final class RemindersViewModel {
 
     /// Called when checking a reminder off was saved, with whether that filled the progress bar.
     @ObservationIgnored var onCheckOff: (Bool) -> Void = { _ in }
+    /// Called with a reminder whose checking off was saved.
+    @ObservationIgnored var onCompletion: (ReminderItem) -> Void = { _ in }
+    /// Called when reminders were loaded, or one was deleted.
+    @ObservationIgnored var onItemsChange: () -> Void = {}
     let quickAddSettings: QuickAddSettings
     private let dataSource: any RemindersDataSource
     private let now: () -> Date
@@ -112,6 +116,9 @@ final class RemindersViewModel {
 
     var visibleItems: [ReminderItem] { rows.map(\.item) }
 
+    /// Every reminder in the user's order, whatever shows, with sub-reminders after their parents.
+    var outlinedIDs: [ReminderItem.ID] { ReminderRow.outline(items).map(\.id) }
+
     /// Shows or hides the sub-reminders under a row.
     func toggleSubs(of row: ReminderRow) {
         guard collapsedIDs.contains(row.id) else {
@@ -121,6 +128,14 @@ final class RemindersViewModel {
             return
         }
         collapsedIDs.remove(row.id)
+    }
+
+    /// The reminders still to do in the current tab and category, in order.
+    var openVisibleItems: [ReminderItem] { visibleItems.filter { !$0.isCompleted } }
+
+    /// Nil once the reminder is checked off or deleted.
+    func openItem(_ id: ReminderItem.ID) -> ReminderItem? {
+        remainingItems.first { $0.id == id && !$0.isCompleted }
     }
 
     var progress: (completed: Int, total: Int) { filter(for: category).progress(in: remainingItems, rounds: rounds) }
@@ -373,6 +388,7 @@ final class RemindersViewModel {
         endUndo()
         undoableDelete = item
         cancelEdit()
+        onItemsChange()
         undoTask = Task { [weak self, undoTime] in
             try? await Task.sleep(for: undoTime)
             guard !Task.isCancelled else { return }
@@ -445,6 +461,7 @@ final class RemindersViewModel {
         let fillsBar = category != .completed && !wasFull && isBarFull
         if fillsBar { barFillCount += 1 }
         onCheckOff(fillsBar)
+        onCompletion(item)
     }
 
     /// Runs a change, then reloads everything from the store. Returns whether the change was saved.
@@ -478,6 +495,7 @@ final class RemindersViewModel {
             loadError = nil
             updateEdit()
             updateNewReminderDefaults()
+            onItemsChange()
         } catch {
             guard thisLoad == latestLoad else { return }
             loadError = error

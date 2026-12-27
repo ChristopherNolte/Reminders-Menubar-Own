@@ -56,5 +56,6 @@ jobs:
           -only-testing:RemindersMenuBarTests/SubtaskProbeTests
           -only-testing:RemindersMenuBarTests/ReminderDragTests
           -only-testing:RemindersMenuBarTests/ReminderLogicTests
+          -only-testing:RemindersMenuBarTests/ReminderTimerTests
         env:
           TEST_RUNNER_LIVE_REMINDERS: 1

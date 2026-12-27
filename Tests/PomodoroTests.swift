@@ -298,9 +298,11 @@ final class PomodoroTests: XCTestCase {
 
     func testTheOpenPopoverStaysInPlace() async throws {
         let pomodoro = try makePomodoro()
+        let model = RemindersViewModel(dataSource: MockRemindersStore())
         let controller = StatusBarController(
-            model: RemindersViewModel(dataSource: MockRemindersStore()), themeSettings: ThemeSettings(defaults: try makeDefaults()),
-            pomodoro: pomodoro, updater: Updater()
+            model: model, themeSettings: ThemeSettings(defaults: try makeDefaults()), pomodoro: pomodoro,
+            reminderTimer: ReminderTimer(model: model, pomodoro: pomodoro, defaults: try makeDefaults()),
+            updater: Updater()
         )
         // macOS needs a moment to give the new icon its place.
         try await Task.sleep(for: .milliseconds(600))

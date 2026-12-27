@@ -152,6 +152,7 @@ final class ThemeTests: XCTestCase {
             focus: FocusSwitcher(defaults: try makeDefaults(), runShortcuts: { _ in "" }),
             defaults: try makeDefaults(), now: { clock.now }
         )
+        let reminderTimer = ReminderTimer(model: model, pomodoro: pomodoro, defaults: try makeDefaults())
 
         let latest = #"{"tag_name": "build-2", "name": "Version 1.1", "assets": [{"id": 1, "name": "RemindersMenuBar.zip"}, "#
             + #"{"id": 2, "name": "RemindersMenuBar.zip.sig"}]}"#
@@ -159,7 +160,7 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        for screen in ["", "settings", "timer", "break", "new", "edit"] {
+        for screen in ["", "settings", "timer", "break", "one-reminder", "over-estimate", "new", "edit"] {
             model.isShowingSettings = screen == "settings"
             // The widest times, to show whether they fit.
             pomodoro.length = screen == "settings" ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
@@ -180,6 +181,17 @@ final class ThemeTests: XCTestCase {
                 clock.now += 17 * 60
                 pomodoro.advance()
             }
+            reminderTimer.mode = ["one-reminder", "over-estimate"].contains(screen) ? .reminder : .list
+            if screen == "one-reminder" {
+                pomodoro.end()
+                reminderTimer.choose(model.items[1])
+                reminderTimer.estimate = 3
+                for minutes in [25.0, 5, 10] {
+                    clock.now += minutes * 60
+                    pomodoro.advance()
+                }
+            }
+            if screen == "over-estimate" { reminderTimer.estimate = 1 }
             for theme in allThemes {
                 settings.style = theme.style
                 settings.color = theme.color
@@ -188,7 +200,10 @@ final class ThemeTests: XCTestCase {
                     theme.isDark ? "dark" : "light", screen.isEmpty ? nil : screen,
                 ].compactMap { $0 }.joined(separator: "-")
                 let data = try snapshot(
-                    PopoverRootView(model: model, themeSettings: settings, pomodoro: pomodoro, updater: updater),
+                    PopoverRootView(
+                        model: model, themeSettings: settings, pomodoro: pomodoro, reminderTimer: reminderTimer,
+                        updater: updater
+                    ),
                     isDark: theme.isDark
                 )
                 try data.write(to: url.appending(path: "\(name).png"))
@@ -201,11 +216,12 @@ final class ThemeTests: XCTestCase {
                 let messages: [(String, PomodoroMessage)] = [
                     ("focus-over", .focusOver(breakMinutes: 5, finishedToday: 3)), ("break-over", .breakOver(nextFocusMinutes: 25)),
                     ("waiting", .breakOver(nextFocusMinutes: nil)),
+                    ("reminder", .focusOver(breakMinutes: 5, finishedToday: 3, reminder: model.items[3].title)),
                 ]
                 for (message, content) in messages {
                     let card = try snapshot(
-                        PomodoroCard(message: content, themeSettings: settings, onOpen: {}, onClose: {}),
-                        size: PomodoroCard.size(for: theme.style), isDark: theme.isDark
+                        PomodoroCard(message: content, themeSettings: settings, onOpen: {}, onClose: {}, onDone: {}),
+                        size: PomodoroCard.size(for: theme.style, message: content), isDark: theme.isDark
                     )
                     try card.write(to: url.appending(path: "\(name)-card-\(message).png"))
                 }

@@ -75,6 +75,11 @@ final class PomodoroController {
     /// Called with the phase that is over, once the next one runs.
     @ObservationIgnored var onPhaseEnd: (PomodoroPhase) -> Void = { _ in }
 
+    /// Called with every focus session that starts, by hand or after a break.
+    @ObservationIgnored var onSessionStart: () -> Void = {}
+    /// Called with every focus session that ran to its end.
+    @ObservationIgnored var onSessionFinish: () -> Void = {}
+
     /// Called when the shortcuts for Do Not Disturb have been added.
     @ObservationIgnored var onFocusReady: () -> Void = {}
 
@@ -164,6 +169,7 @@ final class PomodoroController {
         sessionLength = length
         phase = .focus
         status = .running(until: currentDate + duration(of: .focus))
+        onSessionStart()
     }
 
     /// Ends the session or the break, back to a full clock.
@@ -229,6 +235,7 @@ final class PomodoroController {
         let isSameDay = lastFinish.map { Calendar.current.isDate($0, inSameDayAs: end) } ?? false
         finishedCount = isSameDay ? finishedCount + 1 : 1
         lastFinish = end
+        onSessionFinish()
     }
 
     /// The end is a date, not a count of ticks, so late ticks and sleep don't make the timer drift.

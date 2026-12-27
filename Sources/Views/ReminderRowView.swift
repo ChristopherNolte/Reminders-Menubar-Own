@@ -21,6 +21,8 @@ struct ReminderRowView: View {
     /// Nil without sub-reminders to show or hide.
     var isCollapsed: Bool?
     var onToggleSubs: () -> Void = {}
+    /// Set while a pomodoro is for one reminder, which adds a button to choose this one.
+    var timer: ReminderTimer?
 
     /// Puts a sub-reminder's checkbox under the title of its parent.
     static let subIndent: Double = 32
@@ -65,6 +67,7 @@ struct ReminderRowView: View {
                 .help(isCollapsed ? "Show sub-reminders" : "Hide sub-reminders")
                 .accessibilityLabel("\(isCollapsed ? "Show" : "Hide") sub-reminders: \(item.title)")
             }
+            if let timer { ReminderTimerButton(item: item, timer: timer) }
         }
         .padding(.vertical, 4)
         .padding(.leading, isSub ? Self.subIndent : 0)

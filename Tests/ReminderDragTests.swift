@@ -287,9 +287,10 @@ final class ReminderDragTests: XCTestCase {
         )
         window.isReleasedWhenClosed = false
         window.hidesOnDeactivate = false
+        let pomodoro = PomodoroController(focus: FocusSwitcher())
         window.contentView = NSHostingView(rootView: PopoverRootView(
-            model: model, themeSettings: ThemeSettings(),
-            pomodoro: PomodoroController(focus: FocusSwitcher()), updater: Updater(), drag: drag
+            model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro,
+            reminderTimer: ReminderTimer(model: model, pomodoro: pomodoro), updater: Updater(), drag: drag
         ).frame(width: size.width, height: size.height))
         window.makeKeyAndOrderFront(nil)
         self.window = window

@@ -7,6 +7,7 @@ struct PopoverRootView: View {
     let model: RemindersViewModel
     let themeSettings: ThemeSettings
     let pomodoro: PomodoroController
+    let reminderTimer: ReminderTimer
     let updater: Updater
     @State var drag = ReminderDrag()
 
@@ -14,7 +15,8 @@ struct PopoverRootView: View {
 
     var body: some View {
         PopoverContent(
-            model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater, drag: drag
+            model: model, themeSettings: themeSettings, pomodoro: pomodoro, reminderTimer: reminderTimer,
+            updater: updater, drag: drag
         )
             .environment(\.theme, themeSettings.theme(isDark: colorScheme == .dark))
     }
@@ -24,6 +26,7 @@ private struct PopoverContent: View {
     @Bindable var model: RemindersViewModel
     let themeSettings: ThemeSettings
     let pomodoro: PomodoroController
+    let reminderTimer: ReminderTimer
     let updater: Updater
     let drag: ReminderDrag
 
@@ -38,7 +41,9 @@ private struct PopoverContent: View {
         VStack(spacing: 12) {
             CategoryMenuView(model: model)
             if model.isShowingSettings {
-                SettingsView(settings: themeSettings, model: model, pomodoro: pomodoro, updater: updater) {
+                SettingsView(
+                    settings: themeSettings, model: model, pomodoro: pomodoro, reminderTimer: reminderTimer, updater: updater
+                ) {
                     model.isShowingSettings = false
                 }
             } else {
@@ -59,9 +64,10 @@ private struct PopoverContent: View {
                     UndoBar(model: model)
                 }
                 .animation(.easeOut(duration: 0.16), value: model.undoableDelete?.id)
+                ReminderTimerBar(timer: reminderTimer)
                 FocusWarning(pomodoro: pomodoro) { model.isShowingSettings = true }
             }
-            PopoverFooter(model: model, pomodoro: pomodoro)
+            PopoverFooter(model: model, pomodoro: pomodoro, reminderTimer: reminderTimer)
         }
         .padding(theme.style == .artNouveau ? 28 : 22)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -143,7 +149,8 @@ private struct PopoverContent: View {
                 onMove: { model.moveReminder(item.id, up: $0) },
                 isSub: row.parentID != nil,
                 isCollapsed: row.hasSubs ? row.isCollapsed : nil,
-                onToggleSubs: { model.toggleSubs(of: row) }
+                onToggleSubs: { model.toggleSubs(of: row) },
+                timer: item.isCompleted || reminderTimer.mode == .list ? nil : reminderTimer
             )
             .opacity(isDragged ? 0.35 : 1)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(ReminderDrag.space)) } action: {
@@ -244,22 +251,37 @@ private struct PopoverContent: View {
 private struct PopoverFooter: View {
     @Bindable var model: RemindersViewModel
     let pomodoro: PomodoroController
+    let reminderTimer: ReminderTimer
     @Environment(\.theme) private var theme
+
+    private var barHeight: Double { theme.style == .artNouveau ? 8 : 4 }
 
     var body: some View {
         let progress = model.progress
+        let isForReminder = reminderTimer.current != nil
         HStack(spacing: 9) {
-            ProgressBar(
-                fraction: Double(progress.completed) / Double(max(progress.total, 1)),
-                fillCount: model.barFillCount
-            )
-                .accessibilityElement()
-                .accessibilityLabel("List progress")
-                .accessibilityValue("\(progress.completed) of \(progress.total) completed")
-            Text("\(progress.completed)/\(progress.total)")
-                .font(.system(size: 12).monospacedDigit())
-                .foregroundStyle(theme.palette.inkMuted.color)
-                .accessibilityHidden(true)
+            ZStack {
+                if isForReminder {
+                    PomodoroSegments(segments: reminderTimer.segments)
+                        .accessibilityElement()
+                        .accessibilityLabel("Reminder progress")
+                        .accessibilityValue(reminderTimer.summary)
+                } else {
+                    ProgressBar(fraction: Double(progress.completed) / Double(max(progress.total, 1)))
+                        .accessibilityElement()
+                        .accessibilityLabel("List progress")
+                        .accessibilityValue("\(progress.completed) of \(progress.total) completed")
+                }
+            }
+            .frame(height: barHeight)
+            // Outside, because checking off the last reminder swaps the bars.
+            .overlay { BarCelebration(trigger: model.barFillCount, barHeight: barHeight) }
+            if !isForReminder {
+                Text("\(progress.completed)/\(progress.total)")
+                    .font(.system(size: 12).monospacedDigit())
+                    .foregroundStyle(theme.palette.inkMuted.color)
+                    .accessibilityHidden(true)
+            }
             PomodoroControls(pomodoro: pomodoro)
             Button { model.isShowingSettings.toggle() } label: {
                 Image(systemName: "gearshape")
@@ -279,10 +301,7 @@ private struct PopoverFooter: View {
 
 private struct ProgressBar: View {
     let fraction: Double
-    let fillCount: Int
     @Environment(\.theme) private var theme
-
-    private var height: Double { theme.style == .artNouveau ? 8 : 4 }
 
     var body: some View {
         GeometryReader { geometry in
@@ -298,18 +317,17 @@ private struct ProgressBar: View {
                 }
             }
         }
-        .frame(height: height)
         .animation(.easeOut(duration: 0.4), value: fraction)
-        .overlay { BarCelebration(trigger: fillCount, barHeight: height) }
     }
 }
 
 #if DEBUG
 #Preview {
     let model = RemindersViewModel(dataSource: MockRemindersStore())
+    let pomodoro = PomodoroController(focus: FocusSwitcher())
     PopoverRootView(
-        model: model, themeSettings: ThemeSettings(), pomodoro: PomodoroController(focus: FocusSwitcher()),
-        updater: Updater()
+        model: model, themeSettings: ThemeSettings(), pomodoro: pomodoro,
+        reminderTimer: ReminderTimer(model: model, pomodoro: pomodoro), updater: Updater()
     )
         .frame(width: PopoverRootView.size.width, height: PopoverRootView.size.height)
         .task { await model.refresh() }
