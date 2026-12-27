@@ -60,7 +60,7 @@ extension ThemePalette {
         // The background with the least contrast to text.
         let hardest = isDark ? canvas : track
 
-        let accent = color.readable(on: hardest, ratio: 4.5, toward: extreme)
+        let accent = color.readableAccent(on: hardest, isDark: isDark)
         let ink = RGBColor(hex: isDark ? 0xF4F4F4 : 0x1E1E1E).blended(with: color, amount: 0.12)
             .readable(on: hardest, ratio: 10, toward: extreme)
         let metal = accent.blended(with: canvas, amount: 0.3)
@@ -91,12 +91,23 @@ extension ThemePalette {
     static func ownClear(_ color: RGBColor, isDark: Bool) -> ThemePalette {
         var palette = clear(isDark: isDark)
         palette.canvas = palette.canvas.blended(with: color, amount: 0.08)
-        palette.accent = color.readable(on: palette.canvas, ratio: 4.5, toward: isDark ? .white : .black)
+        // The selected tab. White in light, where it needs no tint.
+        if isDark { palette.raised = palette.raised.blended(with: color, amount: 0.15) }
+        palette.accent = color.readableAccent(on: palette.canvas, isDark: isDark)
         return palette
     }
 }
 
 private extension RGBColor {
+    /// In dark, first brightens to the most vivid shade of the same hue, because white alone turns navy grey.
+    func readableAccent(on background: RGBColor, isDark: Bool) -> RGBColor {
+        guard isDark else { return readable(on: background, ratio: 4.5, toward: .black) }
+        var vivid = HSBColor(self)
+        vivid.brightness = 1
+        return readable(on: background, ratio: 4.5, toward: vivid.rgb)
+            .readable(on: background, ratio: 4.5, toward: .white)
+    }
+
     /// As much of `color` as fits, up to `limit`, while staying close to `reference`.
     func tinted(with color: RGBColor, limit: Double, contrastWith reference: RGBColor, below ratio: Double) -> RGBColor {
         let amounts = stride(from: limit, to: 0, by: -0.01)
