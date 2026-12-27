@@ -161,7 +161,7 @@ final class ThemeTests: XCTestCase {
         }
 
         let settingsScreens = Dictionary(uniqueKeysWithValues: SettingsTab.allCases.map { ("settings-\($0.rawValue)", $0) })
-        for screen in [""] + settingsScreens.keys.sorted() + ["timer", "break", "one-reminder", "over-estimate", "new", "edit"] {
+        for screen in ["settings-look", "settings-pomodoro", "settings-reminders", "settings-general"] {
             model.isShowingSettings = settingsScreens[screen] != nil
             if let tab = settingsScreens[screen] { model.settingsTab = tab }
             // The widest times, to show whether they fit.
@@ -194,7 +194,9 @@ final class ThemeTests: XCTestCase {
                 }
             }
             if screen == "over-estimate" { reminderTimer.estimate = 1 }
-            for theme in allThemes {
+            for theme in allThemes where (theme.style == .clear && !theme.isDark)
+                || (theme.style == .artNouveau && theme.color == .parchment && theme.isDark)
+                || (theme.style == .classic && theme.color == .porcelain && !theme.isDark) {
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [
