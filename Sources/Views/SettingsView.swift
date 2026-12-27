@@ -84,11 +84,11 @@ struct SettingsView: View {
                 MinutesField(title: "Break", range: PomodoroLength.breakRange, minutes: $pomodoro.length.breakMinutes)
                     .padding(.leading, 8)
             }
-            row("Do Not Disturb", detail: "during focus") {
+            row("Mac Focus", detail: "Do Not Disturb with the timer") {
                 if pomodoro.focus.isChecking {
                     ProgressView().controlSize(.small)
                 }
-                Toggle("Do Not Disturb during focus", isOn: Binding(
+                Toggle("Mac Focus: Do Not Disturb with the timer", isOn: Binding(
                     get: { pomodoro.focus.isEnabled },
                     set: { isEnabled in Task { await pomodoro.setFocusEnabled(isEnabled) } }
                 ))
