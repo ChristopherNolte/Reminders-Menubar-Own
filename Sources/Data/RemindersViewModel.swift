@@ -413,12 +413,14 @@ final class RemindersViewModel {
     }
 
     /// Adds from the quick add window. The popover's list and category don't matter there, so the
-    /// reminder gets the same date as one added under All. Returns whether it was saved.
+    /// reminder has a date only if its title named a time. Apple Reminders would otherwise notify
+    /// about it as due today. Returns whether it was saved.
     func quickAdd(title: String, to listID: ReminderList.ID, timePhrase: TimePhrase? = nil) async -> Bool {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return false }
         var draft = ReminderDraft(title: title, listID: listID, category: .all, now: now())
-        if let timePhrase { draft.apply(timePhrase, now: now()) }
+        draft.setDue(timePhrase?.due(from: now()))
+        if let timePhrase { draft.title = timePhrase.remainingTitle }
         return await perform { [draft] in try await self.dataSource.add(draft) }
     }
 
