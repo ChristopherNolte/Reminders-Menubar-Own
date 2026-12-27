@@ -1,16 +1,15 @@
 import SwiftUI
 
-/// Theme, timer, sorting and adding choices, and updates. Each change applies and saves at once, so Done only leads back.
+/// Every choice in one list, in four groups. Each change applies and saves at once, so Done only leads back.
 struct SettingsView: View {
-    @Bindable var settings: ThemeSettings
+    let settings: ThemeSettings
     let model: RemindersViewModel
-    @Bindable var pomodoro: PomodoroController
-    @Bindable var reminderTimer: ReminderTimer
+    let pomodoro: PomodoroController
+    let reminderTimer: ReminderTimer
     let updater: Updater
     let onDone: () -> Void
 
     @Environment(\.theme) private var theme
-    @AppStorage(SoundPlayer.volumeKey) private var volume = 1.0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -26,31 +25,119 @@ struct SettingsView: View {
                     .foregroundStyle(theme.palette.accent.color)
                     .keyboardShortcut(.cancelAction)
             }
-            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
-
-            // Help texts and the access key can need more room than there is.
-            ScrollView { choices }
-                .scrollBounceBehavior(.basedOnSize)
+            // There are more settings than fit at once.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    SettingsGroup("Look") { LookSettings(settings: settings) }
+                    SettingsGroup("Pomodoro") { PomodoroSettings(pomodoro: pomodoro, reminderTimer: reminderTimer) }
+                    SettingsGroup("Reminders") { ReminderSettings(model: model) }
+                    SettingsGroup("General") { GeneralSettings(updater: updater) }
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
     }
+}
 
-    private var choices: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            row("Style") {
+/// A heading with a line beside it, and the settings that belong together below it.
+private struct SettingsGroup<Content: View>: View {
+    let title: String
+    let content: Content
+
+    @Environment(\.theme) private var theme
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(title)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(theme.palette.accent.color)
+                    .accessibilityAddTraits(.isHeader)
+                Rectangle().fill(theme.palette.divider.color).frame(height: 1)
+            }
+            content
+        }
+    }
+}
+
+private struct LookSettings: View {
+    @Bindable var settings: ThemeSettings
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRow("Style") {
                 SegmentedChoice(title: "Style", choices: ThemeStyle.allCases, name: \.name, selection: $settings.style)
             }
             // The chosen color is kept while Clear hides this row.
             if settings.style.hasColors {
-                row("Color", detail: settings.color.name) {
+                SettingsRow("Color", detail: settings.color.name) {
                     ColorChoice(selection: $settings.color)
                 }
             }
-            row("Appearance") {
+            SettingsRow("Appearance") {
                 SegmentedChoice(
                     title: "Appearance", choices: ThemeAppearance.allCases, name: \.name, selection: $settings.appearance
                 )
             }
-            row("Sounds", detail: volume == 0 ? "off" : "") {
+        }
+    }
+}
+
+private struct PomodoroSettings: View {
+    @Bindable var pomodoro: PomodoroController
+    @Bindable var reminderTimer: ReminderTimer
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRow("Pomodoro for") {
+                SegmentedChoice(
+                    title: "Pomodoro for", choices: PomodoroMode.allCases, name: \.name, selection: $reminderTimer.mode
+                )
+            }
+            SettingsRow("Focus / break", detail: "minutes") {
+                SegmentedChoice(
+                    title: "Focus and break minutes", choices: PomodoroLength.presets, name: \.name,
+                    selection: $pomodoro.length
+                )
+            }
+            SettingsRow("Exact times", detail: "minutes") {
+                MinutesField(title: "Focus", range: PomodoroLength.focusRange, minutes: $pomodoro.length.focusMinutes)
+                MinutesField(title: "Break", range: PomodoroLength.breakRange, minutes: $pomodoro.length.breakMinutes)
+                    .padding(.leading, 8)
+            }
+            SettingsRow("Do Not Disturb", detail: "during Pomodoro") {
+                if pomodoro.focus.isChecking {
+                    ProgressView().controlSize(.small)
+                }
+                Toggle("Do Not Disturb during Pomodoro", isOn: Binding(
+                    get: { pomodoro.focus.isEnabled },
+                    set: { isEnabled in Task { await pomodoro.setFocusEnabled(isEnabled) } }
+                ))
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .labelsHidden()
+            }
+            FocusSetUp(pomodoro: pomodoro)
+        }
+    }
+}
+
+/// Sounds, starting at login, and updates.
+private struct GeneralSettings: View {
+    let updater: Updater
+
+    @AppStorage(SoundPlayer.volumeKey) private var volume = 1.0
+    @State private var loginItem = LoginItem()
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SettingsRow("Sounds", detail: volume == 0 ? "off" : "") {
                 Image(systemName: volume == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .font(.system(size: 11))
                     .foregroundStyle(theme.palette.inkMuted.color)
@@ -66,77 +153,18 @@ struct SettingsView: View {
                 .controlSize(.small)
                 .frame(width: 140)
             }
-            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
-
-            row("Pomodoro for") {
-                SegmentedChoice(
-                    title: "Pomodoro for", choices: PomodoroMode.allCases, name: \.name, selection: $reminderTimer.mode
-                )
-            }
-            row("Focus / break", detail: "minutes") {
-                SegmentedChoice(
-                    title: "Focus and break minutes", choices: PomodoroLength.presets, name: \.name,
-                    selection: $pomodoro.length
-                )
-            }
-            row("Exact times", detail: "minutes") {
-                MinutesField(title: "Focus", range: PomodoroLength.focusRange, minutes: $pomodoro.length.focusMinutes)
-                MinutesField(title: "Break", range: PomodoroLength.breakRange, minutes: $pomodoro.length.breakMinutes)
-                    .padding(.leading, 8)
-            }
-            row("Do Not Disturb", detail: "during Pomodoro") {
-                if pomodoro.focus.isChecking {
-                    ProgressView().controlSize(.small)
-                }
-                Toggle("Do Not Disturb during Pomodoro", isOn: Binding(
-                    get: { pomodoro.focus.isEnabled },
-                    set: { isEnabled in Task { await pomodoro.setFocusEnabled(isEnabled) } }
+            SettingsRow("Start at login") {
+                Toggle("Start at login", isOn: Binding(
+                    get: { loginItem.isOn }, set: { loginItem.turn(on: $0) }
                 ))
                 .toggleStyle(.switch)
                 .controlSize(.mini)
                 .labelsHidden()
             }
-            FocusSetUp(pomodoro: pomodoro)
-            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
-
-            row("Sort reminders", detail: "in every list") { sortMenu }
-            AddSettings(model: model)
-            Rectangle().fill(theme.palette.divider.color).frame(height: 1)
-
+            if let problem = loginItem.problem { SettingsNote(problem) }
             UpdateSettings(updater: updater)
         }
-    }
-
-    /// Each choice sorts once, so none of them stays selected.
-    private var sortMenu: some View {
-        let label = model.undoableSort.map { $0 == .newest ? "Sorted newest first" : "Sorted by \($0.name.lowercased())" } ?? "Sort by"
-        return Menu {
-            ForEach(ReminderSort.allCases) { sort in
-                Button(sort.name) { model.sortReminders(by: sort) }
-            }
-            if model.undoableSort != nil {
-                Divider()
-                Button("Undo Sort") { model.undoSort() }
-            }
-        } label: {
-            SettingsMenuLabel(text: label)
-        }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
-        .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel("Sort reminders: \(label)")
-    }
-
-    private func row(_ title: String, detail: String = "", @ViewBuilder control: () -> some View) -> some View {
-        HStack(spacing: 5) {
-            Text(title).fontWeight(.medium).foregroundStyle(theme.palette.ink.color)
-            Text(detail).foregroundStyle(theme.palette.inkMuted.color)
-            Spacer(minLength: 8)
-            control()
-        }
-        .font(.system(size: 12.5))
-        .frame(minHeight: 28)
+        .onAppear { loginItem.refresh() }
     }
 }
 

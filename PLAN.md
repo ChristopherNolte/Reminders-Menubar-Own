@@ -6,7 +6,7 @@ A minimalist macOS menu bar app for Apple Reminders with **three styles** and **
 
 ### Skins
 
-Settings has three short rows, and `ThemePalettes.swift` holds the exact color tokens for every combination.
+The Look group in Settings has three short rows, and `ThemePalettes.swift` holds the exact color tokens for every combination.
 
 1. **Style** sets layout, type and ornament.
    - **Clear** (default): translucent macOS panel, checkboxes take their list's color. It has one color scheme, so the Color row is hidden.
@@ -126,7 +126,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - **One reminder** mode, chosen in Settings: a play button beside each reminder starts the timer on it, and the visible list is the queue. The main button takes the first reminder if none was chosen. Checking the reminder off passes the running timer on to the next one below. If the time runs out first, the card asks: **Done** checks it off, **Continue** (or no answer) goes on with it after the break, and **Switch** opens the popover.
     - In that mode a line above the footer names the reminder and takes an optional estimate. The progress bar shows one segment for each pomodoro instead of the list, and pomodoros beyond the estimate add segments in the warning color. Counts and estimates are saved in this app only.
     - The popover hangs from an invisible window over the icon, so it stays in place when the time appears or disappears. Hanging from the icon itself, it moved along with the button on macOS 15.
-- **Settings**:
+- **Settings**: one scrolling list, so that nothing needs an extra click, in four groups with a heading each: **Look** (style, color, appearance), **Pomodoro**, **Reminders** (default list, quick add, sorting) and **General** (sounds, start at login, updates).
   - **Style**, **Color** and **Appearance** (see section 1).
   - **Sounds**: one volume slider for every sound, silent at its lowest position. It plays a sample when let go. Checking off plays a short tick, or a rising chord when that fills the progress bar, and the timer rings when a phase ends.
   - **Updates**: Shows the version, looks for a newer one when Settings opens, and installs it with one click (see note below).
@@ -179,7 +179,7 @@ Reminders-Menubar-Own/
 │       ├── QuickAddBar.swift           # Input + collapsible inline options drawer
 │       ├── TimePhraseChip.swift        # The recognized time, and the way to keep it as text
 │       ├── QuickAddWindowView.swift    # Content of the quick add window
-│       ├── AddSettings.swift           # Default list, quick add shortcut, start at login
+│       ├── ReminderSettings.swift      # Default list, quick add shortcut, sorting
 │       ├── ListTabBar.swift            # Scrollable pill strip + drag-and-drop destinations
 │       ├── ReminderDrag.swift          # The dragged reminder, and where it would land
 │       ├── Scroller.swift              # Scrolls while something is held at an edge
@@ -190,7 +190,7 @@ Reminders-Menubar-Own/
 │       ├── PomodoroControls.swift      # Footer timer pill (start/pause/resume), End and today's count
 │       ├── ReminderTimerViews.swift    # The timer's reminder, its segments, and the button in each row
 │       ├── PomodoroCard.swift          # What the timer's cards say
-│       └── SettingsView.swift          # Style, color and appearance now. Later: List visibility
+│       └── SettingsView.swift          # The four groups, with Look, Pomodoro and General. Later: List visibility
 └── Tests/
     └── ReminderLogicTests.swift        # Pure Swift tests (category + list filtering, 15s grace window, badge softening)
 ```
