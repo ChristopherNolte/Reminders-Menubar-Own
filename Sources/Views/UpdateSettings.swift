@@ -28,12 +28,6 @@ struct UpdateSettings: View {
         }
         .font(.system(size: 12))
         .foregroundStyle(theme.palette.inkMuted.color)
-        .onAppear {
-            // Settings may be reopened while an update is waiting to be installed.
-            if case .available = updater.state { return }
-            // Not `.task`, which would cancel the check when Settings closes and show that as an error.
-            Task { await updater.check() }
-        }
     }
 
     @ViewBuilder

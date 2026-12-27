@@ -1,32 +1,20 @@
 import SwiftUI
 
-/// The part of Settings about adding reminders: the default list, the shortcut and starting at login.
-struct AddSettings: View {
+/// The page of Settings about reminders: the default list, the shortcut and sorting.
+struct ReminderSettings: View {
     let model: RemindersViewModel
-
-    @State private var loginItem = LoginItem()
-    @Environment(\.theme) private var theme
 
     private var settings: QuickAddSettings { model.quickAddSettings }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            row("Default list", detail: "for new reminders") { listMenu }
-            row("Quick add", detail: "from any app") { ShortcutRecorder(settings: settings) }
+            SettingsRow("Default list", detail: "for new reminders") { listMenu }
+            SettingsRow("Quick add", detail: "from any app") { ShortcutRecorder(settings: settings) }
             if settings.isShortcutRefused {
-                note("macOS didn't accept this shortcut. Please choose another one.")
+                SettingsNote("macOS didn't accept this shortcut. Please choose another one.")
             }
-            row("Start at login", detail: "") {
-                Toggle("Start at login", isOn: Binding(
-                    get: { loginItem.isOn }, set: { loginItem.turn(on: $0) }
-                ))
-                .toggleStyle(.switch)
-                .controlSize(.mini)
-                .labelsHidden()
-            }
-            if let problem = loginItem.problem { note(problem) }
+            SettingsRow("Sort reminders", detail: "in every list") { sortMenu }
         }
-        .onAppear { loginItem.refresh() }
     }
 
     private var listMenu: some View {
@@ -51,22 +39,25 @@ struct AddSettings: View {
         .accessibilityLabel("Default list: \(chosen?.name ?? "same as in Reminders")")
     }
 
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 12))
-            .foregroundStyle(theme.palette.inkMuted.color)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func row(_ title: String, detail: String, @ViewBuilder control: () -> some View) -> some View {
-        HStack(spacing: 5) {
-            Text(title).fontWeight(.medium).foregroundStyle(theme.palette.ink.color)
-            Text(detail).foregroundStyle(theme.palette.inkMuted.color)
-            Spacer(minLength: 8)
-            control()
+    /// Each choice sorts once, so none of them stays selected.
+    private var sortMenu: some View {
+        let label = model.undoableSort.map { $0 == .newest ? "Sorted newest first" : "Sorted by \($0.name.lowercased())" } ?? "Sort by"
+        return Menu {
+            ForEach(ReminderSort.allCases) { sort in
+                Button(sort.name) { model.sortReminders(by: sort) }
+            }
+            if model.undoableSort != nil {
+                Divider()
+                Button("Undo Sort") { model.undoSort() }
+            }
+        } label: {
+            SettingsMenuLabel(text: label)
         }
-        .font(.system(size: 12.5))
-        .frame(minHeight: 28)
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel("Sort reminders: \(label)")
     }
 }
 
@@ -120,6 +111,47 @@ private struct ShortcutRecorder: View {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
         if settings.isRecordingShortcut { settings.isRecordingShortcut = false }
+    }
+}
+
+/// A setting's name, a few muted words about it, and its control.
+struct SettingsRow<Control: View>: View {
+    let title: String
+    let detail: String
+    let control: Control
+
+    @Environment(\.theme) private var theme
+
+    init(_ title: String, detail: String = "", @ViewBuilder control: () -> Control) {
+        self.title = title
+        self.detail = detail
+        self.control = control()
+    }
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text(title).fontWeight(.medium).foregroundStyle(theme.palette.ink.color)
+            Text(detail).foregroundStyle(theme.palette.inkMuted.color)
+            Spacer(minLength: 8)
+            control
+        }
+        .font(.system(size: 12.5))
+        .frame(minHeight: 28)
+    }
+}
+
+/// Help or a problem, below its row.
+struct SettingsNote: View {
+    let text: String
+    @Environment(\.theme) private var theme
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 12))
+            .foregroundStyle(theme.palette.inkMuted.color)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }
 
