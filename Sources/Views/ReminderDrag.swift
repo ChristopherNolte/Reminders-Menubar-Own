@@ -72,15 +72,16 @@ final class ReminderDrag {
         of id: ReminderItem.ID, among blocks: [[ReminderItem.ID]], frames: [ReminderItem.ID: CGRect], y: Double
     ) -> ReminderPlace? {
         guard let index = blocks.firstIndex(where: { $0.first == id }) else { return nil }
-        let middles = blocks.map { block -> Double? in
+        let middles: [Double?] = blocks.map { block in
             let shown = block.compactMap { frames[$0] }
-            return shown.dropFirst().reduce(shown.first) { $0?.union($1) }?.midY
+            guard let top = shown.map(\.minY).min(), let bottom = shown.map(\.maxY).max() else { return nil }
+            return (top + bottom) / 2
         }
         guard let last = middles.lastIndex(where: { $0 != nil }) else { return nil }
-        let gap = middles.firstIndex { $0.map { y < $0 } ?? false } ?? last + 1
-        if gap < index { return blocks[gap].first.map(ReminderPlace.before) }
+        let gap = middles.firstIndex { middle in middle.map { y < $0 } ?? false } ?? last + 1
+        if gap < index { return blocks[gap].first.map { .before($0) } }
         // The line shows under the last sub-reminder.
-        if gap > index + 1 { return blocks[gap - 1].last.map(ReminderPlace.after) }
+        if gap > index + 1 { return blocks[gap - 1].last.map { .after($0) } }
         return nil
     }
 }

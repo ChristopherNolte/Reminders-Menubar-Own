@@ -31,12 +31,20 @@ struct ReminderRow: Identifiable, Hashable, Sendable {
             possibleParent(of: item).flatMap { possibleParent(of: $0) == nil ? $0.id : nil }
         }
 
-        let subs = Dictionary(grouping: items.filter { parentID(of: $0) != nil }) { parentID(of: $0) ?? "" }
-        return items.filter { parentID(of: $0) == nil }.flatMap { item in
-            let subs = subs[item.id] ?? []
-            let isCollapsed = !subs.isEmpty && collapsed.contains(item.id)
-            return [ReminderRow(item: item, hasSubs: !subs.isEmpty, isCollapsed: isCollapsed)]
-                + subs.filter { !isCollapsed || $0.id == kept }.map { ReminderRow(item: $0, parentID: item.id) }
+        var subs: [ReminderItem.ID: [ReminderItem]] = [:]
+        var topLevel: [ReminderItem] = []
+        for item in items {
+            if let parentID = parentID(of: item) { subs[parentID, default: []].append(item) } else { topLevel.append(item) }
         }
+        var rows: [ReminderRow] = []
+        for item in topLevel {
+            let children = subs[item.id] ?? []
+            let isCollapsed = !children.isEmpty && collapsed.contains(item.id)
+            rows.append(ReminderRow(item: item, hasSubs: !children.isEmpty, isCollapsed: isCollapsed))
+            for child in children where !isCollapsed || child.id == kept {
+                rows.append(ReminderRow(item: child, parentID: item.id))
+            }
+        }
+        return rows
     }
 }
