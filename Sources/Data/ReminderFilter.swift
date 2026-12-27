@@ -76,11 +76,6 @@ struct ReminderFilter {
         }
 
         guard category == .scheduled, let first = a.due, let second = b.due else { return nil }
-        let (firstDay, secondDay) = (calendar.startOfDay(for: first.date), calendar.startOfDay(for: second.date))
-        if firstDay != secondDay { return firstDay < secondDay }
-        // Within a day, reminders without a time come last.
-        if first.hasTime != second.hasTime { return first.hasTime }
-        if !first.hasTime || first.date == second.date { return nil }
-        return first.date < second.date
+        return first.isBefore(second, calendar: calendar)
     }
 }

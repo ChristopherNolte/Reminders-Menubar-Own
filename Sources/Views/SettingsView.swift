@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Theme, timer and adding choices, and updates. Each change applies and saves at once, so Done only leads back.
+/// Theme, timer, sorting and adding choices, and updates. Each change applies and saves at once, so Done only leads back.
 struct SettingsView: View {
     @Bindable var settings: ThemeSettings
     let model: RemindersViewModel
@@ -93,11 +93,33 @@ struct SettingsView: View {
             FocusSetUp(pomodoro: pomodoro)
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 
+            row("Sort reminders", detail: "in every list") { sortMenu }
             AddSettings(model: model)
             Rectangle().fill(theme.palette.divider.color).frame(height: 1)
 
             UpdateSettings(updater: updater)
         }
+    }
+
+    /// Each choice sorts once, so none of them stays selected.
+    private var sortMenu: some View {
+        let label = model.undoableSort.map { $0 == .newest ? "Sorted newest first" : "Sorted by \($0.name.lowercased())" } ?? "Sort by"
+        return Menu {
+            ForEach(ReminderSort.allCases) { sort in
+                Button(sort.name) { model.sortReminders(by: sort) }
+            }
+            if model.undoableSort != nil {
+                Divider()
+                Button("Undo Sort") { model.undoSort() }
+            }
+        } label: {
+            SettingsMenuLabel(text: label)
+        }
+        .menuStyle(.button)
+        .menuIndicator(.hidden)
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel("Sort reminders: \(label)")
     }
 
     private func row(_ title: String, detail: String = "", @ViewBuilder control: () -> some View) -> some View {
