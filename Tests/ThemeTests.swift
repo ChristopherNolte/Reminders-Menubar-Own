@@ -192,10 +192,7 @@ final class ThemeTests: XCTestCase {
                 }
             }
             if screen == "over-estimate" { reminderTimer.estimate = 1 }
-            guard ["", "settings", "one-reminder", "over-estimate"].contains(screen) else { continue }
-            for theme in allThemes where (theme.style == .clear && !theme.isDark)
-                || (theme.style == .artNouveau && theme.color == .parchment && theme.isDark)
-                || (theme.style == .classic && theme.color == .porcelain && !theme.isDark) {
+            for theme in allThemes {
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [
