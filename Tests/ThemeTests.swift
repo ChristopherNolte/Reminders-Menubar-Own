@@ -160,8 +160,7 @@ final class ThemeTests: XCTestCase {
             (Data(latest.utf8), HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        let only = (ProcessInfo.processInfo.environment["ONLY"] ?? "").split(separator: "-").map(String.init)
-        for screen in ["settings"] {
+        for screen in ["", "settings", "timer", "break", "one-reminder", "over-estimate", "new", "edit"] {
             model.isShowingSettings = screen == "settings"
             // The widest times, to show whether they fit.
             pomodoro.length = screen == "settings" ? PomodoroLength(focusMinutes: 180, breakMinutes: 60) : .standard
@@ -193,7 +192,7 @@ final class ThemeTests: XCTestCase {
                 }
             }
             if screen == "over-estimate" { reminderTimer.estimate = 1 }
-            for theme in allThemes where "\(theme.style)" == only[0] && !theme.isDark && theme.color == (only[0] == "clear" ? .parchment : .sage) {
+            for theme in allThemes {
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [
@@ -205,9 +204,9 @@ final class ThemeTests: XCTestCase {
                         model: model, themeSettings: settings, pomodoro: pomodoro, reminderTimer: reminderTimer,
                         updater: updater
                     ),
-                    size: CGSize(width: 440, height: Double(only[1])!), isDark: theme.isDark
+                    isDark: theme.isDark
                 )
-                try data.write(to: url.appending(path: "\(name)-\(only[1]).png"))
+                try data.write(to: url.appending(path: "\(name).png"))
                 guard screen.isEmpty else { continue }
                 let quickAdd = try snapshot(
                     QuickAddWindowView(entry: entry, themeSettings: settings, onSubmit: {}),
