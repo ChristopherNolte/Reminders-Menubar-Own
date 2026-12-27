@@ -141,6 +141,98 @@ final class LiveRemindersStoreTests: XCTestCase {
         }
     }
 
+    // MARK: Sub-reminders
+
+    func testSubRemindersKnowTheirParentThroughEveryChange() async throws {
+        let (parent, sub) = try makeParentAndSub()
+        let live = LiveRemindersStore()
+        func item(_ id: String) async throws -> ReminderItem {
+            let item = try await live.reminders().first { $0.id == id }
+            return try XCTUnwrap(item)
+        }
+        var parentItem = try await item(parent)
+        var subItem = try await item(sub)
+        XCTAssertNil(parentItem.parentID)
+        XCTAssertEqual(subItem.parentID, parent)
+
+        for id in [sub, parent] {
+            for isCompleted in [true, false] {
+                try await live.setCompleted(isCompleted, for: id)
+                subItem = try await item(sub)
+                XCTAssertEqual(subItem.parentID, parent)
+                // Checking off the parent leaves its sub-reminders open.
+                XCTAssertEqual(subItem.isCompleted, id == sub && isCompleted)
+            }
+            let original = ReminderDraft(id == sub ? subItem : parentItem)
+            var draft = original
+            draft.title += " again"
+            draft.priority = .high
+            try await live.update(id, from: original, to: draft)
+            subItem = try await item(sub)
+            parentItem = try await item(parent)
+            XCTAssertEqual(subItem.parentID, parent)
+        }
+        XCTAssertEqual([parentItem.title, subItem.title], ["Parent again", "Sub again"])
+    }
+
+    func testMovingAParentTakesItsSubRemindersAlong() async throws {
+        let other = EKCalendar(for: .reminder, eventStore: eventStore)
+        other.title = "RemindersMenuBar other test"
+        other.source = list.source
+        try eventStore.saveCalendar(other, commit: true)
+        defer { try? eventStore.removeCalendar(other, commit: true) }
+        let (parent, sub) = try makeParentAndSub()
+        let live = LiveRemindersStore()
+        let model = RemindersViewModel(dataSource: live)
+        await model.refresh()
+
+        await model.moveReminder(parent, toList: other.calendarIdentifier)
+        XCTAssertNil(model.changeErrorMessage)
+        let moved = try await live.reminders().filter { $0.listID == other.calendarIdentifier }
+        XCTAssertEqual(Set(moved.map(\.id)), [parent, sub])
+        XCTAssertEqual(moved.first { $0.id == sub }?.parentID, parent)
+
+        await model.moveReminder(sub, toList: list.calendarIdentifier)
+        XCTAssertEqual(model.changeErrorMessage, RemindersDataSourceError.subReminderStays.localizedDescription)
+        XCTAssertEqual(model.items.first { $0.id == sub }?.listID, other.calendarIdentifier)
+    }
+
+    func testDeletingAParentDeletesItsSubReminders() async throws {
+        let (parent, _) = try makeParentAndSub()
+        let live = LiveRemindersStore()
+        try await live.delete(parent)
+        let left = try await items(in: live)
+        XCTAssertEqual(left, [])
+    }
+
+    /// EventKit can't make a sub-reminder, so this goes through the framework behind it.
+    private func makeParentAndSub() throws -> (parent: String, sub: String) {
+        func call(_ object: NSObject, _ name: String, _ argument: NSObject? = nil) throws -> NSObject {
+            let selector = NSSelectorFromString(name)
+            guard object.responds(to: selector) else { throw XCTSkip("This macOS has no \(name)") }
+            return try XCTUnwrap(object.perform(selector, with: argument)?.takeUnretainedValue() as? NSObject, name)
+        }
+        func make(_ type: String, _ initializer: String, _ argument: NSObject) throws -> NSObject {
+            let type = try XCTUnwrap(NSClassFromString(type) as? NSObject.Type)
+            let new = try XCTUnwrap(type.perform(NSSelectorFromString("alloc"))?.takeUnretainedValue() as? NSObject)
+            return try call(new, initializer, argument)
+        }
+        let ids = try ["Parent", "Sub"].map { title in try makeReminder { $0.title = title } }
+        let reminders = try ids.map { id in
+            let reminder = try XCTUnwrap(eventStore.calendarItem(withIdentifier: id) as? EKReminder)
+            return try call(call(reminder, "backingObject"), "_reminder")
+        }
+        let request = try make("REMSaveRequest", "initWithStore:", call(reminders[0], "store"))
+        let changes = try reminders.map { try call(request, "updateReminder:", $0) }
+        let subs = try make("REMReminderSubtaskContextChangeItem", "initWithReminderChangeItem:", changes[0])
+        _ = subs.perform(NSSelectorFromString("addReminderChangeItem:"), with: changes[1])
+        let save = NSSelectorFromString("saveSynchronouslyWithError:")
+        typealias Save = @convention(c) (NSObject, Selector, UnsafeMutablePointer<NSError?>) -> Bool
+        var error: NSError?
+        XCTAssertTrue(unsafeBitCast(request.method(for: save), to: Save.self)(request, save, &error), "\(String(describing: error))")
+        return (ids[0], ids[1])
+    }
+
     func testEveryDetailIsSavedAndReadBack() async throws {
         let live = LiveRemindersStore()
         var draft = ReminderDraft(title: "Buy ink", listID: list.calendarIdentifier, category: .all, now: Date())
