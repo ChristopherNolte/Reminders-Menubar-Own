@@ -25,14 +25,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let model = RemindersViewModel(dataSource: Self.makeDataSource(), defaults: .standard)
         self.model = model
         let themeSettings = ThemeSettings()
+        let reminderTimer = ReminderTimer(model: model, pomodoro: pomodoro)
         statusBarController = StatusBarController(
-            model: model, themeSettings: themeSettings, pomodoro: pomodoro, updater: updater
+            model: model, themeSettings: themeSettings, pomodoro: pomodoro, reminderTimer: reminderTimer,
+            updater: updater
         )
         model.onCheckOff = { [sounds] in sounds.play($0 ? .barFull : .checkOff) }
         quickAddController = QuickAddController(model: model, themeSettings: themeSettings)
         quickAddController?.startListening()
         updater.onInstalled = { AppRelauncher.relaunch() }
-        connectAlerts(PomodoroAlerts(themeSettings: themeSettings))
+        connectAlerts(PomodoroAlerts(themeSettings: themeSettings), reminderTimer: reminderTimer)
         // Still on only if the app crashed during a session.
         pomodoro.focus.turn(on: false)
         Task { await pomodoro.focus.check() }
@@ -51,11 +53,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateLater
     }
 
-    private func connectAlerts(_ alerts: PomodoroAlerts) {
+    private func connectAlerts(_ alerts: PomodoroAlerts, reminderTimer: ReminderTimer) {
         pomodoro.onStart = { alerts.close() }
         pomodoro.onEnd = { alerts.close() }
         pomodoro.onPhaseEnd = { [unowned pomodoro] phase in
-            alerts.announce(PomodoroMessage(endOf: phase, of: pomodoro))
+            let item = reminderTimer.current
+            alerts.announce(PomodoroMessage(endOf: phase, of: pomodoro, reminder: item?.title)) {
+                guard let item else { return }
+                Task { await reminderTimer.complete(item.id) }
+            }
         }
         NotificationCenter.default.addObserver(
             self, selector: #selector(dayChanged), name: .NSCalendarDayChanged, object: nil

@@ -19,10 +19,10 @@ final class PomodoroAlerts {
         self.themeSettings = themeSettings
     }
 
-    /// Stays until the user closes it or the timer moves on.
-    func announce(_ message: PomodoroMessage) {
+    /// Stays until the user closes it or the timer moves on. `onDone` checks off the message's reminder.
+    func announce(_ message: PomodoroMessage, onDone: @escaping () -> Void = {}) {
         SoundPlayer().play(.timerEnd)
-        show(message)
+        show(message, onDone: onDone)
     }
 
     func close() {
@@ -30,16 +30,20 @@ final class PomodoroAlerts {
         panel = nil
     }
 
-    private func show(_ message: PomodoroMessage) {
+    private func show(_ message: PomodoroMessage, onDone: @escaping () -> Void) {
         close()
-        let size = PomodoroCard.size(for: themeSettings.style)
+        let size = PomodoroCard.size(for: themeSettings.style, message: message)
         let panel = FloatingPanel(title: "Pomodoro", size: size, content: PomodoroCard(
             message: message, themeSettings: themeSettings,
             onOpen: { [weak self] in
                 self?.close()
                 self?.onOpen()
             },
-            onClose: { [weak self] in self?.close() }
+            onClose: { [weak self] in self?.close() },
+            onDone: { [weak self] in
+                self?.close()
+                onDone()
+            }
         ))
         panel.appearance = themeSettings.appearance.appKitAppearance
         // Over full-screen apps too.

@@ -16,6 +16,8 @@ struct ReminderRowView: View {
     let onHoverTitle: (Bool) -> Void
     /// Moves the row up or down by one, for VoiceOver.
     let onMove: (_ up: Bool) -> Void
+    /// Set while a pomodoro is for one reminder, which adds a button to choose this one.
+    var timer: ReminderTimer?
 
     @Environment(\.theme) private var theme
     @State private var isHovering = false
@@ -44,6 +46,7 @@ struct ReminderRowView: View {
                     .accessibilityAction(named: "Move Up") { onMove(true) }
                     .accessibilityAction(named: "Move Down") { onMove(false) }
             }
+            if let timer { ReminderTimerButton(item: item, timer: timer) }
         }
         .padding(.vertical, 4)
     }

@@ -122,6 +122,8 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
     - When a pomodoro or a break is over, a sound plays and a card in the top right corner stays until it is closed or the timer moves on. Clicking it opens the popover. It is the app's own window, because Do Not Disturb hides macOS notifications and their banners disappear after 5 seconds.
     - A number beside the timer counts the pomodoros finished today. Ones ended early don't count.
     - Optionally turns on Do Not Disturb during focus (see note below).
+    - **One reminder** mode, chosen in Settings: a play button beside each reminder starts the timer on it, and the visible list is the queue. The main button takes the first reminder if none was chosen. Checking the reminder off passes the running timer on to the next one below. If the time runs out first, the card asks: **Done** checks it off, **Continue** (or no answer) goes on with it after the break, and **Switch** opens the popover.
+    - In that mode a line above the footer names the reminder and takes an optional estimate. The progress bar shows one segment for each pomodoro instead of the list, and pomodoros beyond the estimate add segments in the warning color. Counts and estimates are saved in this app only.
     - The popover hangs from an invisible window over the icon, so it stays in place when the time appears or disappears. Hanging from the icon itself, it moved along with the button on macOS 15.
 - **Settings**:
   - **Style**, **Color** and **Appearance** (see section 1).
@@ -130,7 +132,7 @@ To preserve modern minimalism, Art Nouveau detail is intentionally concentrated 
   - **Default list** for new reminders while no list is selected. Until one is chosen, or if it is missing, the Reminders app's default applies.
   - **Quick add** shortcut and **Start at login** (off by default), because the shortcut works only while the app runs.
   - Not built yet: visible list tabs.
-  - **Pomodoro & Mac Focus**: Focus/break minutes (`15/5`, `25/5` and `50/10` as presets, or exact minutes to type: 1 to 180 of focus and 1 to 60 of break, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and offers ready-made ones if they are missing (see note below).
+  - **Pomodoro & Mac Focus**: Whether a pomodoro is for the whole list (the default) or one reminder. Focus/break minutes (`15/5`, `25/5` and `50/10` as presets, or exact minutes to type: 1 to 180 of focus and 1 to 60 of break, from the next session on) and one **Do Not Disturb during focus** switch. Switching it on checks for the two shortcuts, and offers ready-made ones if they are missing (see note below).
 
 ## 3. Technical Architecture
 
@@ -154,6 +156,7 @@ Reminders-Menubar-Own/
 │   │   ├── LiveRemindersStore.swift    # EventKit wrapper + .EKEventStoreChanged observer
 │   │   ├── MockRemindersStore.swift    # #if DEBUG sample data for Xcode Previews & safe UI testing
 │   │   ├── PomodoroController.swift    # Timer state, focus/break cycle
+│   │   ├── ReminderTimer.swift         # Ties the timer to one reminder: queue, estimate, segments
 │   │   ├── QuickAddSettings.swift      # Default list and shortcut
 │   │   ├── TimePhrase.swift            # Finds "in 2h" or "tomorrow 9am" in a title
 │   │   ├── QuickAddEntry.swift         # What is typed in the quick add window
@@ -184,6 +187,7 @@ Reminders-Menubar-Own/
 │       ├── UndoBar.swift         # Undo for a few seconds after a delete
 │       ├── ReminderDetailsFields.swift # Shared inline editor fields (date/time, alert, priority, list, notes)
 │       ├── PomodoroControls.swift      # Footer timer pill (start/pause/resume), End and today's count
+│       ├── ReminderTimerViews.swift    # The timer's reminder, its segments, and the button in each row
 │       ├── PomodoroCard.swift          # What the timer's cards say
 │       └── SettingsView.swift          # Style, color and appearance now. Later: List visibility
 └── Tests/
