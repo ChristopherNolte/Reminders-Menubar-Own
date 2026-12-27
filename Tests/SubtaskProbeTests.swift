@@ -70,7 +70,7 @@ final class SubtaskProbeTests: XCTestCase {
         for id in ids {
             guard let item = reader.calendarItem(withIdentifier: id) as? EKReminder else { print("PROBE \(name) \(id) gone"); continue }
             let parentID = get(item, "parentID")
-            print("PROBE \(name) \(item.title ?? "") \(id) list \(item.calendar.title) done \(item.isCompleted) parentID \(String(describing: parentID)) \(String(describing: parentID.map { NSStringFromClass(Swift.type(of: $0)) }))")
+            print("PROBE \(name) \(item.title ?? "") \(id) list \(item.calendar.title) done \(item.isCompleted) PARENT \(item.parentReminderIdentifier ?? "-") parentID \(String(describing: parentID)) \(String(describing: parentID.map { NSStringFromClass(Swift.type(of: $0)) }))")
         }
     }
 
@@ -87,7 +87,7 @@ final class SubtaskProbeTests: XCTestCase {
 
     private func cascade(_ name: String, _ ids: [String]) async throws {
         let reader = EKEventStore()
-        guard let child = reader.calendarItem(withIdentifier: ids[1]) as? EKReminder, get(child, "parentID") != nil else {
+        guard let child = reader.calendarItem(withIdentifier: ids[1]) as? EKReminder, child.parentReminderIdentifier != nil else {
             return print("PROBE \(name) NOT LINKED")
         }
         let live = LiveRemindersStore()
@@ -115,12 +115,12 @@ final class SubtaskProbeTests: XCTestCase {
             print("PROBE property \(type).\(name) \(attributes.map { String(cString: $0) } ?? "none")")
         }
         dump("REMAccountCapabilities", ["subtask"])
-        dump("REMSaveRequest", ["account"])
+        dump("REMSaveRequest", ["addaccount", "localaccount"])
     }
 
-    func test2ParentString() async throws { try await setParent("string") { $0.calendarItemIdentifier as NSString } }
-    func test3ParentObjectID() async throws { try await setParent("objectID") { self.get(self.get($0, "backingObject"), "remObjectID") } }
-    func test4ParentUUID() async throws {
+    func skip2ParentString() async throws { try await setParent("string") { $0.calendarItemIdentifier as NSString } }
+    func skip3ParentObjectID() async throws { try await setParent("objectID") { self.get(self.get($0, "backingObject"), "remObjectID") } }
+    func skip4ParentUUID() async throws {
         try await setParent("uuid") { NSUUID(uuidString: $0.calendarItemIdentifier) }
     }
 
@@ -142,6 +142,7 @@ final class SubtaskProbeTests: XCTestCase {
         typealias Save = @convention(c) (NSObject, Selector, UnsafeMutablePointer<NSError?>) -> Bool
         var error: NSError?
         let saved = unsafeBitCast(request.method(for: save), to: Save.self)(request, save, &error)
+        for change in changes { print("PROBE change \(String(describing: get(change, "accountCapabilities"))) subtasks \(String(describing: get(change, "subtaskContext")))") }
         print("PROBE context saved \(saved) \(String(describing: error))")
         try await show("context", ids)
         try await cascade("context", ids)

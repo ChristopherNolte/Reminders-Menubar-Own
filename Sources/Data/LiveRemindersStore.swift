@@ -188,6 +188,7 @@ extension ReminderItem {
             title: reminder.title ?? "",
             notes: reminder.notes ?? "",
             listID: reminder.calendar?.calendarIdentifier ?? "",
+            parentID: reminder.parentReminderIdentifier,
             due: due,
             alert: AlertOption(reminder.alarms ?? [], due: due),
             repeats: RepeatOption(reminder.recurrenceRules ?? []),
@@ -198,6 +199,23 @@ extension ReminderItem {
             creationDate: reminder.creationDate,
             modificationDate: reminder.lastModifiedDate
         )
+    }
+}
+
+extension EKReminder {
+    /// The `calendarItemIdentifier` of the reminder this one is a sub-reminder of.
+    ///
+    /// EventKit has no public way to read it, so this asks the objects EventKit itself uses. A macOS
+    /// update can take that away. Then this is nil, and sub-reminders show like any other reminder.
+    /// `EKReminder` also has a private `parentID`, but that stays empty.
+    var parentReminderIdentifier: String? {
+        let steps = ["backingObject", "_reminder", "parentReminderID", "uuid"]
+        let value = steps.reduce(self as NSObject?) { object, name in
+            let getter = NSSelectorFromString(name)
+            guard let object, object.responds(to: getter) else { return nil }
+            return object.perform(getter)?.takeUnretainedValue() as? NSObject
+        }
+        return (value as? NSUUID)?.uuidString
     }
 }
 
