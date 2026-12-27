@@ -27,7 +27,7 @@ struct SettingsView: View {
             }
             // There are more settings than fit at once.
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 24) {
                     SettingsGroup("Look") { LookSettings(settings: settings) }
                     SettingsGroup("Pomodoro") { PomodoroSettings(pomodoro: pomodoro, reminderTimer: reminderTimer) }
                     SettingsGroup("Reminders") { ReminderSettings(model: model) }
@@ -52,7 +52,7 @@ private struct SettingsGroup<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text(title)
                     .font(.system(size: 11.5, weight: .semibold))
