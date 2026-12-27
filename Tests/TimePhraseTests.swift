@@ -127,7 +127,7 @@ final class TimePhraseTests: XCTestCase {
         XCTAssertNil(entry.timePhrase)
         _ = await entry.submit()
         XCTAssertEqual(model.items.first?.title, "Swim in 5m pool")
-        XCTAssertEqual(model.items.first?.due?.hasTime, false)
+        XCTAssertNil(try XCTUnwrap(model.items.first).due)
 
         entry.title = "Rest in 5m"
         XCTAssertNotNil(entry.timePhrase, "The choice was only for that reminder")
