@@ -75,7 +75,7 @@ final class ReminderDrag {
         let middles: [Double?] = blocks.map { block in
             let shown = block.compactMap { frames[$0] }
             guard let top = shown.map(\.minY).min(), let bottom = shown.map(\.maxY).max() else { return nil }
-            return (top + bottom) / 2
+            return Double(top + bottom) / 2
         }
         guard let last = middles.lastIndex(where: { $0 != nil }) else { return nil }
         let gap = middles.firstIndex { middle in middle.map { y < $0 } ?? false } ?? last + 1
