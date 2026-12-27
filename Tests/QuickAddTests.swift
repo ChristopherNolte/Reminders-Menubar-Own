@@ -69,7 +69,8 @@ final class QuickAddTests: XCTestCase {
         let item = try XCTUnwrap(model.items.first)
         XCTAssertEqual(item.title, "Call Elodie")
         XCTAssertEqual(item.listID, "personal")
-        XCTAssertTrue(Calendar.current.isDateInToday(try XCTUnwrap(item.due).date))
+        XCTAssertNil(item.due, "Apple Reminders would notify about it as due today")
+        XCTAssertEqual(item.alert, .none)
         XCTAssertEqual(entry.title, "")
         XCTAssertEqual(entry.list?.id, "design", "The next reminder starts with the default list again")
     }

@@ -51,7 +51,7 @@ private struct QuickAddWindowContent: View {
                     if let phrase = entry.timePhrase {
                         TimePhraseChip(phrase: phrase, onKeepText: entry.keepTimePhraseAsText)
                     } else {
-                        Text("Due today")
+                        Text("No date")
                     }
                     Text("↑↓ List")
                     Text("↩ Add")
