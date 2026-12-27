@@ -32,35 +32,14 @@ jobs:
       - name: Generate the Xcode project
         run: .github/generate-project.sh
 
-      - name: Test the themes
-        continue-on-error: true
-        timeout-minutes: 6
-        run: >
-          xcodebuild test
-          -project RemindersMenuBar.xcodeproj
-          -scheme RemindersMenuBar
-          -destination 'platform=macOS'
-          -derivedDataPath build
-          -only-testing:RemindersMenuBarTests/ThemeTests/testSnapshots
-        env:
-          # xcodebuild hands TEST_RUNNER_ variables to the tests without the prefix.
-          TEST_RUNNER_SNAPSHOT_DIR: ${{ runner.temp }}/theme-snapshots
-
-      - name: Keep pictures of every theme
-        uses: actions/upload-artifact@v4
-        with:
-          name: theme-snapshots
-          path: ${{ runner.temp }}/theme-snapshots
-          retention-days: 14
-
-      - name: Print small pictures
-        if: always()
+      - name: Picture each tab in its own run
         run: |
-          cd "$RUNNER_TEMP/theme-snapshots"
-          mkdir ../small; ls
-          for theme in clear-light artNouveau-parchment-dark classic-porcelain-light; do
-            for screen in look pomodoro reminders general; do
-              sips -Z 1120 "$theme-settings-$screen.png" --out "../small/$theme-$screen.png" >/dev/null || true
-            done
+          mkdir -p "$RUNNER_TEMP/theme-snapshots"
+          xcodebuild build-for-testing -quiet -project RemindersMenuBar.xcodeproj -scheme RemindersMenuBar -destination 'platform=macOS' -derivedDataPath build
+          for name in artNouveau-pomodoro artNouveau-reminders artNouveau-general artNouveau-look clear-pomodoro clear-reminders clear-general; do
+            TEST_RUNNER_SNAPSHOT_DIR="$RUNNER_TEMP/theme-snapshots" TEST_RUNNER_ONLY="$name" \
+              xcodebuild test-without-building -quiet -project RemindersMenuBar.xcodeproj -scheme RemindersMenuBar -destination 'platform=macOS' -derivedDataPath build \
+              -only-testing:RemindersMenuBarTests/ThemeTests/testSnapshots > /dev/null 2>&1 || true
           done
-          echo PICS_BEGIN; tar -cz -C .. small | base64 -b 120; echo PICS_END
+          cd "$RUNNER_TEMP/theme-snapshots"; ls
+          echo PICS_BEGIN; tar -cz -C .. theme-snapshots | base64 -b 120; echo PICS_END
