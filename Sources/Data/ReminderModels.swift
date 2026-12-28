@@ -272,9 +272,13 @@ struct ReminderDraft: Hashable, Sendable {
         self.title = title
         self.listID = listID
 
-        // Guess: the plan sets a date only for Today and Scheduled.
-        // Everywhere else this uses today.
-        let daysAhead = category == .scheduled ? 1 : 0
+        // Today and Scheduled only show reminders with a date. Elsewhere, only the user sets one.
+        let daysAhead: Int
+        switch category {
+        case .today: daysAhead = 0
+        case .scheduled: daysAhead = 1
+        case .all, .completed: return
+        }
         let today = calendar.startOfDay(for: now)
         due = calendar.date(byAdding: .day, value: daysAhead, to: today)
             .map { ReminderDue(date: $0, hasTime: false) }
