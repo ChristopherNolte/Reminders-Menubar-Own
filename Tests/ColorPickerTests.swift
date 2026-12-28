@@ -15,6 +15,8 @@ final class ColorPickerTests: XCTestCase {
     private let shades = CGRect(x: 20, y: 54, width: 400, height: 120)
     /// A gap below the shades.
     private let hues = CGRect(x: 20, y: 184, width: 400, height: 12)
+    /// Between the moon and the sun.
+    private let lightness = CGRect(x: 42, y: 206, width: 356, height: 12)
 
     override func setUp() async throws {
         defaultsName = "ColorPickerTests.\(UUID().uuidString)"
@@ -59,6 +61,22 @@ final class ColorPickerTests: XCTestCase {
 
         let saved = ThemeSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: defaultsName)))
         XCTAssertEqual(saved.ownColor.hexText, settings.ownColor.hexText)
+    }
+
+    func testSlidingFromDarkToLightKeepsTheColor() async throws {
+        settings.ownColor = .defaultOwn
+        let start = HSBColor(settings.ownColor)
+        let vividness = try XCTUnwrap(start.vividness)
+        try await drag([point(0.5, 0.5, in: lightness), point(0.8, 0.5, in: lightness)])
+        check(HSBColor(hue: start.hue, vividness: vividness, lightness: 0.8))
+
+        // Letting go at white or black and sliding back brings back the same color.
+        for (end, hex) in [(1.1, "#FFFFFF"), (-0.1, "#000000")] {
+            try await drag([point(0.5, 0.5, in: lightness), point(end, 0.5, in: lightness)])
+            XCTAssertEqual(settings.ownColor.hexText, hex)
+            try await drag([point(0.3, 0.5, in: lightness)])
+            check(HSBColor(hue: start.hue, vividness: vividness, lightness: 0.3))
+        }
     }
 
     func testTypingAHexCode() async throws {

@@ -16,6 +16,24 @@ struct HSBColor: Hashable, Sendable {
     }
 }
 
+/// The same color described by how far it is between black and white, with the vivid color halfway.
+extension HSBColor {
+    init(hue: Double, vividness: Double, lightness: Double) {
+        let brightness = lightness + vividness * min(lightness, 1 - lightness)
+        self.init(
+            hue: hue, saturation: brightness == 0 ? 0 : 2 * (1 - lightness / brightness), brightness: brightness
+        )
+    }
+
+    var lightness: Double { brightness * (1 - saturation / 2) }
+
+    /// Nil for black and white, which are the same at any vividness.
+    var vividness: Double? {
+        let room = min(lightness, 1 - lightness)
+        return room < 0.001 ? nil : (brightness - lightness) / room
+    }
+}
+
 extension HSBColor {
     /// Greys have no hue and black has no saturation, so both come out as 0.
     init(_ color: RGBColor) {

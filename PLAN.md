@@ -12,7 +12,7 @@ The Look group in Settings has three rows, and `ThemePalettes.swift` holds the e
    - **Clear** (default): translucent macOS panel, checkboxes take their list's color. Its color is blue or your own.
    - **Classic**: centered serif title, a single hairline frame, thin round checkboxes.
    - **Art Nouveau**: brass double frame, botanical flourishes, rosette checkboxes.
-2. **Color**: Classic and Art Nouveau share the six schemes below. Every style also offers **Your own**, which opens a picker for any color and shade in Settings. It is remembered when switching styles.
+2. **Color**: Classic and Art Nouveau share the six schemes below. Every style also offers **Your own**, which opens a picker for any color and shade in Settings, with a slider from dark to light. It is remembered when switching styles.
    - The picker is part of Settings, because the macOS color panel is a separate window, and clicking in it would close the popover.
    - `OwnColor.swift` builds a full light and dark scheme from that one color. The background takes on only a little of it. Text and icons use a darker or lighter shade where the color itself would be hard to read (WCAG AA, 4.5:1). In Clear it only replaces the blue and tints the background slightly.
 3. **Appearance**: `Auto` (follows macOS, default), `Light` or `Dark`.
