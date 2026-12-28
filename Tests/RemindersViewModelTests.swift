@@ -85,6 +85,7 @@ final class RemindersViewModelTests: XCTestCase {
 
         XCTAssertEqual(model.items.map(\.title), ["Buy ink"])
         XCTAssertEqual(model.items.map(\.listID), ["studio"])
+        XCTAssertEqual(model.items.map(\.due), [nil], "Nobody asked for a date")
     }
 
     // MARK: Details of a new reminder

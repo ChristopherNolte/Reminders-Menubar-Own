@@ -157,6 +157,8 @@ final class ReminderLogicTests: XCTestCase {
         }
         XCTAssertEqual(draft(.today).due, due(day: 10))
         XCTAssertEqual(draft(.scheduled).due, due(day: 11))
+        XCTAssertNil(draft(.all).due)
+        XCTAssertNil(draft(.completed).due)
     }
 
     func testDetailsThatNeedADateOrTimeFollowIt() {
