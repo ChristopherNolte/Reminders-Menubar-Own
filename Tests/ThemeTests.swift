@@ -114,7 +114,8 @@ final class ThemeTests: XCTestCase {
     }
 
     func testPickerAndHexCodesKeepTheColor() {
-        for color in sampledColors.map(\.rgb) {
+        // As the app stores them: whole steps from 0 to 255, so no channel sits halfway between two codes.
+        for color in sampledColors.compactMap({ RGBColor(hexText: $0.rgb.hexText) }) {
             let hsb = HSBColor(color)
             XCTAssertEqual(hsb.rgb.hexText, color.hexText)
             let slid = HSBColor(hue: hsb.hue, vividness: hsb.vividness ?? 1, lightness: hsb.lightness)
