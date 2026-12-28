@@ -73,12 +73,7 @@ private struct LookSettings: View {
             SettingsRow("Style") {
                 SegmentedChoice(title: "Style", choices: ThemeStyle.allCases, name: \.name, selection: $settings.style)
             }
-            // The chosen color is kept while Clear hides this row.
-            if settings.style.hasColors {
-                SettingsRow("Color", detail: settings.color.name) {
-                    ColorChoice(selection: $settings.color)
-                }
-            }
+            ColorSettings(settings: settings)
             SettingsRow("Appearance") {
                 SegmentedChoice(
                     title: "Appearance", choices: ThemeAppearance.allCases, name: \.name, selection: $settings.appearance
@@ -206,48 +201,5 @@ private struct SegmentedChoice<Choice: Identifiable & Hashable>: View {
 
     private var selectedFill: Color {
         (theme.style == .clear ? theme.palette.accent : theme.palette.ink).color
-    }
-}
-
-/// One swatch per color scheme: the light version's accent beside the dark version's background.
-private struct ColorChoice: View {
-    @Binding var selection: ThemeColor
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        HStack(spacing: 5) {
-            ForEach(ThemeColor.allCases) { color in
-                Button { selection = color } label: {
-                    swatch(color)
-                        .padding(3.5)
-                        .overlay {
-                            Circle().strokeBorder(
-                                color == selection ? theme.palette.ink.color : .clear, lineWidth: 1.5
-                            )
-                        }
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .help(color.name)
-            }
-        }
-        .accessibilityRepresentation {
-            Picker("Color", selection: $selection) {
-                ForEach(ThemeColor.allCases) { Text($0.name).tag($0) }
-            }
-        }
-    }
-
-    private func swatch(_ color: ThemeColor) -> some View {
-        // Onyx's bronze accent would look like Parchment here.
-        let light = color == .onyx ? RGBColor(hex: 0xC9C9C5) : ThemePalette.palette(for: color, isDark: false).accent
-        let dark = ThemePalette.palette(for: color, isDark: true).canvas
-        return HStack(spacing: 0) {
-            Rectangle().fill(light.color)
-            Rectangle().fill(dark.color)
-        }
-        .clipShape(.circle)
-        .overlay { Circle().strokeBorder(theme.palette.ink.color.opacity(0.3), lineWidth: 0.75) }
-        .frame(width: 17, height: 17)
     }
 }

@@ -6,7 +6,7 @@ import XCTest
 final class ThemeTests: XCTestCase {
     private var allThemes: [Theme] {
         ThemeStyle.allCases.flatMap { style in
-            (style.hasColors ? ThemeColor.allCases : [.parchment]).flatMap { color in
+            style.colors.flatMap { color in
                 [false, true].map { Theme(style: style, color: color, isDark: $0) }
             }
         }
@@ -20,10 +20,11 @@ final class ThemeTests: XCTestCase {
         let defaults = try makeDefaults()
         let settings = ThemeSettings(defaults: defaults)
         XCTAssertEqual(settings.style, .clear)
-        XCTAssertEqual(settings.color, .parchment)
+        XCTAssertEqual(settings.color, .blue)
         XCTAssertEqual(settings.appearance, .auto)
 
         settings.style = .artNouveau
+        XCTAssertEqual(settings.color, .parchment)
         settings.color = .iris
         settings.appearance = .dark
 
@@ -49,6 +50,23 @@ final class ThemeTests: XCTestCase {
         XCTAssertEqual(settings.theme(isDark: false).palette, .palette(for: .sage, isDark: false))
     }
 
+    func testOwnColorIsSavedAndSharedByEveryStyle() throws {
+        let defaults = try makeDefaults()
+        let settings = ThemeSettings(defaults: defaults)
+        settings.color = .own
+        settings.ownColor = RGBColor(hex: 0x7A1FA2)
+        settings.style = .classic
+        settings.color = .sage
+
+        let reopened = ThemeSettings(defaults: defaults)
+        XCTAssertEqual(reopened.color, .sage)
+        reopened.color = .own
+        XCTAssertEqual(reopened.theme(isDark: false).palette, .own(RGBColor(hex: 0x7A1FA2), isDark: false))
+        reopened.style = .clear
+        XCTAssertEqual(reopened.color, .own)
+        XCTAssertEqual(reopened.theme(isDark: true).palette, .ownClear(RGBColor(hex: 0x7A1FA2), isDark: true))
+    }
+
     private func makeDefaults() throws -> UserDefaults {
         let name = "ThemeTests.\(UUID().uuidString)"
         addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: name) }
@@ -61,11 +79,56 @@ final class ThemeTests: XCTestCase {
         for theme in allThemes {
             let palette = theme.palette
             // Parchment light keeps the original art's softer tones.
-            let isOriginal = theme.style.hasColors && theme.color == .parchment && !theme.isDark
+            let isOriginal = theme.color == .parchment && !theme.isDark
             let label = "\(theme.style) \(theme.color) dark: \(theme.isDark)"
             XCTAssertGreaterThanOrEqual(palette.ink.contrast(with: palette.canvas), 4.5, label)
             XCTAssertGreaterThanOrEqual(palette.inkMuted.contrast(with: palette.canvas), isOriginal ? 4.4 : 4.5, label)
             XCTAssertGreaterThanOrEqual(palette.accent.contrast(with: palette.canvas), isOriginal ? 3 : 4.5, label)
+        }
+    }
+
+    func testTextIsReadableWithAnyOwnColor() {
+        for color in sampledColors.map(\.rgb) {
+            for style in ThemeStyle.allCases {
+                for isDark in [false, true] {
+                    let palette = Theme(style: style, color: .own, ownColor: color, isDark: isDark).palette
+                    let label = "\(color.hexText) in \(style) dark: \(isDark)"
+                    // Clear's track is see-through, so it can't be measured.
+                    let backgrounds = style == .clear ? [palette.canvas] : [palette.canvas, palette.track, palette.input]
+                    for background in backgrounds {
+                        XCTAssertGreaterThanOrEqual(palette.ink.contrast(with: background), 7, label)
+                        XCTAssertGreaterThanOrEqual(palette.inkMuted.contrast(with: background), 4.5, label)
+                        XCTAssertGreaterThanOrEqual(palette.inkFaint.contrast(with: background), 2.8, label)
+                    }
+                    XCTAssertGreaterThanOrEqual(palette.accent.contrast(with: palette.canvas), 4.5, label)
+                    XCTAssertGreaterThanOrEqual(palette.danger.contrast(with: palette.canvas), 4.5, label)
+                }
+            }
+        }
+    }
+
+    func testReadableOwnColorIsUsedExactly() {
+        let navy = RGBColor(hex: 0x1F3A6E)
+        XCTAssertEqual(ThemePalette.own(navy, isDark: false).accent, navy)
+        XCTAssertEqual(ThemePalette.ownClear(navy, isDark: false).accent, navy)
+    }
+
+    func testPickerAndHexCodesKeepTheColor() {
+        for color in sampledColors.map(\.rgb) {
+            XCTAssertEqual(HSBColor(color).rgb.hexText, color.hexText)
+            XCTAssertEqual(RGBColor(hexText: color.hexText)?.hexText, color.hexText)
+        }
+        XCTAssertEqual(RGBColor(hexText: " 2f5596"), RGBColor(hex: 0x2F5596))
+        XCTAssertNil(RGBColor(hexText: "#2F559"))
+        XCTAssertNil(RGBColor(hexText: "#+F5596"))
+    }
+
+    /// Evenly through the whole picker, including black, white and greys.
+    private var sampledColors: [HSBColor] {
+        stride(from: 0.0, to: 1, by: 1.0 / 12).flatMap { hue in
+            [0, 0.25, 0.6, 1].flatMap { saturation in
+                [0, 0.25, 0.5, 0.75, 1].map { HSBColor(hue: hue, saturation: saturation, brightness: $0) }
+            }
         }
     }
 
@@ -196,7 +259,7 @@ final class ThemeTests: XCTestCase {
                 settings.style = theme.style
                 settings.color = theme.color
                 let name = [
-                    "\(theme.style)", theme.style.hasColors ? "\(theme.color)" : nil,
+                    "\(theme.style)", theme.color == .blue ? nil : "\(theme.color)",
                     theme.isDark ? "dark" : "light", screen.isEmpty ? nil : screen,
                 ].compactMap { $0 }.joined(separator: "-")
                 let data = try snapshot(
@@ -207,6 +270,14 @@ final class ThemeTests: XCTestCase {
                     isDark: theme.isDark
                 )
                 try data.write(to: url.appending(path: "\(name).png"))
+                if screen == "settings", theme.color == .own {
+                    let picker = ColorSettings(settings: settings, isPicking: true)
+                        .padding(20)
+                        .background(theme.surface.color)
+                        .environment(\.theme, theme)
+                    try snapshot(picker, size: CGSize(width: 440, height: 260), isDark: theme.isDark)
+                        .write(to: url.appending(path: "\(name)-picker.png"))
+                }
                 guard screen.isEmpty else { continue }
                 let quickAdd = try snapshot(
                     QuickAddWindowView(entry: entry, themeSettings: settings, onSubmit: {}),

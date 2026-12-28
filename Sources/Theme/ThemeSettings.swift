@@ -8,9 +8,20 @@ final class ThemeSettings {
     var style: ThemeStyle {
         didSet { defaults.set(style.rawValue, forKey: Key.style) }
     }
-    /// Kept while Clear is active, so switching back restores it.
+    /// The active style's color. Clear remembers its own, and the other two styles share one.
     var color: ThemeColor {
-        didSet { defaults.set(color.rawValue, forKey: Key.color) }
+        get { style == .clear ? clearColor : sharedColor }
+        set { if style == .clear { clearColor = newValue } else { sharedColor = newValue } }
+    }
+    private var clearColor: ThemeColor {
+        didSet { defaults.set(clearColor.rawValue, forKey: Key.clearColor) }
+    }
+    private var sharedColor: ThemeColor {
+        didSet { defaults.set(sharedColor.rawValue, forKey: Key.color) }
+    }
+    /// What `.own` stands for, in every style. Kept while another color is active.
+    var ownColor: RGBColor {
+        didSet { defaults.set(ownColor.hexText, forKey: Key.ownColor) }
     }
     var appearance: ThemeAppearance {
         didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) }
@@ -21,12 +32,14 @@ final class ThemeSettings {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         style = Self.saved(Key.style, in: defaults) ?? .clear
-        color = Self.saved(Key.color, in: defaults) ?? .parchment
+        clearColor = Self.saved(Key.clearColor, in: defaults) ?? .blue
+        sharedColor = Self.saved(Key.color, in: defaults) ?? .parchment
+        ownColor = defaults.string(forKey: Key.ownColor).flatMap { RGBColor(hexText: $0) } ?? .defaultOwn
         appearance = Self.saved(Key.appearance, in: defaults) ?? .auto
     }
 
     func theme(isDark: Bool) -> Theme {
-        Theme(style: style, color: color, isDark: isDark)
+        Theme(style: style, color: color, ownColor: ownColor, isDark: isDark)
     }
 
     /// Nil when nothing was saved, or when it no longer names a choice.
@@ -38,6 +51,8 @@ final class ThemeSettings {
     private enum Key {
         static let style = "theme.style"
         static let color = "theme.color"
+        static let clearColor = "theme.clearColor"
+        static let ownColor = "theme.ownColor"
         static let appearance = "theme.appearance"
     }
 }

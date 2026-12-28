@@ -10,7 +10,7 @@ struct BadgeColors: Hashable, Sendable {
 
     init(listColor: RGBColor, theme: Theme) {
         let palette = theme.palette
-        let usesParchment = theme.style.hasColors && theme.color == .parchment && !theme.isDark
+        let usesParchment = theme.color == .parchment && !theme.isDark
         if usesParchment, let tuned = Self.tunedForParchment[listColor] {
             self = tuned
             return
@@ -37,4 +37,6 @@ struct BadgeColors: Hashable, Sendable {
 extension RGBColor {
     static let black = RGBColor(hex: 0x000000)
     static let white = RGBColor(hex: 0xFFFFFF)
+    /// Where the color picker starts: a teal, which no scheme has.
+    static let defaultOwn = RGBColor(hex: 0x2E7D86)
 }
