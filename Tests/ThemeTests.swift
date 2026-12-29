@@ -114,8 +114,12 @@ final class ThemeTests: XCTestCase {
     }
 
     func testPickerAndHexCodesKeepTheColor() {
-        for color in sampledColors.map(\.rgb) {
-            XCTAssertEqual(HSBColor(color).rgb.hexText, color.hexText)
+        // As the app stores them: whole steps from 0 to 255, so no channel sits halfway between two codes.
+        for color in sampledColors.compactMap({ RGBColor(hexText: $0.rgb.hexText) }) {
+            let hsb = HSBColor(color)
+            XCTAssertEqual(hsb.rgb.hexText, color.hexText)
+            let slid = HSBColor(hue: hsb.hue, vividness: hsb.vividness ?? 1, lightness: hsb.lightness)
+            XCTAssertEqual(slid.rgb.hexText, color.hexText)
             XCTAssertEqual(RGBColor(hexText: color.hexText)?.hexText, color.hexText)
         }
         XCTAssertEqual(RGBColor(hexText: " 2f5596"), RGBColor(hex: 0x2F5596))
@@ -275,7 +279,7 @@ final class ThemeTests: XCTestCase {
                         .padding(20)
                         .background(theme.surface.color)
                         .environment(\.theme, theme)
-                    try snapshot(picker, size: CGSize(width: 440, height: 260), isDark: theme.isDark)
+                    try snapshot(picker, size: CGSize(width: 440, height: 290), isDark: theme.isDark)
                         .write(to: url.appending(path: "\(name)-picker.png"))
                 }
                 guard screen.isEmpty else { continue }

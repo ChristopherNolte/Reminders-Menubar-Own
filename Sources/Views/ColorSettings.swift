@@ -84,26 +84,43 @@ private struct ColorSwatch: View {
     }
 }
 
-/// Every color: shades of one hue in the field, the hues below it, and the hex code to type.
+/// Every color: shades of one hue in the field, below it the hues and a slider from dark to light, and the hex
+/// code to type.
 private struct ColorPickerPanel: View {
     @Binding var color: RGBColor
 
     /// Kept beside the color, because greys and black would forget the hue.
     @State private var hsb: HSBColor
+    /// Kept for the same reason, for the way back from black or white on the dark to light slider.
+    @State private var vividness: Double
     @State private var hex: String
     @FocusState private var isTyping: Bool
     @Environment(\.theme) private var theme
 
     init(color: Binding<RGBColor>) {
         _color = color
-        _hsb = State(initialValue: HSBColor(color.wrappedValue))
+        let hsb = HSBColor(color.wrappedValue)
+        _hsb = State(initialValue: hsb)
+        _vividness = State(initialValue: hsb.vividness ?? 1)
         _hex = State(initialValue: color.wrappedValue.hexText)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             shades
-            hues
+            ColorSlider(
+                title: "Hue", colors: HSBColor.rainbow,
+                handle: HSBColor(hue: hsb.hue, saturation: 1, brightness: 1).rgb, value: slider($hsb.hue)
+            )
+            HStack(spacing: 8) {
+                sliderEnd("moon.fill")
+                ColorSlider(
+                    title: "Dark to light",
+                    colors: [0, 0.5, 1].map { HSBColor(hue: hsb.hue, vividness: vividness, lightness: $0).rgb.color },
+                    handle: hsb.rgb, value: slider(lightness)
+                )
+                sliderEnd("sun.max.fill")
+            }
             HStack(spacing: 8) {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(color.color)
@@ -137,6 +154,7 @@ private struct ColorPickerPanel: View {
         .onChange(of: hex) {
             guard isTyping, let typed = RGBColor(hexText: hex) else { return }
             hsb = HSBColor(typed)
+            vividness = hsb.vividness ?? vividness
         }
         // Whatever isn't a color gives way to the last one that was.
         .onChange(of: isTyping) {
@@ -162,6 +180,7 @@ private struct ColorPickerPanel: View {
                 isTyping = false
                 hsb.saturation = fraction(drag.location.x, of: size.width)
                 hsb.brightness = 1 - fraction(drag.location.y, of: size.height)
+                vividness = hsb.vividness ?? vividness
             })
         }
         .frame(height: 120)
@@ -171,29 +190,57 @@ private struct ColorPickerPanel: View {
         }
     }
 
-    private var hues: some View {
+    private var lightness: Binding<Double> {
+        Binding(
+            get: { hsb.lightness },
+            set: { hsb = HSBColor(hue: hsb.hue, vividness: vividness, lightness: $0) }
+        )
+    }
+
+    /// Sliding ends typing, so that the code follows along.
+    private func slider(_ value: Binding<Double>) -> Binding<Double> {
+        Binding(get: { value.wrappedValue }, set: { isTyping = false; value.wrappedValue = $0 })
+    }
+
+    private func sliderEnd(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 11))
+            .foregroundStyle(theme.palette.inkMuted.color)
+            .frame(width: 14, height: 12)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A slider that shows the colors it goes through.
+private struct ColorSlider: View {
+    let title: String
+    let colors: [Color]
+    let handle: RGBColor
+    @Binding var value: Double
+
+    var body: some View {
         GeometryReader { geometry in
             Capsule()
-                .fill(LinearGradient(colors: HSBColor.rainbow, startPoint: .leading, endPoint: .trailing))
+                .fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing))
+                .strokeBorder(.gray.opacity(0.5), lineWidth: 0.5)
                 .overlay {
-                    PickerHandle(color: HSBColor(hue: hsb.hue, saturation: 1, brightness: 1).rgb)
-                        .position(x: hsb.hue * geometry.size.width, y: geometry.size.height / 2)
+                    PickerHandle(color: handle).position(x: value * geometry.size.width, y: geometry.size.height / 2)
                 }
                 .contentShape(.rect)
                 .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
-                    isTyping = false
-                    hsb.hue = fraction(drag.location.x, of: geometry.size.width)
+                    value = fraction(drag.location.x, of: geometry.size.width)
                 })
         }
         .frame(height: 12)
+        .help(title)
         .accessibilityRepresentation {
-            Slider(value: $hsb.hue, in: 0...1) { Text("Hue") }
+            Slider(value: $value, in: 0...1) { Text(title) }
         }
     }
+}
 
-    private func fraction(_ position: Double, of length: Double) -> Double {
-        min(max(position / length, 0), 1)
-    }
+private func fraction(_ position: Double, of length: Double) -> Double {
+    min(max(position / length, 0), 1)
 }
 
 /// Marks the chosen spot. White with a dark edge, so it shows on every color.

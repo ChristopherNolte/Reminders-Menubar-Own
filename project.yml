@@ -10,8 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    # The first version. CI counts up from here, see .github/next-version.sh.
-    MARKETING_VERSION: "1.0"
+    # The first version of the current series. CI counts up from here, see .github/next-version.sh.
+    MARKETING_VERSION: "2.0"
     CURRENT_PROJECT_VERSION: "1"
     GENERATE_INFOPLIST_FILE: YES
     # Ad-hoc signing, so the project builds in CI and on any Mac without a team.
